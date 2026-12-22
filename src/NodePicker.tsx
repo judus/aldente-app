@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import {
   Boxes,
   ChevronRight,
+  FileCode2,
   FileText,
   Palette,
   Plus,
@@ -11,7 +12,7 @@ import {
   Waves,
 } from "lucide-react";
 import type { CableDrop } from "@werft/graph-web";
-import { catalog, describe } from "./host.js";
+import { catalog, describe, editor, sourceName } from "./host.js";
 import { type Project } from "@werft/poster-engine";
 import type { Session } from "./useProject.js";
 
@@ -83,11 +84,13 @@ export function NodePicker({
   s,
   add,
   drop,
+  edit,
   browse = false,
 }: {
   s: Session;
   add: (type: string, port?: string) => void;
   drop?: CableDrop | undefined;
+  edit?: (name: string) => void;
   browse?: boolean;
 }) {
   const [query, search] = useState("");
@@ -124,6 +127,12 @@ export function NodePicker({
               : "Connect to"}{" "}
           <strong>{origin.label}</strong>
         </div>
+      )}
+      {editor && edit && (
+        <button className="new-php" onClick={() => edit("")}>
+          <FileCode2 />
+          New PHP node
+        </button>
       )}
       <label className="search">
         <Search size={16} />
@@ -168,6 +177,7 @@ export function NodePicker({
         {nodes.map((n, i) => {
           const local =
             !Object.hasOwn(catalog, n.type) && !n.type.startsWith("shared:");
+          const file = sourceName(n.type);
           const Icon = icons[n.type as keyof typeof icons] ?? Boxes;
           const previous = nodes[i - 1];
           return (
@@ -187,6 +197,15 @@ export function NodePicker({
                   <span>{n.name}</span>
                   {n.detail ? <small>{n.detail}</small> : <Plus size={15} />}
                 </button>
+                {editor && edit && file && (
+                  <button
+                    aria-label={"Edit " + file + ".php"}
+                    title="Edit PHP source"
+                    onClick={() => edit(file)}
+                  >
+                    <FileCode2 size={16} />
+                  </button>
+                )}
                 {browse && local && (
                   <button
                     title="Open definition"

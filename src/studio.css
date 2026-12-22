@@ -515,3 +515,10 @@ footer small {
 .picker .entry svg {
   flex: none;
 }
+
+.picker .new-php {
+  width: 100%;
+  margin-bottom: 12px;
+  background: #204257;
+  color: var(--blue);
+}

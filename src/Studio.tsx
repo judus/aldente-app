@@ -12,8 +12,16 @@ import type { WorkflowStorage } from "./workflowStorage.js";
 import { useWorkflows } from "./useWorkflows.js";
 import { dirty, message } from "./workflows.js";
 import { useRuns } from "./useRuns.js";
-import { useLayoutEffect, useRef, useState, useReducer } from "react";
 import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useReducer,
+} from "react";
+import {
+  FileCode2,
   Library,
   Upload,
   Unlink,
@@ -37,7 +45,7 @@ import {
   PanelLeft,
 } from "lucide-react";
 import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
-import { server, catalog } from "./host.js";
+import { editor, sourceName, server, catalog } from "./host.js";
 import { definition, find, workflowBytes } from "@werft/poster-engine";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
@@ -52,6 +60,7 @@ import {
 } from "./document.js";
 import { Output, Inspector, Help, download } from "./Panels.js";
 import { useProject } from "./useProject.js";
+const SourceEditor = lazy(() => import("./SourceEditor.js"));
 type Panel =
   | "Composition library"
   | "Node library"
@@ -71,6 +80,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const s = useProject(w);
   const [panel, setPanel] = useState<Panel>();
   const [menu, popup] = useState<Menu>();
+  const [source, editSource] = useState<string>();
+  function openSource(name: string) {
+    popup(undefined);
+    editSource(name);
+  }
   const [publishing, publish] = useState<string>();
   const [group, composeIds] = useState<string[]>();
   const { outputs, run, busy, clear } = useRuns(w, s.report, () =>
@@ -90,6 +104,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const active = menu?.ids ?? s.ids;
   const single =
     active.length === 1 && active[0] ? find(s.graph, active[0]) : undefined;
+  const editable = single && sourceName(single.type);
   const instance =
     single && !Object.hasOwn(catalog, single.type) ? single : undefined;
   const link = instance
@@ -219,6 +234,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   useLayoutEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       if (
+        source !== undefined ||
         publishing ||
         group ||
         preview !== undefined ||
@@ -378,7 +394,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               </button>
             </div>
             {panel === "Node library" && (
-              <NodePicker browse s={s} add={(type) => add(type)} />
+              <NodePicker
+                browse
+                edit={openSource}
+                s={s}
+                add={(type) => add(type)}
+              />
             )}
             {panel === "Inspector" && (
               <Inspector s={s} publish={startPublish} />
@@ -511,7 +532,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       </footer>
       {menu?.centered && (
         <Modal title="Add node" close={() => popup(undefined)}>
-          <NodePicker s={s} add={add} />
+          <NodePicker edit={openSource} s={s} add={add} />
         </Modal>
       )}
       {menu && !menu.centered && (
@@ -528,6 +549,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 <button onClick={() => inspect(single.id)}>
                   <SlidersHorizontal />
                   Inspect
+                </button>
+              )}
+              {editor && editable && (
+                <button onClick={() => openSource(editable)}>
+                  <FileCode2 />
+                  Edit PHP source
                 </button>
               )}
               {instance && (
@@ -607,6 +634,25 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <NodePicker s={s} add={add} drop={menu.drop} />
           )}
         </div>
+      )}
+      {editor && source !== undefined && (
+        <Suspense
+          fallback={
+            <Modal title="Opening editor" close={() => editSource(undefined)}>
+              Loading PHP support…
+            </Modal>
+          }
+        >
+          <SourceEditor
+            client={editor}
+            name={source}
+            close={() => editSource(undefined)}
+            add={(type) => {
+              editSource(undefined);
+              add(type);
+            }}
+          />
+        </Suspense>
       )}
       {publishing && (
         <PublishDialog

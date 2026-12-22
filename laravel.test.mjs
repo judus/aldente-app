@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -20,6 +20,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     APP_URL: origin,
     AUTH_MODEL: "Werft\\Studio\\User",
     DB_CONNECTION: "sqlite",
+    WERFT_NODE_DIRECTORY: join(dir, "nodes"),
     DB_DATABASE: join(dir, "test.sqlite"),
     DB_URL: "",
     SESSION_DRIVER: "cookie",
@@ -145,4 +146,55 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(q.locator(".linked")).toContainText("v1");
   await button(q, "Run").click();
   await expect(q.getByRole("alert")).toContainText("Connect");
+  await button(q, "Dismiss").click();
+  await button(q, "New workflow").click();
+  await button(q, "Node library").click();
+  await button(q, "New PHP node").click();
+  await q.getByLabel("Node name").fill("Wave Greeting");
+  await button(q, "Open editor").click();
+  const cm = q.locator(".cm-content");
+  await expect(cm).toContainText("final class WaveGreeting");
+  await button(q, "Save source").click();
+  await expect(q.getByRole("dialog")).toContainText("Saved on server");
+  const path = join(env.WERFT_NODE_DIRECTORY, "WaveGreeting.php");
+  const original = readFileSync(path, "utf8");
+  expect(original).toContain("return $text;");
+  await button(q, "Add to workflow").click();
+  await expect(q.locator(".wg-header")).toHaveText("Wave Greeting");
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre")).toHaveText("Hello Werft");
+  await q.locator(".wg-header").click({ button: "right" });
+  await button(q, "Edit PHP source").click();
+  async function replace(source) {
+    await cm.click();
+    await q.keyboard.press("Control+a");
+    await q.keyboard.insertText(source);
+    await q.keyboard.press("Control+s");
+  }
+  await replace(original.replace("return $text;", "return +;"));
+  await expect(q.locator(".source-error")).toContainText("Line");
+  expect(readFileSync(path, "utf8")).toBe(original);
+  const modified = original.replace(
+    "return $text;",
+    "return strtoupper($text);",
+  );
+  await replace(modified);
+  await expect(q.getByRole("dialog")).toContainText("Saved on server");
+  expect(readFileSync(path, "utf8").trim()).toBe(modified.trim());
+  await button(q, "Done").click();
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre").first()).toHaveText("HELLO WERFT");
+  await expect(q.locator("footer")).toContainText("Draft on server");
+  await q.reload();
+  await expect(q.locator(".wg-header")).toHaveText("Wave Greeting");
+  await button(q, "Node library").click();
+  await button(q, "Edit WaveGreeting.php").click();
+  await expect(cm).toContainText("strtoupper");
+  writeFileSync(path, original);
+  await replace(modified.replace("strtoupper", "strtolower"));
+  await expect(q.locator(".source-error")).toContainText("changed on disk");
+  expect(readFileSync(path, "utf8")).toBe(original);
+  await q.keyboard.press("Escape");
+  await button(q, "Discard").click();
+  await expect(q.getByRole("dialog")).toHaveCount(0);
 });

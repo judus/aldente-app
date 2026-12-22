@@ -12,7 +12,9 @@ const socket = z.strictObject({
   signal: z.enum(["int", "bool", "string"]),
 });
 const field = { key: name, label: name };
+const className = z.string().regex(/^[A-Z][A-Za-z0-9]{0,55}$/);
 const spec = z.strictObject({
+  source: className.optional(),
   title: name,
   category: name,
   inputs: z.array(socket),
@@ -39,10 +41,22 @@ const spec = z.strictObject({
     ]),
   ),
 });
-const definitions = z.record(
-  z.string().regex(/^[a-z][a-z0-9_]{0,55}_v[1-9][0-9]{0,5}$/),
-  spec,
-);
+const nodeType = z.string().regex(/^[a-z][a-z0-9_]{0,55}_v[1-9][0-9]{0,5}$/);
+const definitions = z.record(nodeType, spec);
+const file = z.strictObject({
+  name: className,
+  source: name,
+  revision: z.string().regex(/^[a-f0-9]{64}$/),
+});
+const writeResult = file.extend({ type: nodeType, spec });
+export class SourceError extends Error {
+  constructor(
+    message: string,
+    readonly line?: number,
+  ) {
+    super(message);
+  }
+}
 const results = z
   .array(
     z.strictObject({
@@ -88,6 +102,15 @@ export class StudioClient {
     });
     if ([401, 419].includes(res.status))
       throw Error("Session expired. Export pending edits and sign in again.");
+    if (
+      path.startsWith("sources/") &&
+      (res.status === 409 || res.status === 422)
+    ) {
+      const error = z
+        .object({ message: name, line: z.int().positive().optional() })
+        .parse(await res.json());
+      throw new SourceError(error.message, error.line);
+    }
     if (res.status === 409)
       throw Error(
         "Another session changed this workspace. Export pending edits and reload.",
@@ -98,6 +121,22 @@ export class StudioClient {
       throw Error(z.object({ message: name }).parse(await res.json()).message);
     if (!res.ok) throw Error("Studio server returned HTTP " + res.status);
     return res.json() as Promise<unknown>;
+  }
+  async source(name: string) {
+    return file.parse(
+      await this.send("sources/" + className.parse(name), "GET"),
+    );
+  }
+  async saveSource(name: string, source: string, revision: string | null) {
+    const result = writeResult.parse(
+      await this.send("sources/" + className.parse(name), "PUT", {
+        source,
+        revision,
+      }),
+    );
+    if (!remote) throw Error("Missing server catalog");
+    remote[result.type] = { ...result.spec, source: result.name };
+    return result;
   }
   async catalog() {
     return definitions.parse(await this.send("catalog", "GET"));
@@ -123,6 +162,15 @@ export const server =
         document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
           ?.content ?? "",
       );
+const remote = await server?.catalog();
+export const editor = document
+  .getElementById("root")
+  ?.hasAttribute("data-source-editor")
+  ? server
+  : undefined;
+export function sourceName(type: string) {
+  return remote?.[type]?.source;
+}
 export const { catalog, describe, values, parse } = graphEngine(
-  server ? await server.catalog() : posters,
+  remote ?? posters,
 );

@@ -9,6 +9,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (
+            id.includes("/@codemirror/") ||
+            id.includes("/codemirror/") ||
+            id.includes("/@lezer/")
+          )
+            return "codemirror";
           if (id.includes("node_modules"))
             return id.includes("/zod/")
               ? "schema"
