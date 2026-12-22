@@ -16,6 +16,10 @@ Open http://127.0.0.1:3410. Stop with Ctrl+C. Setup installs all three lockfiles
 
 Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT_RUNNER to a trusted HTTP(S) origin to use a separate runner. The browser always posts to /runs on its own origin. In deployment, serve dist as static content and proxy that route to the service. Use HTTPS outside localhost. The local servers are development tools. Rebuild the library or engine after changing their TypeScript.
 
+## Find and connect nodes
+
+Press Space on the canvas or Ctrl / ⌘ K to search the full catalog. Double-click the grid to place a node at that point. Drag a cable from either end to empty space to see compatible sockets. Choose with the arrow keys and Enter, or click a result. Escape dismisses the picker. A choice creates and connects a node in one undo step. Dragging from an occupied input replaces its source only after selection. Exposed internal inputs are reserved for their enclosing composition.
+
 ## Try a composition
 
 1. Shift-click the Palette and Wave field headers. Choose Compose and name the new definition Background.

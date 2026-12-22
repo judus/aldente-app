@@ -23,10 +23,12 @@ import {
   PanelLeft,
   RotateCcw,
 } from "lucide-react";
-import type { EditorAPI, Point, Viewport } from "@werft/graph-web";
+import type { CableDrop, EditorAPI, Point, Viewport } from "@werft/graph-web";
 import { catalog, definition, find, workflowBytes } from "@werft/poster-engine";
-import { Canvas } from "./Canvas.js";
+import { NodePicker } from "./NodePicker.js";
+import { Canvas, cardWidth } from "./Canvas.js";
 import {
+  connect,
   block,
   compose,
   duplicate,
@@ -34,10 +36,16 @@ import {
   remove,
   unpack,
 } from "./document.js";
-import { Library, Output, Inspector, Help, download } from "./Panels.js";
+import { Output, Inspector, Help, download } from "./Panels.js";
 import { useProject, message } from "./useProject.js";
 type Panel = "Node library" | "Inspector" | "Outputs" | "Guide" | "Workflow";
-type Menu = { screen: Point; at: Point; ids: string[] };
+type Menu = {
+  screen: Point;
+  at: Point;
+  ids: string[];
+  drop?: CableDrop;
+  centered?: boolean;
+};
 function Modal({
   children,
   close,
@@ -51,10 +59,11 @@ function Modal({
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
+    d?.querySelector("input")?.focus();
     return () => d?.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog aria-label={title} ref={ref} onCancel={close}>
       <div className="heading">
         {title}
         <button onClick={close} aria-label="Close">
@@ -98,13 +107,30 @@ export function Studio() {
     if (!box) throw Error("Missing viewport");
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
-  function add(type: string, at?: Point) {
-    const center = api.current?.toGraph(screenCenter());
-    if (!center) return;
-    const n = block(
-      type,
-      at ?? menu?.at ?? { x: center.x - 140, y: center.y - 90 },
-    );
+  function add(type: string, port?: string, at?: Point) {
+    const flow = api.current;
+    if (!flow) return;
+    const center = flow.toGraph(screenCenter());
+    const drop = menu?.drop;
+    const width = cardWidth(type);
+    const position = at ??
+      menu?.at ?? { x: center.x - width / 2, y: center.y - 90 };
+    const n = block(type, { ...position });
+    if (drop) {
+      // Place the new node on the free end of the wire. Keep the header reachable near pane edges.
+      if (drop.direction === "input") n.position.x -= width;
+      n.position.y -= 55;
+      const rect = canvas.current?.getBoundingClientRect();
+      if (rect) {
+        const min = flow.toGraph({ x: rect.left + 8, y: rect.top + 8 });
+        const max = flow.toGraph({ x: rect.right - 8, y: rect.bottom - 8 });
+        n.position.x = Math.max(min.x, Math.min(max.x - width, n.position.x));
+        n.position.y = Math.max(min.y, Math.min(max.y - 100, n.position.y));
+      }
+    } else if (menu?.centered) {
+      n.position.x -= width / 2;
+      n.position.y -= 90;
+    }
     while (
       s.graph.nodes.some(
         (a) =>
@@ -117,9 +143,24 @@ export function Studio() {
     }
     s.edit((g) => {
       g.nodes.push(n);
+      if (drop) {
+        if (!port) throw Error("Select a matching socket");
+        const end = { node: n.id, port };
+        connect(
+          g,
+          drop.direction === "input"
+            ? { from: end, to: drop.origin }
+            : { from: drop.origin, to: end },
+        );
+      }
       return [n.id];
     });
     popup(undefined);
+  }
+  function searchNodes() {
+    const screen = screenCenter();
+    const at = api.current?.toGraph(screen);
+    if (at) popup({ screen, at, ids: [], centered: true });
   }
   function openMenu(point: Point, id?: string) {
     const ids = id ? (s.ids.includes(id) ? s.ids : [id]) : [];
@@ -171,7 +212,19 @@ export function Studio() {
         e.target.closest("input,textarea,select,[contenteditable=true]")
       )
         return;
+      if (menu?.centered) return;
       const mod = e.ctrlKey || e.metaKey;
+      if (
+        (mod && e.key.toLowerCase() === "k") ||
+        (!mod &&
+          !e.altKey &&
+          e.code === "Space" &&
+          !(e.target instanceof Element && e.target.closest("button,a")))
+      ) {
+        e.preventDefault();
+        if (!e.repeat) searchNodes();
+        return;
+      }
       switch (e.key.toLowerCase()) {
         case "z":
           if (mod) {
@@ -220,7 +273,7 @@ export function Studio() {
   return (
     <main
       onPointerDown={(e) => {
-        if (!(e.target as Element).closest(".pop")) popup(undefined);
+        if (!(e.target as Element).closest(".pop, dialog")) popup(undefined);
       }}
     >
       <header className="bar">
@@ -257,6 +310,7 @@ export function Studio() {
             className="add"
             onClick={() => toggle("Node library")}
             aria-label="Add node"
+            title="Add node · Space or Ctrl / ⌘ K"
           >
             <Plus />
             <span>Add node</span>
@@ -293,7 +347,9 @@ export function Studio() {
                 <X size={17} />
               </button>
             </div>
-            {panel === "Node library" && <Library s={s} add={add} />}
+            {panel === "Node library" && (
+              <NodePicker browse s={s} add={(type) => add(type)} />
+            )}
             {panel === "Inspector" && <Inspector s={s} />}
             {panel === "Guide" && <Help />}
             {panel === "Outputs" &&
@@ -357,7 +413,11 @@ export function Studio() {
             const type = e.dataTransfer.getData("application/werft");
             if (type) {
               e.preventDefault();
-              add(type, api.current?.toGraph({ x: e.clientX, y: e.clientY }));
+              add(
+                type,
+                undefined,
+                api.current?.toGraph({ x: e.clientX, y: e.clientY }),
+              );
             }
           }}
         >
@@ -372,8 +432,9 @@ export function Studio() {
             }}
             inspect={inspect}
             menu={openMenu}
-            add={(point) =>
-              popup({ screen: screenCenter(), at: point, ids: [] })
+            add={(at, screen) => popup({ screen, at, ids: [] })}
+            drop={(drop) =>
+              popup({ screen: drop.screen, at: drop.position, ids: [], drop })
             }
           />
           {!s.graph.nodes.length && (
@@ -421,7 +482,12 @@ export function Studio() {
         </span>
         <small>{s.issue ? "Unsaved" : "Saved locally"}</small>
       </footer>
-      {menu && (
+      {menu?.centered && (
+        <Modal title="Add node" close={() => popup(undefined)}>
+          <NodePicker s={s} add={add} />
+        </Modal>
+      )}
+      {menu && !menu.centered && (
         <div
           className="pop"
           style={{
@@ -476,7 +542,7 @@ export function Studio() {
               </button>
             </>
           ) : (
-            <Library s={s} add={add} />
+            <NodePicker s={s} add={add} drop={menu.drop} />
           )}
         </div>
       )}

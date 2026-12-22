@@ -1,16 +1,5 @@
-import { useRef, useState } from "react";
-import {
-  Box,
-  Boxes,
-  ChevronRight,
-  Download,
-  FileText,
-  Palette,
-  Plus,
-  Printer,
-  Search,
-  Waves,
-} from "lucide-react";
+import { useRef } from "react";
+import { Box, Boxes, Download } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
 import {
   catalog,
@@ -24,82 +13,6 @@ import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
 import { Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";
-const icons = {
-  text: FileText,
-  palette: Palette,
-  waves: Waves,
-  print: Printer,
-};
-export function Library({
-  s,
-  add,
-}: {
-  s: Session;
-  add: (type: string) => void;
-}) {
-  const [query, search] = useState("");
-  const nodes = [
-    ...Object.entries(catalog).map(([type, c]) => ({
-      id: type,
-      name: c.title,
-    })),
-    ...s.doc.definitions,
-  ].filter((x) => x.name.toLowerCase().includes(query.trim().toLowerCase()));
-  return (
-    <>
-      <label className="search">
-        <Search size={16} />
-        <input
-          autoFocus
-          placeholder="Search nodes…"
-          aria-label="Search nodes"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && nodes[0]) add(nodes[0].id);
-          }}
-        />
-      </label>
-      {!nodes.length && <p>No matching nodes</p>}
-      {[true, false].map((native) => {
-        const list = nodes.filter(
-          (x) => Object.hasOwn(catalog, x.id) === native,
-        );
-        return list.length ? (
-          <section key={String(native)}>
-            <h4>{native ? "Poster studio" : "Compositions"}</h4>
-            {list.map((n) => {
-              const Icon = icons[n.id as keyof typeof icons] ?? Boxes;
-              return (
-                <div key={n.id} className="entry">
-                  <button
-                    draggable
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData("application/werft", n.id)
-                    }
-                    onClick={() => add(n.id)}
-                  >
-                    <Icon size={17} />
-                    {n.name}
-                    <Plus size={15} />
-                  </button>
-                  {!native && (
-                    <button
-                      title="Open definition"
-                      onClick={() => s.go([n.id])}
-                    >
-                      <ChevronRight size={16} />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </section>
-        ) : null;
-      })}
-    </>
-  );
-}
 export function Inspector({ s }: { s: Session }) {
   const id = s.ids.length === 1 ? s.ids[0] : undefined;
   if (!id) return <p>Select one node to edit its properties.</p>;
@@ -218,12 +131,14 @@ export function Help() {
       </p>
       <p>
         Drag between sockets or click two ends. Right-click an input to unplug.
-        Press Escape to cancel a cable.
+        Release a cable on the grid to add a compatible node. Press Escape to
+        cancel.
       </p>
       <p>
-        Double-click empty space to add a node. Right-click a selection to
-        compose it. Double-click a composition header to edit its shared
-        definition.
+        Press Space or Ctrl / ⌘ K to search. Use ↑ and ↓ to choose and Enter to
+        add. Double-click the grid to search at that spot. Right-click a
+        selection to compose it. Double-click a composition header to edit its
+        shared definition.
       </p>
       <p>
         Use the inspector inside a composition to expose controls. Change their

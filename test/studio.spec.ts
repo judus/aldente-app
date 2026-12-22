@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => {
     throw e;
@@ -191,4 +191,140 @@ test("compose multiple sources, nest, round trip through JSON and execute", asyn
   await expect(headers).toHaveCount(2);
   await p.locator("nav").getByText("North Atlantic").click();
   await expect(headers).toHaveCount(3);
+});
+
+async function dropCable(
+  p: Page,
+  selector: string,
+  x: number,
+  y: number,
+  cancel = false,
+) {
+  const start = await p.locator(selector).first().boundingBox();
+  if (!start) throw Error("Missing origin socket");
+  await p.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(x, y, { steps: 8 });
+  if (cancel) await p.keyboard.press("Escape");
+  await p.mouse.up();
+}
+const outType = '.out [aria-label="Type"]';
+const inText = '.in [aria-label="Text layer"]';
+test("search by shortcut, keyboard navigation, Escape and editing text", async ({
+  page: p,
+}) => {
+  await p.keyboard.press("Space");
+  const modal = p.getByRole("dialog", { name: "Add node" });
+  await expect(modal.getByLabel("Search nodes")).toBeFocused();
+  await expect(modal.locator(".entry")).toHaveCount(4);
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Enter");
+  await expect(p.locator(".chosen .wg-header")).toHaveText("Palette");
+  await p.keyboard.press("Control+k");
+  await expect(modal).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(modal).toHaveCount(0);
+  const title = p.getByLabel("Title", { exact: true });
+  await title.fill("One");
+  await title.press("Space");
+  await expect(title).toHaveValue("One ");
+  await expect(modal).toHaveCount(0);
+});
+test("empty output drop adds a compatible sink and its cable as one edit", async ({
+  page: p,
+}) => {
+  await dropCable(p, outType, 910, 190);
+  const picker = p.locator(".pop");
+  await expect(picker.locator(".entry")).toHaveCount(1);
+  await expect(picker.locator(".entry")).toContainText("Print preview");
+  await expect(picker.getByLabel("Search nodes")).toBeFocused();
+  await p.keyboard.press("Enter");
+  await expect(p.locator(".chosen .poster")).toContainText("Atlantic");
+  await expect(p.locator(".react-flow__edge")).toHaveCount(4);
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+});
+test("reverse drop preserves the occupied input until selection and supports undo", async ({
+  page: p,
+}) => {
+  await dropCable(p, inText, 540, 220);
+  const picker = p.locator(".pop");
+  await expect(picker.locator(".entry")).toHaveCount(1);
+  await expect(picker.locator(".entry")).toContainText("Text layer");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(outType)).toHaveAttribute("data-connected", "true");
+  await dropCable(p, inText, 540, 220);
+  await picker.locator(".entry button").click();
+  await expect(p.locator(".wg-card")).toHaveCount(5);
+  await expect(p.locator(outType).first()).toHaveAttribute(
+    "data-connected",
+    "false",
+  );
+  await expect(p.locator(".chosen " + outType)).toHaveAttribute(
+    "data-connected",
+    "true",
+  );
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(outType)).toHaveAttribute("data-connected", "true");
+});
+test("cancelled drag and a release over a node never open search", async ({
+  page: p,
+}) => {
+  await dropCable(p, outType, 910, 190, true);
+  await expect(p.locator(".pop")).toHaveCount(0);
+  await dropCable(p, outType, 690, 220);
+  await expect(p.locator(".pop")).toHaveCount(0);
+});
+test("a composition with two compatible inputs gives an explicit choice", async ({
+  page: p,
+}) => {
+  const pos = { x: 0, y: 0 };
+  const preview = (id: string) => ({
+    type: "print",
+    position: pos,
+    id,
+    values: {},
+  });
+  const project = {
+    format: 1,
+    root: {
+      nodes: [{ type: "text", position: pos, id: "source", values: {} }],
+      cables: [],
+    },
+    definitions: [
+      {
+        id: "pair",
+        name: "Print pair",
+        inputs: ["left", "right"].map((id) => ({
+          id,
+          target: { node: id, port: "text" },
+        })),
+        outputs: [],
+        parameters: [],
+        graph: { nodes: [preview("left"), preview("right")], cables: [] },
+      },
+    ],
+  };
+  await p.locator("[type=file]").setInputFiles({
+    name: "pair.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(project)),
+  });
+  await expect(p.locator(".wg-card")).toHaveCount(1);
+  await dropCable(p, outType, 1120, 250);
+  const picker = p.locator(".pop");
+  await picker.getByLabel("Search nodes").fill("pair");
+  await expect(picker.locator(".entry")).toHaveCount(2);
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Enter");
+  await expect(p.locator(".chosen .in [data-handleid=right]")).toHaveAttribute(
+    "data-connected",
+    "true",
+  );
+  await expect(p.locator(".chosen .in [data-handleid=left]")).toHaveAttribute(
+    "data-connected",
+    "false",
+  );
 });

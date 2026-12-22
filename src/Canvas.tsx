@@ -1,3 +1,5 @@
+import { connect } from "./document.js";
+import type { CableDrop } from "@werft/graph-web";
 import { Controls, type SetField } from "./Controls.js";
 import { useMemo, useState } from "react";
 import {
@@ -84,13 +86,16 @@ function Waves({
     </>
   );
 }
+export const cardWidth = (type: string) =>
+  type === "print" ? 364 : type === "text" ? 320 : 300;
 export type CanvasProps = {
   session: Session;
   api: (api: EditorAPI) => void;
   view: Viewport | undefined;
   onView: (view: Viewport) => void;
   menu: (point: Point, id?: string) => void;
-  add: (point: Point) => void;
+  add: (point: Point, screen: Point) => void;
+  drop: (event: CableDrop) => void;
   inspect: (id: string) => void;
 };
 export function Canvas({
@@ -100,6 +105,7 @@ export function Canvas({
   onView,
   menu,
   add,
+  drop,
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
@@ -121,7 +127,7 @@ export function Canvas({
       title: def.title,
       inputs: def.inputs.map(port),
       outputs: def.outputs.map(port),
-      width: n.type === "print" ? 364 : n.type === "text" ? 320 : 300,
+      width: cardWidth(n.type),
       tint:
         (
           {
@@ -183,8 +189,7 @@ export function Canvas({
       hint={(c) => compatible(graph, c)}
       onConnect={(c) =>
         s.edit((g) => {
-          g.cables = g.cables.filter((old) => !same(old.to, c.to));
-          g.cables.push(c);
+          connect(g, c);
         })
       }
       onDisconnect={(end) =>
@@ -194,6 +199,7 @@ export function Canvas({
       }
       onMenu={menu}
       onAdd={add}
+      onCableDrop={drop}
     />
   );
 }

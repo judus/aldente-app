@@ -11,6 +11,7 @@ import {
   extract,
   expand,
   same,
+  type Cable,
   type Endpoint,
   type Binding,
   type Point,
@@ -140,4 +141,9 @@ export function expose(
       for (const n of g.nodes)
         if (n.type === key && Object.hasOwn(n.values, b.id))
           throw Error("Reset instance overrides before hiding this parameter");
+}
+
+export function connect(g: Scene, c: Cable) {
+  g.cables = g.cables.filter((old) => !same(old.to, c.to));
+  g.cables.push(c);
 }
