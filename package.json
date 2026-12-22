@@ -17,6 +17,7 @@
     "typescript-eslint": "^8.48.0"
   },
   "dependencies": {
+    "@werft/graph-web": "file:../library",
     "zod": "^4"
   },
   "exports": {
