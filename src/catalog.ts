@@ -29,6 +29,7 @@ export type Socket = {
   assignableTo?: string[];
 };
 export type Spec = {
+  error?: Socket;
   category: string;
   title: string;
   inputs: Socket[];

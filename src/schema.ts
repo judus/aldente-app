@@ -14,6 +14,7 @@ const graph = z.strictObject({
         id,
         position: z.strictObject({ x: coord, y: coord }),
         type: id,
+        onError: z.literal(true).optional(),
         values: z.record(
           id,
           z.union([z.string().max(120), z.number(), z.boolean()]),

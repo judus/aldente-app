@@ -118,9 +118,15 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       specs.set(type, result);
       return result;
     }
+    function instance(_g: Scene, n: Block): Spec {
+      const base = spec(n.type);
+      if (!n.onError) return base;
+      if (!base.error) throw Error("This node has no error socket");
+      return { ...base, outputs: [...base.outputs, base.error] };
+    }
     function port(g: Scene, e: Endpoint, side: "inputs" | "outputs") {
       return need(
-        spec(find(g, e.node).type)[side].find((s) => s.id === e.port),
+        instance(g, find(g, e.node))[side].find((s) => s.id === e.port),
         "Missing " + side + " port",
       );
     }
@@ -164,18 +170,18 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       const source = port(g, origin, "outputs");
       return node.inputs.filter((input) => matches(source, input));
     }
-    return { spec, port, compatible, candidates };
+    return { spec, instance, port, compatible, candidates };
   }
   function check(doc: Project) {
     unique(doc.definitions);
-    const { spec, compatible } = describe(doc);
+    const { spec, instance, compatible } = describe(doc);
     const counts = new Map<string, number>();
     const active = new Set<string>();
     function validate(g: Scene): number {
       unique(g.nodes);
       let count = 0;
       for (const n of g.nodes) {
-        const s = spec(n.type);
+        const s = instance(g, n);
         if (!Object.hasOwn(catalog, n.type)) {
           if (active.has(n.type)) throw Error("Recursive composition");
           active.add(n.type);
@@ -238,7 +244,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       }
       for (const side of ["inputs", "outputs", "parameters"] as const) {
         for (const b of doc.interface[side]) {
-          const s = spec(find(doc.root, b.target.node).type);
+          const s = instance(doc.root, find(doc.root, b.target.node));
           const exists =
             side === "parameters"
               ? s.controls.some((c) => c.key === b.target.port)
