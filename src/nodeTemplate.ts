@@ -1,6 +1,5 @@
 export function template(name: string, starter: string) {
-  const title = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-  const id = title.replaceAll(" ", "_").toLowerCase();
+  const id = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
   const rich = starter === "controls";
   const transform = starter === "transform";
   const ports = rich
@@ -29,43 +28,33 @@ export function template(name: string, starter: string) {
         ]);
     }
 
-    public function execute(
-        string $text,
-        string $mode,
-        int $copies,
-        int $spacing,
-        ExecutionContextInterface $context,
-    ): NodeResultInterface {
-        // $context->isConnected('text') tells you whether a cable supplied the text.
+    public function execute(ExecutionContextInterface $context): array
+    {
+        $text = $context->getString('text');
+        $mode = $context->getString('mode');
+        $copies = $context->getInt('copies');
+        $spacing = $context->getInt('spacing');
+
         $part = $mode === 'upper' ? mb_strtoupper($text) : $text;
         $message = implode(str_repeat(' ', $spacing), array_fill(0, $copies, $part));
 
-        return NodeResult::create([
+        return [
             'message' => $message,
             'length' => mb_strlen($message),
-        ]);
+        ];
     }`
-    : `public function execute(string $text): NodeResultInterface
+    : `public function execute(ExecutionContextInterface $context): array
     {
-        return NodeResult::create(['result' => ${transform ? "mb_strtoupper($text)" : "$text"}]);
+        return ['result' => ${transform ? "mb_strtoupper($context->getString('text'))" : "$context->getString('text')"}];
     }`;
   const imports = [
     "NodeInterface",
-    "NodeResult",
-    "NodeResultInterface",
+    "ExecutionContextInterface",
     "NodeSchema",
-    "NodeSchemaInterface",
     "Output",
     ...(transform ? ["Input"] : ["UI\\TextInput"]),
     ...(rich
-      ? [
-          "ExecutionContextInterface",
-          "UI\\Group",
-          "UI\\Row",
-          "UI\\Slider",
-          "UI\\Knob",
-          "UI\\Dropdown",
-        ]
+      ? ["UI\\Group", "UI\\Row", "UI\\Slider", "UI\\Knob", "UI\\Dropdown"]
       : []),
   ];
   return {
@@ -84,13 +73,10 @@ ${imports
 
 final class ${name} implements NodeInterface
 {
-    public static function getSchema(): NodeSchemaInterface
+    public static function getSchema(): NodeSchema
     {
         return NodeSchema::create(
             id: '${id}',
-            name: '${title}',
-            category: 'Custom',
-            version: 1,
             ${ports}
         );
     }

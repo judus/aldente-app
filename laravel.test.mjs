@@ -158,7 +158,9 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(q.getByRole("dialog")).toContainText("Saved on server");
   const path = join(env.WERFT_NODE_DIRECTORY, "WaveGreeting.php");
   const original = readFileSync(path, "utf8");
-  expect(original).toContain("return NodeResult::create(['result' => $text]);");
+  expect(original).toContain(
+    "return ['result' => $context->getString('text')];",
+  );
   await button(q, "Add to workflow").click();
   await expect(q.locator(".wg-header")).toHaveText("Wave Greeting");
   await button(q, "Run").click();
@@ -173,15 +175,15 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   }
   await replace(
     original.replace(
-      "return NodeResult::create(['result' => $text]);",
+      "return ['result' => $context->getString('text')];",
       "return +;",
     ),
   );
   await expect(q.locator(".source-error")).toContainText("Line");
   expect(readFileSync(path, "utf8")).toBe(original);
   const modified = original.replace(
-    "return NodeResult::create(['result' => $text]);",
-    "return NodeResult::create(['result' => strtoupper($text)]);",
+    "return ['result' => $context->getString('text')];",
+    "return ['result' => strtoupper($context->getString('text'))];",
   );
   await replace(modified);
   await expect(q.getByRole("dialog")).toContainText("Saved on server");
@@ -250,4 +252,24 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
       .filter({ hasText: "Repeat Text" })
       .locator("textarea"),
   ).toHaveValue("Werft");
+
+  await button(q, "New workflow").click();
+  await button(q, "Node library").click();
+  await button(q, "New PHP node").click();
+  await q.getByLabel("Node name").fill("Make Upper");
+  await q.getByLabel("Starting point").selectOption("transform");
+  await button(q, "Open editor").click();
+  await button(q, "Save source").click();
+  await button(q, "Add to workflow").click();
+  await input.hover();
+  await q.mouse.down();
+  await q.mouse.move(475, 430, { steps: 10 });
+  await q.mouse.up();
+  await q
+    .locator(".pop .entry")
+    .filter({ hasText: "Wave Greeting" })
+    .getByRole("button")
+    .click();
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre").first()).toHaveText("HELLO WERFT");
 });

@@ -301,7 +301,7 @@ function Editor({
               <span>
                 {saved.revision
                   ? "Changing ports or controls can invalidate workflows."
-                  : "Define ports and controls in getSchema(). Match their names in execute()."}
+                  : "Read inputs and controls from $context. Return one value per output."}
               </span>
               <button onClick={requestClose} disabled={busy}>
                 {dirty ? "Cancel" : "Done"}
