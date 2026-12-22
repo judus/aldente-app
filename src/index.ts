@@ -121,9 +121,8 @@ export function describe(doc: Project) {
     g: Scene,
     origin: Endpoint,
     direction: "input" | "output",
-    type: string,
+    node: Spec,
   ) {
-    const node = spec(type);
     if (direction === "input") {
       if (!available(g, origin)) return [];
       const sink = port(g, origin, "inputs");

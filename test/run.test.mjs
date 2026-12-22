@@ -91,3 +91,13 @@ test("nested definition compiles and evaluates separately", () => {
     ["main/aprint", "main/bprint"],
   );
 });
+test("pinned snapshots are executable without a registry and require a valid version", () => {
+  const pinned = structuredClone(doc);
+  pinned.definitions[0].publication = {
+    family: crypto.randomUUID(),
+    version: 2,
+  };
+  assert.deepEqual(execute(parse(pinned)), execute(parse(doc)));
+  pinned.definitions[0].publication.version = 0;
+  assert.throws(() => parse(pinned));
+});

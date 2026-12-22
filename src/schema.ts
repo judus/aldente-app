@@ -31,6 +31,12 @@ export const document = z.strictObject({
       z.strictObject({
         id,
         name: z.string().trim().min(1).max(48),
+        publication: z
+          .strictObject({
+            family: z.uuid(),
+            version: z.number().int().positive(),
+          })
+          .optional(),
         graph: graph.refine((g) => g.nodes.length > 0),
         inputs: bindings,
         outputs: bindings,
