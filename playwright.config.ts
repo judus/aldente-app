@@ -16,7 +16,7 @@ export default defineConfig({
       port: 8011,
     },
     {
-      command: "npm run dev -- --host 127.0.0.1 --port 3411",
+      command: "vite preview --host 127.0.0.1 --port 3411 --strictPort",
       env: { WERFT_RUNNER: "http://127.0.0.1:8011" },
       url: "http://127.0.0.1:3411",
     },

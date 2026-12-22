@@ -1,3 +1,4 @@
+import { useRuns } from "./useRuns.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Boxes,
@@ -23,7 +24,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { EditorAPI, Point, Viewport } from "@werft/graph-web";
-import { catalog, definition, find, readResults } from "@werft/poster-engine";
+import { catalog, definition, find, workflowBytes } from "@werft/poster-engine";
 import { Canvas } from "./Canvas.js";
 import {
   block,
@@ -33,14 +34,7 @@ import {
   remove,
   unpack,
 } from "./document.js";
-import {
-  Library,
-  Output,
-  Inspector,
-  Help,
-  download,
-  type Result,
-} from "./Panels.js";
+import { Library, Output, Inspector, Help, download } from "./Panels.js";
 import { useProject, message } from "./useProject.js";
 type Panel = "Node library" | "Inspector" | "Outputs" | "Guide" | "Workflow";
 type Menu = { screen: Point; at: Point; ids: string[] };
@@ -76,9 +70,11 @@ export function Studio() {
   const [panel, setPanel] = useState<Panel>();
   const [menu, popup] = useState<Menu>();
   const [group, composeIds] = useState<string[]>();
-  const [outputs, setOutputs] = useState<Result[]>([]);
+  const { outputs, run, busy, clear } = useRuns(s.doc, s.report, () =>
+    setPanel("Outputs"),
+  );
   const [preview, view] = useState<number>();
-  const [busy, setBusy] = useState(false);
+
   const [zoom, changeZoom] = useState(1);
   const [epoch, reset] = useState(0);
   const api = useRef<EditorAPI | null>(null);
@@ -153,11 +149,7 @@ export function Studio() {
     popup(undefined);
   }
   function save() {
-    download(
-      JSON.stringify(s.doc, null, 2),
-      "north-atlantic.json",
-      "application/json",
-    );
+    download(JSON.stringify(s.doc), "north-atlantic.json", "application/json");
   }
   function replace(raw: unknown) {
     s.replace(raw);
@@ -165,35 +157,6 @@ export function Studio() {
     reset((x) => x + 1);
     setPanel(undefined);
     popup(undefined);
-  }
-  async function run() {
-    setBusy(true);
-    s.report("");
-    try {
-      const res = await fetch("/runs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(s.doc),
-        signal: AbortSignal.timeout(15000),
-      });
-      if (!res.ok)
-        throw Error(
-          "Runner returned " +
-            res.status +
-            ". Check the runner and workflow size.",
-        );
-      const items = readResults(await res.json());
-      if (!items.length)
-        throw Error("Add a Print preview node before running.");
-      setOutputs((old) =>
-        [...items, ...old].slice(0, Math.max(items.length, 32)),
-      );
-      setPanel("Outputs");
-    } catch (e) {
-      s.report(message(e));
-    } finally {
-      setBusy(false);
-    }
   }
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
@@ -336,7 +299,7 @@ export function Studio() {
             {panel === "Outputs" &&
               (outputs.length ? (
                 <>
-                  <button onClick={() => setOutputs([])}>Clear outputs</button>
+                  <button onClick={clear}>Clear outputs</button>
                   {outputs.map((item, i) => (
                     <Output
                       key={i}
@@ -574,7 +537,8 @@ export function Studio() {
           e.target.value = "";
           if (file)
             try {
-              if (file.size > 262144) throw Error("Workflow exceeds 256 KiB");
+              if (file.size > workflowBytes)
+                throw Error("Workflow exceeds 256 KiB");
               replace(JSON.parse(await file.text()));
             } catch (err) {
               s.report(message(err));

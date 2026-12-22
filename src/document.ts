@@ -34,8 +34,12 @@ export function initial(): Project {
         block("waves", { x: 375, y: 265 }, "wave"),
         block("print", { x: 735, y: 126 }, "poster"),
       ],
-      cables: ["palette", "text", "waves"].map((port, i) => ({
-        from: { node: ["colors", "type", "wave"][i] ?? "", port },
+      cables: Object.entries({
+        palette: "colors",
+        text: "type",
+        waves: "wave",
+      }).map(([port, node]) => ({
+        from: { node, port },
         to: { node: "poster", port },
       })),
     },

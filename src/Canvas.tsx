@@ -1,7 +1,7 @@
+import { Controls, type SetField } from "./Controls.js";
 import { useMemo, useState } from "react";
 import {
   Editor,
-  Field,
   type Card,
   type Viewport,
   type EditorAPI,
@@ -12,7 +12,6 @@ import {
   catalog,
   describe,
   execute,
-  compatible,
   values,
   type Control,
   type Values,
@@ -25,68 +24,6 @@ import type { Session } from "./useProject.js";
 const inks = { text: "#c6a2ff", palette: "#ffad68", waves: "#51dfcd" };
 function port(p: Socket) {
   return { ...p, color: inks[p.signal] };
-}
-type SetField = (key: string, value: number | string | boolean) => void;
-export function Controls({
-  list,
-  v,
-  set,
-}: {
-  list: Control[];
-  v: Values;
-  set: SetField;
-}) {
-  return list.map((c) => {
-    const attr = { key: c.key };
-    const field = {
-      label: c.label,
-      onChange: (x: number | string | boolean) => set(c.key, x),
-    };
-    switch (c.kind) {
-      case "toggle":
-        return (
-          <Field
-            key={attr.key}
-            {...field}
-            kind="toggle"
-            value={Boolean(v[c.key])}
-          />
-        );
-      case "integer":
-        return (
-          <Field
-            key={attr.key}
-            {...field}
-            kind="integer"
-            value={Number(v[c.key])}
-            min={c.min}
-            max={c.max}
-          />
-        );
-      case "line":
-      case "text":
-        return (
-          <Field
-            key={attr.key}
-            {...field}
-            kind={c.kind}
-            value={String(v[c.key])}
-            maxLength={120}
-          />
-        );
-      case "menu":
-      case "cycle":
-        return (
-          <Field
-            key={attr.key}
-            {...field}
-            kind={c.kind}
-            value={String(v[c.key])}
-            options={c.options}
-          />
-        );
-    }
-  });
 }
 function Waves({
   v,
@@ -166,7 +103,7 @@ export function Canvas({
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
-  const { spec } = describe(doc);
+  const { spec, compatible } = describe(doc);
   const outputs = useMemo(() => execute({ ...doc, root: graph }), [doc, graph]);
   function open(n: Block) {
     if (Object.hasOwn(catalog, n.type)) inspect(n.id);
@@ -243,7 +180,7 @@ export function Canvas({
             n.position = positions.get(n.id) ?? n.position;
         })
       }
-      hint={(c) => compatible(doc, graph, c)}
+      hint={(c) => compatible(graph, c)}
       onConnect={(c) =>
         s.edit((g) => {
           g.cables = g.cables.filter((old) => !same(old.to, c.to));

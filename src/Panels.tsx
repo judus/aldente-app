@@ -20,7 +20,7 @@ import {
   find,
   type Poster as Artwork,
 } from "@werft/poster-engine";
-import { Controls } from "./Canvas.js";
+import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
 import { Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";

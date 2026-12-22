@@ -134,13 +134,11 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
   await p.getByTitle("Remove", { exact: true }).click();
   await expect(p.locator(".wg-card")).toHaveCount(4);
-  await p
-    .locator("[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from("{}"),
-    });
+  await p.locator("[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
   await expect(p.getByRole("alert")).toContainText("Invalid workflow");
   await expect(p.locator(".poster")).toContainText("Atlantic");
 });
