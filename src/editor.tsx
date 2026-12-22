@@ -15,6 +15,7 @@ import {
   Handle,
   Position,
   SelectionMode,
+  useNodeConnections,
   useUpdateNodeInternals,
   useStore,
   useStoreApi,
@@ -81,6 +82,8 @@ function Socket({
   const start = useStore(
     (s) => s.connection.fromHandle ?? s.connectionClickStartHandle,
   );
+  const handleType = input ? "target" : "source";
+  const connections = useNodeConnections({ handleType, handleId: port.id });
   const end = { node, port: port.id };
   const other = start?.id ? { node: start.nodeId, port: start.id } : null;
   const candidate = input ? start?.type === "source" : start?.type === "target";
@@ -125,7 +128,8 @@ function Socket({
       {!port.at && port.label}
       <Handle
         id={port.id}
-        type={input ? "target" : "source"}
+        type={handleType}
+        data-connected={connections.length > 0}
         position={input ? Position.Left : Position.Right}
         aria-label={port.label}
       />

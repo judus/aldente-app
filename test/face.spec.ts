@@ -15,12 +15,22 @@ test("custom socket coordinates and field interaction survive zoom", async ({
   await expect(p.locator("output")).toHaveText("4");
   await expect(card).not.toHaveClass(/chosen/);
   const sink = p.getByLabel("Receive");
+  const dots = () =>
+    p
+      .locator(".react-flow__handle")
+      .evaluateAll((handles) =>
+        handles.map((h) => getComputedStyle(h, "::before").content !== "none"),
+      );
+  await expect.poll(dots).toEqual([false, false]);
   await socket.click();
+  await expect.poll(dots).toEqual([false, false]);
   await p.keyboard.press("Escape");
   await sink.click();
   await expect(p.locator(".react-flow__edge")).toHaveCount(0);
   await socket.click();
   await expect(p.locator(".react-flow__edge")).toHaveCount(1);
+  await expect.poll(dots).toEqual([true, true]);
   await sink.click({ button: "right" });
+  await expect.poll(dots).toEqual([false, false]);
   await expect(p.locator(".react-flow__edge")).toHaveCount(0);
 });
