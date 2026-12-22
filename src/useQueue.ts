@@ -5,7 +5,9 @@ import { message } from "./workflows.js";
 import type { Values, Project } from "@werft/graph-model";
 
 export const active = (run: Run) =>
-  !["completed", "failed", "cancelled"].includes(run.status);
+  !["completed", "completed_with_errors", "failed", "cancelled"].includes(
+    run.status,
+  );
 function validPoint(doc: Project, address: string) {
   let scene = doc.root;
   const path = address.split("/");
@@ -34,6 +36,7 @@ export function useQueue(
   const [epoch, bump] = useState(0);
   const [hidden, hide] = useState<string>();
   const [points, setPoints] = useTab<Points>(w.space, () => ({}));
+  const [exceptions, breakOn] = useState("never");
   const [dialog, options] = useState(false);
   const file = w.active;
   const refresh = () => bump((n) => n + 1);
@@ -94,6 +97,7 @@ export function useQueue(
         inputs,
         copies,
         next,
+        exceptions: debug ? exceptions : "never",
         breakpoints: debug
           ? Object.fromEntries(
               Object.entries(points).filter(([id]) => validPoint(file.doc, id)),
@@ -140,6 +144,8 @@ export function useQueue(
     points: live?.breakpoints ?? points,
     toggle,
     command,
+    exceptions,
+    breakOn,
     dialog,
     options,
     submit,

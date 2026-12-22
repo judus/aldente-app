@@ -19,6 +19,7 @@ import { type Socket, type Block } from "@werft/graph-model";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "./useProject.js";
 const inks: Record<string, string> = {
+  "Werft\\Graph\\NodeError": "#ff827f",
   string: "#c6a2ff",
   bool: "#ffad68",
   int: "#51dfcd",
@@ -51,7 +52,7 @@ export function Canvas({
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
-  const { spec, compatible } = describe(doc);
+  const { instance, compatible } = describe(doc);
   const outputs = useMemo(
     () => demo?.execute({ ...doc, root: graph }) ?? [],
     [doc, graph],
@@ -61,7 +62,7 @@ export function Canvas({
     else s.open(n.type, n.id);
   }
   const cards: Card[] = graph.nodes.map((n) => {
-    const def = spec(n.type);
+    const def = instance(graph, n);
     const v = values(doc, n);
     const set: SetField = (field, value) => s.setValue(n.id, field, value);
     const builtin = Object.hasOwn(catalog, n.type);

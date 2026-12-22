@@ -496,4 +496,56 @@ final class Colour implements Graph\NodeInterface
       "poster 2",
     );
   }
+
+  async function importGraph(name, nodes, cables) {
+    await q.locator("input[type=file]").setInputFiles({
+      name: name + ".json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ format: 1, definitions: [], root: { nodes, cables } }),
+      ),
+    });
+    await expect(q.getByRole("tab", { selected: true })).toContainText(name);
+  }
+  const block = (id, type, x, y, values = {}) => ({
+    id,
+    type: type + "_v1",
+    values,
+    position: { x, y },
+  });
+  const wire = (source, output, target, input) => ({
+    from: { node: source, port: output },
+    to: { node: target, port: input },
+  });
+  const raise = block("raise", "raise_error", 0, 0, { message: "Test fault" });
+  await importGraph("Failure", [raise], []);
+  const fault = q.locator(".wg-card").filter({ hasText: "Raise Error" });
+  await fault.click({ button: "right", position: { x: 45, y: 15 } });
+  await button(q, "Show onError").click();
+  await expect(fault).toContainText("onError");
+  await q.getByLabel("Break on exception").selectOption("unhandled");
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor")).toContainText("Unhandled");
+  await button(q, "Continue").first().click();
+  await expect(q.locator(".monitor")).toContainText("failed");
+  await importGraph(
+    "Recovery",
+    [
+      { ...raise, onError: true },
+      block("details", "error_details", 370, 0),
+      block("report", "output_text", 750, 0),
+    ],
+    [
+      wire("raise", "onError", "details", "error"),
+      wire("details", "message", "report", "text"),
+    ],
+  );
+  await q.getByLabel("Break on exception").selectOption("all");
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor")).toContainText("RuntimeException");
+  await expect(q.locator(".monitor")).toContainText("onError");
+  await button(q, "Continue").first().click();
+  await expect(q.locator(".monitor")).toContainText("completed with errors");
+  await expect(q.locator(".monitor .release pre")).toHaveText("Test fault");
+  await q.getByLabel("Break on exception").selectOption("never");
 });

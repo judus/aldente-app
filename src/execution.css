@@ -168,3 +168,35 @@ small[data-state="failed"],
   display: flex;
   align-items: center;
 }
+
+.exception-mode {
+  background: #14212d;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #bed4e5;
+  font-size: 12px;
+  padding: 6px;
+  max-width: 14vw;
+}
+.exception-mode:has(option:checked:not([value="never"])),
+small[data-state="completed_with_errors"] {
+  color: #ffbf72;
+}
+[data-outcome="skipped"] {
+  color: #acbaca;
+}
+.wg-card:has([data-outcome="skipped"]) {
+  opacity: 0.6;
+}
+[data-outcome="routed"],
+[data-outcome="unhandled"] {
+  color: #ff827f;
+}
+.breakpoint[data-outcome] {
+  opacity: 1;
+  font-size: 11px;
+}
+.outcome {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

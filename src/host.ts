@@ -31,7 +31,17 @@ const spec = z.strictObject({
   title: name,
   category: name,
   inputs: z.array(socket),
-  outputs: z.array(socket.extend({ assignableTo: z.array(name) })),
+  error: socket.extend({ assignableTo: z.array(name) }),
+  outputs: z.array(
+    z.union([
+      socket.extend({ assignableTo: z.array(name) }),
+      socket.extend({
+        assignableTo: z.array(name),
+        conditional: z.literal(true),
+        group: name.nullable(),
+      }),
+    ]),
+  ),
   layout: z.array(layout),
   controls: z.array(
     z.discriminatedUnion("kind", [
@@ -104,6 +114,7 @@ const summary = z.object({
     "cancelled",
     "failed",
     "completed",
+    "completed_with_errors",
   ]),
   done: z.int(),
   total: z.int(),
@@ -125,6 +136,7 @@ const savedResult = z.object({
 });
 export type SavedResult = z.infer<typeof savedResult>;
 const detail = summary.extend({
+  trace: z.record(name, z.enum(["skipped", "routed", "unhandled"])),
   files: z.array(savedResult),
   breakpoints: z.record(name, name),
   outputs: results,

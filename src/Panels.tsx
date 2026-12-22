@@ -28,7 +28,7 @@ export function Inspector({
   const linked = s.doc.definitions.find(
     (x) => x.id === node.type && x.publication,
   );
-  const info = describe(s.doc).spec(node.type);
+  const info = describe(s.doc).instance(s.graph, node);
   const d = s.key ? definition(s.doc, s.key) : undefined;
   return (
     <>

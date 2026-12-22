@@ -15,6 +15,17 @@ export function RunBar({ q, w }: { q: Queue; w: Manager }) {
       : () => void q.submit();
   return (
     <>
+      <select
+        className="exception-mode"
+        title="Break on exception for new runs"
+        aria-label="Break on exception"
+        value={q.exceptions}
+        onChange={(e) => q.breakOn(e.target.value)}
+      >
+        <option value="never">Exceptions · Never</option>
+        <option value="unhandled">Break · Unhandled</option>
+        <option value="all">Break · All</option>
+      </select>
       <div className="queue-buttons">
         <button className="run" onClick={action}>
           <Play fill="currentColor" />
@@ -63,12 +74,14 @@ export function DebugButton({
       title={hint + " · " + title}
       aria-label={hint + " " + title}
       aria-pressed={!!armed}
+      data-outcome={here?.trace[id]}
       data-live={current ? here?.status : undefined}
       className="breakpoint"
       onClick={() =>
         paused ? void q.command("resume") : q.toggle(id, armed ?? "after")
       }
     >
+      {here?.trace[id] && !paused && <span>{here.trace[id]}</span>}
       {paused ? <Play /> : <Pause />}
     </button>
   );
@@ -97,16 +110,20 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
       {run && (
         <section className="monitor" data-state={run.status}>
           <small>
-            {run.status} · {run.done}/{run.total}
+            {run.status.replaceAll("_", " ")} · {run.done}/{run.total}
           </small>
           <strong>{run.name}</strong>
           <progress value={run.done} max={run.total} />
           {run.node && (
             <p>
-              {run.phase === "before" ? "Before" : "After"} ·{" "}
-              {q.here ? label(s, run.node) : run.node}
+              {run.phase} · {q.here ? label(s, run.node) : run.node}
             </p>
           )}
+          {Object.entries(run.trace).map(([id, state]) => (
+            <div className="outcome" data-outcome={state} key={id}>
+              {q.here ? label(s, id) : id} · {state}
+            </div>
+          ))}
           {run.error && <p role="alert">{run.error}</p>}
           <div className="commands">
             {run.status === "paused" && (
@@ -195,7 +212,9 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
                     {item.id.slice(0, 6)}
                   </small>
                 </span>
-                <small data-state={item.status}>{item.status}</small>
+                <small data-state={item.status}>
+                  {item.status.replaceAll("_", " ")}
+                </small>
               </button>
             ))}
           </section>

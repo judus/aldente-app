@@ -598,6 +598,30 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   Inspect
                 </button>
               )}
+              {single && server && !instance && (
+                <button
+                  onClick={() => {
+                    s.edit((g) => {
+                      const node = find(g, single.id);
+                      if (node.onError) {
+                        if (
+                          g.cables.some(
+                            (c) =>
+                              c.from.node === node.id &&
+                              c.from.port === "onError",
+                          )
+                        )
+                          throw Error("Disconnect onError before hiding it.");
+                        delete node.onError;
+                      } else node.onError = true;
+                    });
+                    popup(undefined);
+                  }}
+                >
+                  <Plug />
+                  {single.onError ? "Hide onError" : "Show onError"}
+                </button>
+              )}
               {single && server && s.placed && (
                 <button
                   onClick={() => {

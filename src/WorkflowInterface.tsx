@@ -13,9 +13,9 @@ import type { Queue } from "./useQueue.js";
 type Side = "parameters" | "inputs" | "outputs";
 const sides = ["parameters", "inputs", "outputs"] as const;
 function fields(s: Session) {
-  const { spec } = describe(s.doc);
+  const { instance } = describe(s.doc);
   return s.doc.root.nodes.flatMap((node, index) => {
-    const info = spec(node.type);
+    const info = instance(s.doc.root, node);
     const defaults = values(s.doc, node);
     const options = info.controls.map((c) => ({
       side: "parameters" as Side,
@@ -26,6 +26,7 @@ function fields(s: Session) {
     }));
     for (const side of ["inputs", "outputs"] as const) {
       for (const p of info[side]) {
+        if (p.id === info.error?.id && side === "outputs") continue;
         if (side === "inputs" && info.controls.some((c) => c.key === p.id))
           continue;
         options.push({
