@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => {
@@ -178,10 +179,18 @@ test("compose multiple sources, nest, round trip through JSON and execute", asyn
   await p.getByLabel("Workflow", { exact: true }).click();
   const event = p.waitForEvent("download");
   await p.getByText("Export JSON").click();
-  const path = await (await event).path();
+  const file = await event;
+  const path = await file.path();
   await p.getByText("New workflow").click();
   await expect(headers).toHaveCount(0);
-  await p.locator("[type=file]").setInputFiles(path);
+  await p
+    .locator("[type=file]")
+    .setInputFiles({
+      name: file.suggestedFilename(),
+      mimeType: "application/json",
+      buffer: await readFile(path),
+    });
+  await expect(p.getByRole("tab")).toHaveCount(3);
   await expect(headers.filter({ hasText: "Scene" })).toHaveCount(1);
   await p.getByRole("button", { name: "Run", exact: true }).click();
   await expect(p.locator(".artifact .poster circle")).toHaveCount(1);
@@ -189,7 +198,7 @@ test("compose multiple sources, nest, round trip through JSON and execute", asyn
   await headers.filter({ hasText: "Scene" }).dblclick();
   await headers.filter({ hasText: "Background" }).dblclick();
   await expect(headers).toHaveCount(2);
-  await p.locator("nav").getByText("North Atlantic").click();
+  await p.locator("nav").getByText("North Atlantic 2").click();
   await expect(headers).toHaveCount(3);
 });
 

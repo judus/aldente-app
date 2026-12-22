@@ -1,21 +1,26 @@
-import { useState } from "react";
-import { readResults, type Project } from "@werft/poster-engine";
-import { message } from "./useProject.js";
+import { useRef } from "react";
+import { readResults } from "@werft/poster-engine";
+import { message } from "./workflows.js";
+import { useTab, type Manager } from "./useWorkflows.js";
 export function useRuns(
-  doc: Project,
+  w: Manager,
   report: (error: string) => void,
   openGallery: () => void,
 ) {
-  const [outputs, setOutputs] = useState<ReturnType<typeof readResults>>([]);
-  const [busy, setBusy] = useState(false);
+  const [tab, set] = useTab<{
+    outputs: ReturnType<typeof readResults>;
+    busy: boolean;
+  }>(w.space, () => ({ outputs: [], busy: false }));
+  const current = useRef(w.active.id);
+  current.current = w.active.id;
   async function run() {
-    setBusy(true);
+    set((old) => ({ ...old, busy: true }));
     report("");
     try {
       const res = await fetch("/runs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(doc),
+        body: JSON.stringify(w.active.doc),
         signal: AbortSignal.timeout(15000),
       });
       if (!res.ok)
@@ -27,15 +32,19 @@ export function useRuns(
       const items = readResults(await res.json());
       if (!items.length)
         throw Error("Add a Print preview node before running.");
-      setOutputs((old) =>
-        [...items, ...old].slice(0, Math.max(items.length, 32)),
-      );
-      openGallery();
+      set((old) => ({
+        ...old,
+        outputs: [...items, ...old.outputs].slice(
+          0,
+          Math.max(items.length, 32),
+        ),
+      }));
+      if (current.current === w.active.id) openGallery();
     } catch (e) {
       report(message(e));
     } finally {
-      setBusy(false);
+      set((old) => ({ ...old, busy: false }));
     }
   }
-  return { run, outputs, busy, clear: () => setOutputs([]) };
+  return { ...tab, run, clear: () => set((t) => ({ ...t, outputs: [] })) };
 }

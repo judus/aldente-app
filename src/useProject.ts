@@ -1,4 +1,3 @@
-import { useState, useRef } from "react";
 import {
   parse,
   definition,
@@ -6,68 +5,60 @@ import {
   type Project,
   type Scene,
 } from "@werft/poster-engine";
-import { initial, scene } from "./document.js";
-const storage = "werft.north-atlantic.1";
-export const message = (e: unknown) =>
-  e instanceof Error ? e.message : String(e);
-function load() {
-  try {
-    const raw = localStorage.getItem(storage);
-    return {
-      doc: raw === null ? initial() : parse(JSON.parse(raw)),
-      issue: "",
-    };
-  } catch (e) {
-    return {
-      doc: initial(),
-      issue: "Cannot load saved workflow. " + message(e),
-    };
-  }
-}
-type State = { doc: Project; path: string[]; ids: string[] };
-export function useProject() {
-  const [saved] = useState(load);
-  const [state, setState] = useState<State>({
-    doc: saved.doc,
+import { scene } from "./document.js";
+import { message } from "./workflows.js";
+import { useTab, type Manager } from "./useWorkflows.js";
+import type { Viewport } from "@werft/graph-web";
+
+type Position = { path: string[]; ids: string[] };
+type State = Position & { doc: Project };
+type SessionState = Position & {
+  past: State[];
+  future: State[];
+  group: string;
+  at: number;
+  error: string;
+  views: Map<string, Viewport>;
+};
+export function useProject(w: Manager) {
+  const [tab, set] = useTab<SessionState>(w.space, () => ({
     path: [],
     ids: [],
-  });
-  const [issue, setIssue] = useState(saved.issue);
-  const [error, report] = useState("");
-  const past = useRef<State[]>([]),
-    future = useRef<State[]>([]);
-  const merge = useRef({ key: "", at: 0 });
-  const { doc, path, ids } = state;
+    past: [],
+    future: [],
+    group: "",
+    at: 0,
+    error: "",
+    views: new Map(),
+  }));
+  const { doc } = w.active;
+  const { ids, path } = tab;
+  const state = { doc, ids, path };
   const key = path.at(-1) ?? "";
   const graph = scene(doc, key);
-  function write(doc: Project) {
-    try {
-      localStorage.setItem(storage, JSON.stringify(doc));
-      setIssue("");
-    } catch (e) {
-      setIssue("Could not save. " + message(e));
-    }
+  function report(error: string) {
+    set((t) => ({ ...t, error }));
   }
   function apply(next: State, group = "") {
     const time = Date.now();
-    if (
-      !group ||
-      group !== merge.current.key ||
-      time - merge.current.at > 600
-    ) {
-      past.current.push(state);
-      if (past.current.length > 80) past.current.shift();
-    }
-    merge.current = { key: group, at: time };
-    future.current = [];
-    setState(next);
-    if (!issue) write(next.doc);
-    report("");
+    const merge =
+      doc !== w.active.saved &&
+      group &&
+      group === tab.group &&
+      time - tab.at <= 600;
+    w.change(next.doc);
+    set((t) => ({
+      ...t,
+      path: next.path,
+      ids: next.ids,
+      past: merge ? t.past : [...t.past.slice(-79), state],
+      future: [],
+      at: time,
+      group,
+      error: "",
+    }));
   }
-  function edit(
-    fn: (g: Scene, d: Project) => void | undefined | string[],
-    group = "",
-  ) {
+  function edit(fn: (g: Scene, d: Project) => void | string[], group = "") {
     try {
       const draft = structuredClone(doc);
       const selected = fn(scene(draft, key), draft) ?? ids;
@@ -75,7 +66,7 @@ export function useProject() {
       const next = scene(checked, key);
       apply(
         {
-          ...state,
+          path,
           doc: checked,
           ids: selected.filter((id) => next.nodes.some((n) => n.id === id)),
         },
@@ -88,19 +79,21 @@ export function useProject() {
     }
   }
   function history(redo = false) {
-    const [src, dst] = redo ? [future, past] : [past, future];
-    const next = src.current.pop();
-    if (next) {
-      dst.current.push(state);
-      merge.current.key = "";
-      setState(next);
-      if (!issue) write(next.doc);
-      report("");
-    }
+    const next = (redo ? tab.future : tab.past).at(-1);
+    if (!next) return;
+    w.change(next.doc);
+    set((t) => ({
+      ...t,
+      path: next.path,
+      ids: next.ids,
+      group: "",
+      error: "",
+      past: redo ? [...t.past, state] : t.past.slice(0, -1),
+      future: redo ? t.future.slice(0, -1) : [...t.future, state],
+    }));
   }
   function go(path: string[]) {
-    merge.current.key = "";
-    setState({ ...state, path, ids: [] });
+    set((t) => ({ ...t, path, ids: [], group: "" }));
   }
   function open(type: string) {
     definition(doc, type);
@@ -120,19 +113,18 @@ export function useProject() {
     ids,
     path,
     key,
-    issue,
-    error,
+    error: tab.error,
+    views: tab.views,
     report,
     edit,
     history,
     go,
     open,
     setValue,
-    save: () => write(doc),
-    canUndo: past.current.length > 0,
-    canRedo: future.current.length > 0,
+    canUndo: !!tab.past.length,
+    canRedo: !!tab.future.length,
     replace: (raw: unknown) => apply({ doc: parse(raw), path: [], ids: [] }),
-    select: (ids: string[]) => setState((s) => ({ ...s, ids })),
+    select: (ids: string[]) => set((t) => ({ ...t, ids })),
   };
 }
 export type Session = ReturnType<typeof useProject>;

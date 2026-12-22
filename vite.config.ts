@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 export default defineConfig({
-  resolve: { dedupe: ["react", "react-dom"] },
+  resolve: { dedupe: ["react", "react-dom", "zod"] },
   server: {
     proxy: { "/runs": process.env.WERFT_RUNNER ?? "http://127.0.0.1:8010" },
   },

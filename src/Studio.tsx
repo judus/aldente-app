@@ -1,14 +1,21 @@
+import { Modal } from "./Modal.js";
+import {
+  Tabs,
+  WorkflowActions,
+  WorkflowBrowser,
+  WorkflowPrompt,
+} from "./WorkflowUI.js";
+import type { WorkflowStorage } from "./workflowStorage.js";
+import { useWorkflows } from "./useWorkflows.js";
+import { dirty, message } from "./workflows.js";
 import { useRuns } from "./useRuns.js";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Boxes,
   Box,
   ChevronRight,
   CircleHelp,
   Copy,
-  Download,
-  FilePlus,
-  FolderOpen,
   Images,
   Maximize,
   Minus,
@@ -21,9 +28,8 @@ import {
   UnfoldVertical,
   X,
   PanelLeft,
-  RotateCcw,
 } from "lucide-react";
-import type { CableDrop, EditorAPI, Point, Viewport } from "@werft/graph-web";
+import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
 import { catalog, definition, find, workflowBytes } from "@werft/poster-engine";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
@@ -37,7 +43,7 @@ import {
   unpack,
 } from "./document.js";
 import { Output, Inspector, Help, download } from "./Panels.js";
-import { useProject, message } from "./useProject.js";
+import { useProject } from "./useProject.js";
 type Panel = "Node library" | "Inspector" | "Outputs" | "Guide" | "Workflow";
 type Menu = {
   screen: Point;
@@ -46,40 +52,13 @@ type Menu = {
   drop?: CableDrop;
   centered?: boolean;
 };
-function Modal({
-  children,
-  close,
-  title,
-}: {
-  children: ReactNode;
-  close: () => void;
-  title: string;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    d?.showModal();
-    d?.querySelector("input")?.focus();
-    return () => d?.close();
-  }, []);
-  return (
-    <dialog aria-label={title} ref={ref} onCancel={close}>
-      <div className="heading">
-        {title}
-        <button onClick={close} aria-label="Close">
-          <X size={18} />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-export function Studio() {
-  const s = useProject();
+export function Studio({ storage }: { storage: WorkflowStorage }) {
+  const w = useWorkflows(storage);
+  const s = useProject(w);
   const [panel, setPanel] = useState<Panel>();
   const [menu, popup] = useState<Menu>();
   const [group, composeIds] = useState<string[]>();
-  const { outputs, run, busy, clear } = useRuns(s.doc, s.report, () =>
+  const { outputs, run, busy, clear } = useRuns(w, s.report, () =>
     setPanel("Outputs"),
   );
   const [preview, view] = useState<number>();
@@ -87,7 +66,7 @@ export function Studio() {
   const [zoom, changeZoom] = useState(1);
   const [epoch, reset] = useState(0);
   const api = useRef<EditorAPI | null>(null);
-  const views = useRef(new Map<string, Viewport>());
+
   const canvas = useRef<HTMLDivElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const setApi = useRef((v: EditorAPI) => {
@@ -189,19 +168,29 @@ export function Studio() {
     setPanel("Inspector");
     popup(undefined);
   }
-  function save() {
-    download(JSON.stringify(s.doc), "north-atlantic.json", "application/json");
+  function exportJSON() {
+    download(
+      JSON.stringify(s.doc),
+      w.active.name + ".json",
+      "application/json",
+    );
   }
-  function replace(raw: unknown) {
-    s.replace(raw);
-    views.current.clear();
+  function resetScene() {
+    s.replace(initial());
+    s.views.clear();
     reset((x) => x + 1);
     setPanel(undefined);
     popup(undefined);
   }
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (group || preview !== undefined) return;
+      if (group || preview !== undefined || w.prompt || menu?.centered) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        popup(undefined);
+        w.request(e.shiftKey ? "Save As" : "Save");
+        return;
+      }
       if (e.key === "Escape") {
         popup(undefined);
         s.report("");
@@ -212,7 +201,7 @@ export function Studio() {
         e.target.closest("input,textarea,select,[contenteditable=true]")
       )
         return;
-      if (menu?.centered) return;
+
       const mod = e.ctrlKey || e.metaKey;
       if (
         (mod && e.key.toLowerCase() === "k") ||
@@ -233,12 +222,7 @@ export function Studio() {
             s.history(e.shiftKey);
           }
           break;
-        case "s":
-          if (mod) {
-            e.preventDefault();
-            save();
-          }
-          break;
+
         case "d":
           if (mod && active.length) {
             e.preventDefault();
@@ -280,17 +264,7 @@ export function Studio() {
         <div className="brand">
           <strong>WERFT</strong> Graph
         </div>
-        <nav>
-          <button onClick={() => s.go([])}>North Atlantic</button>
-          {s.path.map((id, i) => (
-            <span key={id}>
-              <ChevronRight size={14} />
-              <button onClick={() => s.go(s.path.slice(0, i + 1))}>
-                {definition(s.doc, id).name}
-              </button>
-            </span>
-          ))}
-        </nav>
+        <Tabs w={w} />
         <div className="actions">
           <button
             title="Undo"
@@ -306,6 +280,7 @@ export function Studio() {
           >
             <Redo2 />
           </button>
+          <WorkflowActions w={w} />
           <button
             className="add"
             onClick={() => toggle("Node library")}
@@ -321,6 +296,19 @@ export function Studio() {
           </button>
         </div>
       </header>
+      {s.path.length > 0 && (
+        <nav className="crumbs">
+          <button onClick={() => s.go([])}>{w.active.name}</button>
+          {s.path.map((id, i) => (
+            <span key={id}>
+              <ChevronRight size={14} />
+              <button onClick={() => s.go(s.path.slice(0, i + 1))}>
+                {definition(s.doc, id).name}
+              </button>
+            </span>
+          ))}
+        </nav>
+      )}
       <div className="desk">
         <aside className="rail">
           {tools.map(([Icon, label]) => (
@@ -339,7 +327,7 @@ export function Studio() {
         {panel && (
           <aside className="panel">
             <div className="heading">
-              {panel}
+              {panel === "Workflow" ? "Workflows" : panel}
               <button
                 aria-label="Close panel"
                 onClick={() => setPanel(undefined)}
@@ -369,36 +357,12 @@ export function Studio() {
                 <p>Run a workflow to collect its print previews here.</p>
               ))}
             {panel === "Workflow" && (
-              <section className="files">
-                <button onClick={() => upload.current?.click()}>
-                  <FolderOpen />
-                  Import JSON
-                </button>
-                <button onClick={save}>
-                  <Download />
-                  Export JSON
-                </button>
-                <button
-                  onClick={() =>
-                    replace({
-                      format: 1,
-                      root: { nodes: [], cables: [] },
-                      definitions: [],
-                    })
-                  }
-                >
-                  <FilePlus />
-                  New workflow
-                </button>
-                <button onClick={() => replace(initial())}>
-                  <RotateCcw />
-                  Reset scene
-                </button>
-                <p>
-                  Changes are saved in this browser. Export a workflow to keep a
-                  portable copy. New, import and reset can be undone.
-                </p>
-              </section>
+              <WorkflowBrowser
+                w={w}
+                upload={() => upload.current?.click()}
+                download={exportJSON}
+                reset={resetScene}
+              />
             )}
           </aside>
         )}
@@ -422,12 +386,12 @@ export function Studio() {
           }}
         >
           <Canvas
-            key={epoch + ":" + s.key}
+            key={w.active.id + ":" + epoch + ":" + s.key}
             session={s}
             api={setApi.current}
-            view={views.current.get(s.key)}
+            view={s.views.get(s.key)}
             onView={(v) => {
-              views.current.set(s.key, v);
+              s.views.set(s.key, v);
               changeZoom(v.zoom);
             }}
             inspect={inspect}
@@ -461,9 +425,7 @@ export function Studio() {
             <button title="Zoom out" onClick={() => api.current?.zoom(0.8)}>
               <Minus />
             </button>
-            <span>
-              {Math.round(100 * (views.current.get(s.key)?.zoom ?? zoom))}%
-            </span>
+            <span>{Math.round(100 * (s.views.get(s.key)?.zoom ?? zoom))}%</span>
             <button title="Zoom in" onClick={() => api.current?.zoom(1.25)}>
               <Plus />
             </button>
@@ -480,7 +442,15 @@ export function Studio() {
           Drag to pan　 ·　 Scroll to zoom　 ·　 Shift-drag to select　 ·　
           Right-click an input to unplug
         </span>
-        <small>{s.issue ? "Unsaved" : "Saved locally"}</small>
+        <small>
+          {w.issue
+            ? "Storage error"
+            : w.pending
+              ? "Saving…"
+              : dirty(w.active)
+                ? "Draft stored locally"
+                : "Saved locally"}
+        </small>
       </footer>
       {menu?.centered && (
         <Modal title="Add node" close={() => popup(undefined)}>
@@ -581,15 +551,16 @@ export function Studio() {
           <Output item={outputs[preview]} index={outputs.length - preview} />
         </Modal>
       )}
-      {(s.issue || s.error) && !group && (
+      {w.prompt && <WorkflowPrompt w={w} {...w.prompt} />}
+      {(w.issue || s.error) && !group && !w.prompt && (
         <div className="notice" role="alert">
-          {s.error || s.issue}
+          {s.error || "Browser save failed. " + w.issue}
           {s.error ? (
             <button title="Dismiss" onClick={() => s.report("")}>
               <X />
             </button>
           ) : (
-            <button onClick={s.save}>Overwrite local save</button>
+            <button onClick={w.retry}>Retry</button>
           )}
         </div>
       )}
@@ -605,7 +576,12 @@ export function Studio() {
             try {
               if (file.size > workflowBytes)
                 throw Error("Workflow exceeds 256 KiB");
-              replace(JSON.parse(await file.text()));
+              w.importFile(
+                file.name.replace(/\.json$/i, ""),
+                JSON.parse(await file.text()),
+              );
+              setPanel(undefined);
+              popup(undefined);
             } catch (err) {
               s.report(message(err));
             }

@@ -146,7 +146,8 @@ export function Help() {
       </p>
       <p>
         Delete removes the selection. Use Ctrl / ⌘ with Z to undo, Shift Z to
-        redo, D to duplicate, G to compose, or S to export.
+        redo, D to duplicate, G to compose, S to save, or Shift S to save a
+        copy.
       </p>
       <p>
         Run sends the entire document to the configured poster runner. Output
