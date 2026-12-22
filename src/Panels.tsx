@@ -3,13 +3,13 @@ import { useRef } from "react";
 import { Box, Boxes, Download } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
 import {
+  server,
+  type ScalarResult,
   catalog,
   describe,
-  definition,
   values,
-  find,
-  type Poster as Artwork,
-} from "@werft/poster-engine";
+} from "./host.js";
+import { definition, find, type Poster as Artwork } from "@werft/poster-engine";
 import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
 import { Poster } from "./Poster.js";
@@ -106,7 +106,7 @@ export function download(content: string, file: string, type: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export type Result = { id: string; poster: Artwork };
+export type Result = ScalarResult | { id: string; poster: Artwork };
 export function Output({
   item,
   index,
@@ -117,6 +117,28 @@ export function Output({
   show?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  if ("value" in item)
+    return (
+      <article className="release">
+        <strong>
+          {item.title} · {index}
+        </strong>
+        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {String(item.value)}
+        </pre>
+        <button
+          onClick={() =>
+            download(
+              String(item.value),
+              "result-" + index + ".txt",
+              "text/plain",
+            )
+          }
+        >
+          Download text
+        </button>
+      </article>
+    );
   return (
     <div className="artifact" ref={ref}>
       <button
@@ -179,8 +201,9 @@ export function Help() {
         copy.
       </p>
       <p>
-        Run sends the entire document to the configured poster runner. Output
-        snapshots are kept for this session.
+        Run sends the entire document to the configured{" "}
+        {server ? "PHP runtime" : "poster runner"}. Output snapshots are kept
+        for this session.
       </p>
     </>
   );

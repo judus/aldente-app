@@ -11,7 +11,8 @@ import {
   Waves,
 } from "lucide-react";
 import type { CableDrop } from "@werft/graph-web";
-import { catalog, describe, type Project } from "@werft/poster-engine";
+import { catalog, describe } from "./host.js";
+import { type Project } from "@werft/poster-engine";
 import type { Session } from "./useProject.js";
 
 const icons = {
@@ -64,7 +65,7 @@ function choices(s: Session, drop: CableDrop | undefined) {
     }
   }
   for (const [type, info] of Object.entries(catalog))
-    append(type, info.title, info, "Poster studio");
+    append(type, info.title, info, info.category);
   for (const d of s.doc.definitions)
     if (!blocked.has(d.id) && !s.locked.has(d.id))
       append(d.id, d.name, spec(d.id), "Local compositions");

@@ -1,3 +1,4 @@
+import { server } from "./host.js";
 import { useEffect, useRef, useState } from "react";
 import {
   FilePlus,
@@ -170,7 +171,7 @@ export function WorkflowBrowser({
         />
       </label>
       <div className="list-heading">
-        <h4>In this browser</h4>
+        <h4>{server ? "On server" : "In this browser"}</h4>
         <button title="Change sort order" onClick={() => sort(!recent)}>
           <Clock3 />
           {recent ? "Recent" : "A–Z"}
@@ -224,7 +225,7 @@ export function WorkflowBrowser({
         </button>
         <button onClick={reset}>
           <RotateCcw />
-          Reset scene
+          {server ? "Clear workflow" : "Reset scene"}
         </button>
       </section>
     </section>
@@ -276,8 +277,8 @@ export function WorkflowPrompt({
       >
         {isDelete && (
           <p>
-            Delete <strong>{file.name}</strong> and its draft from this browser?
-            This cannot be undone.
+            Delete <strong>{file.name}</strong> and its draft from{" "}
+            {server ? "the server" : "this browser"}? This cannot be undone.
           </p>
         )}
         {isClose && (

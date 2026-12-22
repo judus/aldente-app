@@ -1,3 +1,4 @@
+import { server } from "./host.js";
 import { useState } from "react";
 import { Boxes, Link2, Unlink, Plus, Search, Upload } from "lucide-react";
 import { definition, type Definition, type Block } from "@werft/poster-engine";
@@ -234,7 +235,7 @@ export function CompositionLibrary({
           </button>
         </div>
       ))}
-      <h4>Shared in this browser</h4>
+      <h4>{server ? "Shared on server" : "Shared in this browser"}</h4>
       {!heads.length && (
         <p>
           {query
@@ -296,8 +297,8 @@ export function VersionInspector({
         </>
       ) : (
         <p>
-          This version is bundled with the workflow and isn't in this browser's
-          library.
+          This version is bundled with the workflow and isn't in this
+          workspace’s library.
         </p>
       )}
       <button onClick={() => s.makeLocal(node.id)}>

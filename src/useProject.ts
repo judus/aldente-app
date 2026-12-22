@@ -5,8 +5,8 @@ import {
   prune,
   type Release,
 } from "./compositionLibrary.js";
+import { parse } from "./host.js";
 import {
-  parse,
   definition,
   find,
   type Project,

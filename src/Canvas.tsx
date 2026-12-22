@@ -11,11 +11,9 @@ import {
   type Point,
 } from "@werft/graph-web";
 import { same } from "@werft/graph-web/compositions";
+import { server, catalog, describe, values } from "./host.js";
 import {
-  catalog,
-  describe,
   execute,
-  values,
   type Control,
   type Values,
   type Socket,
@@ -24,9 +22,16 @@ import {
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import { colors, Lines, Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";
-const inks = { text: "#c6a2ff", palette: "#ffad68", waves: "#51dfcd" };
+const inks: Record<string, string> = {
+  string: "#c6a2ff",
+  bool: "#ffad68",
+  int: "#51dfcd",
+  text: "#c6a2ff",
+  palette: "#ffad68",
+  waves: "#51dfcd",
+};
 function port(p: Socket) {
-  return { ...p, color: inks[p.signal] };
+  return { ...p, color: inks[p.signal] ?? "#8adeff" };
 }
 function Waves({
   v,
@@ -111,7 +116,10 @@ export function Canvas({
 }: CanvasProps) {
   const { graph, doc } = s;
   const { spec, compatible } = describe(doc);
-  const outputs = useMemo(() => execute({ ...doc, root: graph }), [doc, graph]);
+  const outputs = useMemo(
+    () => (server ? [] : execute({ ...doc, root: graph })),
+    [doc, graph],
+  );
   function open(n: Block) {
     if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
     else s.open(n.type);

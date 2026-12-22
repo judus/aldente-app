@@ -1,8 +1,7 @@
 import { z } from "zod";
+import { catalog, parse } from "./host.js";
 import {
-  catalog,
   definition,
-  parse,
   type Project,
   type Block,
   type Definition,

@@ -62,3 +62,9 @@ The library lives in this browser profile on this origin. Workflow JSON includes
 - document and useProject own graph editing commands, composition navigation and history.
 - Canvas adapts the document to cards. Poster and Controls supply consumer content.
 - Studio and Panels own rails, dialogs, outputs and menus. useRuns communicates with the detached endpoint. These can be replaced independently of the editor.
+
+## Laravel host
+
+The same Studio shell runs at the configured Laravel route. Run `npm run build:laravel` to build its versioned assets into the sibling graph-laravel package. The Laravel page supplies the API base and a CSRF token. The client obtains the node catalog before opening the account workspace and uses the server for saves and runs. The poster demo keeps its own catalog and IndexedDB database. No automatic transfer occurs between the two.
+
+Use `npm run check:laravel` for the standalone browser integration test after installing standalone's dependencies. The aggregate check is `composer check` in standalone.

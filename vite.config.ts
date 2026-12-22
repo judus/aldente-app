@@ -5,6 +5,7 @@ export default defineConfig({
     proxy: { "/runs": process.env.WERFT_RUNNER ?? "http://127.0.0.1:8010" },
   },
   build: {
+    target: "es2022",
     rollupOptions: {
       output: {
         manualChunks(id) {

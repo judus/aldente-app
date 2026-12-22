@@ -1,61 +1,16 @@
 import { restoreLibrary, encodeRelease } from "./compositionLibrary.js";
 import { openDB, type IDBPDatabase, type DBSchema } from "idb";
 import { z } from "zod";
-import { parse } from "@werft/poster-engine";
+import { parse, server } from "./host.js";
+import { ServerStorage } from "./serverStorage.js";
 import { initial } from "./document.js";
-import {
-  cleanName,
-  create,
-  dirty,
-  type Workspace,
-  type Workflow,
-} from "./workflows.js";
-
-const metadata = z.strictObject({
-  active: z.uuid(),
-  open: z.array(z.uuid()).min(1),
-  revision: z.uuid(),
-});
-const record = z.strictObject({
-  id: z.uuid(),
-  name: z.string(),
-  modified: z.number().int().nonnegative(),
-  favorite: z.boolean(),
-  saved: z.unknown(),
-  draft: z.unknown(),
-});
+import { create, type Workspace } from "./workflows.js";
+import { metadata, record, encode, restore } from "./workspaceCodec.js";
 interface Database extends DBSchema {
   releases: { key: string; value: ReturnType<typeof encodeRelease> };
   session: { key: string; value: z.infer<typeof metadata> };
   workflows: { key: string; value: z.infer<typeof record> };
 }
-function decode(input: unknown): Workflow {
-  const { saved, draft, ...entry } = record.parse(input);
-  const snapshot = saved === null ? null : parse(saved);
-  const doc = draft === null ? snapshot : parse(draft);
-  if (!doc || cleanName(entry.name) !== entry.name)
-    throw Error("Invalid workflow record");
-  return { ...entry, saved: snapshot, doc };
-}
-function encode({ doc, ...entry }: Workflow) {
-  return { ...entry, draft: entry.saved === doc ? null : doc };
-}
-
-function restore(raw: unknown, rows: unknown[]) {
-  const { open, active, revision } = metadata.parse(raw);
-  const files = rows.map(decode);
-  const ids = new Set(files.map((f) => f.id));
-  if (
-    !open.includes(active) ||
-    new Set(open).size !== open.length ||
-    open.some((id) => !ids.has(id)) ||
-    new Set(files.map((f) => f.name.toLowerCase())).size !== files.length ||
-    files.some((f) => dirty(f) && !open.includes(f.id))
-  )
-    throw Error("Invalid workflow index");
-  return { workspace: { open, active, files }, revision };
-}
-
 // First database initialization imports the single-document studio's local save.
 // The source stays untouched and is never consulted once the database is initialized.
 function firstWorkspace() {
@@ -69,6 +24,7 @@ function firstWorkspace() {
 }
 
 export async function openStorage(blocked: () => void) {
+  if (server) return ServerStorage.open(server);
   const db = await openDB<Database>("werft.graph.studio", 2, {
     blocked,
     blocking() {
@@ -119,6 +75,7 @@ export async function openStorage(blocked: () => void) {
 // One atomic transaction writes the changed files and their open-tab order.
 // The revision check prevents another browser window silently replacing this session.
 class Storage {
+  readonly persisted = true;
   constructor(
     private db: IDBPDatabase<Database>,
     public current: Workspace,

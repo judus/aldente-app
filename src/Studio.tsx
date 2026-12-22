@@ -37,7 +37,8 @@ import {
   PanelLeft,
 } from "lucide-react";
 import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
-import { catalog, definition, find, workflowBytes } from "@werft/poster-engine";
+import { server, catalog } from "./host.js";
+import { definition, find, workflowBytes } from "@werft/poster-engine";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
 import {
@@ -205,7 +206,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     );
   }
   function resetScene() {
-    s.replace(initial());
+    s.replace(
+      server
+        ? { format: 1, root: { nodes: [], cables: [] }, definitions: [] }
+        : initial(),
+    );
     s.views.clear();
     reset((x) => x + 1);
     setPanel(undefined);
@@ -299,7 +304,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     >
       <header className="bar">
         <div className="brand">
-          <strong>WERFT</strong> Graph
+          <strong>WERFT</strong> {server ? "Studio" : "Graph"}
         </div>
         <Tabs w={w} />
         <div className="actions">
@@ -400,7 +405,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   ))}
                 </>
               ) : (
-                <p>Run a workflow to collect its print previews here.</p>
+                <p>Run a workflow to collect its outputs here.</p>
               ))}
             {panel === "Workflow" && (
               <WorkflowBrowser
@@ -493,9 +498,15 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             ? "Storage error"
             : w.pending
               ? "Saving…"
-              : dirty(w.active)
-                ? "Draft stored locally"
-                : "Saved locally"}
+              : !storage.persisted
+                ? "Unsaved"
+                : dirty(w.active)
+                  ? server
+                    ? "Draft on server"
+                    : "Draft stored locally"
+                  : server
+                    ? "Saved on server"
+                    : "Saved locally"}
         </small>
       </footer>
       {menu?.centered && (
@@ -646,7 +657,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       {w.prompt && <WorkflowPrompt w={w} {...w.prompt} />}
       {(w.issue || s.error) && !group && !w.prompt && (
         <div className="notice" role="alert">
-          {s.error || "Browser save failed. " + w.issue}
+          {s.error ||
+            (server ? "Server save failed. " : "Browser save failed. ") +
+              w.issue}
           {s.error ? (
             <button title="Dismiss" onClick={() => s.report("")}>
               <X />

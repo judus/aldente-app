@@ -1,0 +1,148 @@
+import { test } from "node:test";
+import { randomBytes } from "node:crypto";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { once } from "node:events";
+import { chromium, expect } from "@playwright/test";
+
+test("standalone Studio uses the Laravel package and survives a new browser profile", async (t) => {
+  const cwd = resolve("../standalone");
+  const dir = mkdtempSync(join(tmpdir(), "werft-host-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const origin = "http://127.0.0.1:8021";
+  const env = {
+    ...process.env,
+    APP_ENV: "production",
+    APP_DEBUG: "false",
+    APP_KEY: "base64:" + randomBytes(32).toString("base64"),
+    APP_URL: origin,
+    AUTH_MODEL: "Werft\\Studio\\User",
+    DB_CONNECTION: "sqlite",
+    DB_DATABASE: join(dir, "test.sqlite"),
+    DB_URL: "",
+    SESSION_DRIVER: "cookie",
+    CACHE_STORE: "array",
+    LOG_CHANNEL: "stderr",
+    VIEW_COMPILED_PATH: dir,
+    APP_CONFIG_CACHE: join(dir, "config.php"),
+    APP_ROUTES_CACHE: join(dir, "routes.php"),
+  };
+  writeFileSync(env.DB_DATABASE, "");
+  for (const cmd of [["migrate", "--force"], ["route:cache"], ["config:cache"]])
+    execFileSync("php", ["artisan", ...cmd], { env, cwd });
+  const child = spawn(
+    "php",
+    [
+      "-S",
+      "127.0.0.1:8021",
+      "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+    ],
+    { cwd: join(cwd, "public"), env },
+  );
+  let stderr = "";
+  child.stderr.on("data", (data) => {
+    stderr += data;
+  });
+  child.stdout.resume();
+  t.after(async () => {
+    if (t.passed === false)
+      console.error(
+        stderr
+          .split("\n")
+          .filter((line) => line.includes("ERROR"))
+          .join("\n")
+          .slice(-900),
+      );
+    if (child.exitCode === null) {
+      child.kill();
+      await once(child, "exit");
+    }
+  });
+  const browser = await chromium.launch({
+    channel: process.env.PW_CHANNEL ?? "chrome",
+  });
+  t.after(() => browser.close());
+  if (child.exitCode !== null) throw Error(stderr);
+  const password = randomBytes(18).toString("hex");
+  async function open(setup) {
+    const p = await browser.newPage({ viewport: { width: 1480, height: 920 } });
+    p.setDefaultTimeout(5000);
+    p.on("pageerror", (err) => {
+      throw err;
+    });
+    p.on("response", (r) => {
+      if (r.status() >= 400) console.error(r.status(), r.url());
+    });
+    await p.goto(origin);
+    await p.getByLabel("Email").fill("owner@example.test");
+    await p.getByLabel("Password", { exact: true }).fill(password);
+    if (setup) await p.getByLabel("Confirm password").fill(password);
+    await p
+      .getByRole("button", { name: setup ? "Create account" : "Sign in" })
+      .click();
+    await expect(p.getByRole("tab")).toBeVisible();
+    return p;
+  }
+  const p = await open(true);
+  await expect(p.locator("footer")).toContainText("Unsaved");
+  const button = (page, name) =>
+    page.getByRole("button", { name, exact: true });
+  await p.keyboard.press("Control+k");
+  await expect(p.locator(".entry")).toHaveCount(4);
+  await p.getByLabel("Search nodes").fill("Text");
+  await p.keyboard.press("Enter");
+  await p
+    .getByLabel("Text", { exact: true })
+    .filter({ visible: true })
+    .last()
+    .fill("  Werft  ");
+  const socket = await p.locator('.out [aria-label="Result"]').boundingBox();
+  await p.mouse.move(socket.x + socket.width / 2, socket.y + socket.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(1150, 460, { steps: 10 });
+  await p.mouse.up();
+  await p
+    .locator(".entry")
+    .filter({ hasText: "Change case" })
+    .getByRole("button")
+    .click();
+  await expect(p.locator(".react-flow__edge")).toHaveCount(1);
+  await p.getByTitle("Create composition").click();
+  await p.getByLabel("Composition name").fill("Transform");
+  await button(p, "Create").click();
+  await p
+    .locator(".wg-header")
+    .filter({ hasText: "Transform" })
+    .click({ button: "right" });
+  await p.locator(".pop").getByText("Save to composition library").click();
+  await button(p, "Publish v1").click();
+  await expect(p.locator(".release")).toContainText("Transform");
+  await p.keyboard.press("Control+s");
+  await p.getByLabel("Workflow name").fill("Saved workflow");
+  await p
+    .locator("dialog")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await expect(p.locator("footer")).toContainText("Saved on server");
+  const q = await open(false);
+  await expect(q.getByRole("tab")).toContainText("Saved workflow");
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre")).toHaveJSProperty(
+    "textContent",
+    "  WERFT  ",
+  );
+  await button(q, "Composition library").click();
+  await expect(q.locator(".release")).toContainText("Transform");
+  await button(q, "New workflow").click();
+  await button(q, "Add linked").click();
+  await expect(q.locator(".linked")).toContainText("v1");
+  await expect(q.locator("footer")).toContainText("Draft on server");
+  await button(p, "New workflow").click();
+  await expect(p.getByRole("alert")).toContainText("Another session");
+  await q.reload();
+  await expect(q.locator(".linked")).toContainText("v1");
+  await button(q, "Run").click();
+  await expect(q.getByRole("alert")).toContainText("Connect");
+});

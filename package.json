@@ -9,7 +9,9 @@
     "check": "npm --prefix ../library run check && npm --prefix ../backend run check && prettier --check . && eslint src test studio.mjs && npm run build && playwright test",
     "dev": "vite --port 3410 --strictPort",
     "setup": "npm --prefix ../library ci && npm --prefix ../library run build && npm --prefix ../backend ci && npm --prefix ../backend run build && npm ci",
-    "start": "node studio.mjs"
+    "start": "node studio.mjs",
+    "build:laravel": "tsc --noEmit && vite build --base ./ --manifest --outDir ../graph-laravel/resources/studio --emptyOutDir",
+    "check:laravel": "npm run build:laravel && eslint laravel.test.mjs && node --test laravel.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
