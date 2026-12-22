@@ -1,0 +1,32 @@
+{
+  "name": "@werft/graph-web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "format": "prettier --write .",
+    "check": "prettier --check . && eslint src && npm run build && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10.17.0",
+    "prettier": "^3.6.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "@xyflow/react": "^12.10.0"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./style.css": "./src/style.css",
+    "./compositions": "./dist/compositions.js"
+  }
+}
