@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  graphEngine,
-  catalog as posters,
-  type Layout,
-} from "@werft/poster-engine";
+import { graphEngine, type Layout } from "@werft/graph-model";
 
 const name = z.string().min(1);
 const socket = z.strictObject({
@@ -264,15 +260,18 @@ export class StudioClient {
     await this.send("workflows/" + id + "/key", "DELETE");
   }
 }
-const base = document.getElementById("root")?.dataset.werft;
-export const server =
-  base === undefined
-    ? undefined
-    : new StudioClient(
-        base,
-        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
-          ?.content ?? "",
-      );
+function studioClient() {
+  const base = document.getElementById("root")?.dataset.werft;
+  if (!base) throw Error("Missing Studio host");
+  return new StudioClient(
+    base,
+    document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+      ?.content ?? "",
+  );
+}
+const laravel = import.meta.env.MODE === "laravel";
+export const server = laravel ? studioClient() : undefined;
+export const demo = laravel ? undefined : await import("./poster/index.js");
 const remote = await server?.catalog();
 export const editor = document
   .getElementById("root")
@@ -282,6 +281,6 @@ export const editor = document
 export function sourceName(type: string) {
   return remote?.[type]?.source;
 }
-export const { catalog, describe, values, parse } = graphEngine(
-  remote ?? posters,
-);
+const nodes = remote ?? demo?.catalog;
+if (!nodes) throw Error("Missing Studio host");
+export const { catalog, describe, values, parse } = graphEngine(nodes);

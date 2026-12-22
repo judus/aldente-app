@@ -1,6 +1,6 @@
 import type { Result } from "./Panels.js";
 import { useRef } from "react";
-import { readResults } from "@werft/poster-engine";
+import { demo } from "./host.js";
 import { message } from "./workflows.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 export function useRuns(
@@ -18,9 +18,8 @@ export function useRuns(
     set((old) => ({ ...old, busy: true }));
     report("");
     try {
-      const items = await runPoster(w.active.doc);
-      if (!items.length)
-        throw Error("Add a Print preview node before running.");
+      if (!demo) throw Error("Missing demo runner");
+      const items = await demo.run(w.active.doc);
       set((old) => ({
         ...old,
         outputs: [...items, ...old.outputs].slice(
@@ -36,18 +35,4 @@ export function useRuns(
     }
   }
   return { ...tab, run, clear: () => set((t) => ({ ...t, outputs: [] })) };
-}
-
-async function runPoster(doc: Manager["active"]["doc"]) {
-  const res = await fetch("/runs", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(doc),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok)
-    throw Error(
-      "Runner returned " + res.status + ". Check the runner and workflow size.",
-    );
-  return readResults(await res.json());
 }

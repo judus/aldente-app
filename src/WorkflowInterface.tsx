@@ -2,7 +2,7 @@ import { TargetWarning } from "./Results.js";
 import { useState } from "react";
 import { Plus, X, KeyRound, Copy, Plug } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
-import { find, type Values } from "@werft/poster-engine";
+import { find, type Values } from "@werft/graph-model";
 import { server, describe, values } from "./host.js";
 import { Modal } from "./Modal.js";
 import type { Session } from "./useProject.js";

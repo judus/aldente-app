@@ -1,9 +1,8 @@
 import { restoreLibrary, encodeRelease } from "./compositionLibrary.js";
 import { openDB, type IDBPDatabase, type DBSchema } from "idb";
 import { z } from "zod";
-import { parse, server } from "./host.js";
+import { demo, parse, server } from "./host.js";
 import { ServerStorage } from "./serverStorage.js";
-import { initial } from "./document.js";
 import { create, type Workspace } from "./workflows.js";
 import { metadata, record, encode, restore } from "./workspaceCodec.js";
 interface Database extends DBSchema {
@@ -14,10 +13,11 @@ interface Database extends DBSchema {
 // First database initialization imports the single-document studio's local save.
 // The source stays untouched and is never consulted once the database is initialized.
 function firstWorkspace() {
+  if (!demo) throw Error("Missing demo workspace");
   const previous = localStorage.getItem("werft.north-atlantic.1");
   const first = create(
     "North Atlantic",
-    previous === null ? initial() : parse(JSON.parse(previous)),
+    previous === null ? demo.initial() : parse(JSON.parse(previous)),
     true,
   );
   return first;

@@ -1,5 +1,22 @@
 import { defineConfig } from "vite";
 export default defineConfig({
+  plugins: [
+    {
+      name: "studio-dependencies",
+      apply: (_, env) => env.command === "build" && env.mode === "laravel",
+      generateBundle(_, bundle) {
+        for (const file of Object.values(bundle)) {
+          if (file.type !== "chunk") continue;
+          for (const id of file.moduleIds) {
+            if (
+              /\/(src\/poster|backend\/dist|@werft\/poster-engine)\//.test(id)
+            )
+              this.error("Poster module included in Studio: " + id);
+          }
+        }
+      },
+    },
+  ],
   resolve: { dedupe: ["react", "react-dom", "zod"] },
   server: {
     proxy: { "/runs": process.env.WERFT_RUNNER ?? "http://127.0.0.1:8010" },

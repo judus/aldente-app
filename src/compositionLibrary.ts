@@ -5,7 +5,7 @@ import {
   type Project,
   type Block,
   type Definition,
-} from "@werft/poster-engine";
+} from "@werft/graph-model";
 
 import type { Workflow } from "./workflows.js";
 

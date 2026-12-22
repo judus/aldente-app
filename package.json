@@ -6,11 +6,11 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "format": "prettier --write .",
-    "check": "npm --prefix ../library run check && npm --prefix ../backend run check && prettier --check . && eslint src test studio.mjs && npm run build && playwright test",
+    "check": "npm --prefix ../library run check && npm --prefix ../graph-model run check && npm --prefix ../backend run check && prettier --check . && eslint src test studio.mjs && npm run build && playwright test",
     "dev": "vite --port 3410 --strictPort",
-    "setup": "npm --prefix ../library ci && npm --prefix ../library run build && npm --prefix ../backend ci && npm --prefix ../backend run build && npm ci",
+    "setup": "npm --prefix ../library ci && npm --prefix ../library run build && npm --prefix ../graph-model ci && npm --prefix ../graph-model run build && npm --prefix ../backend ci && npm --prefix ../backend run build && npm ci",
     "start": "node studio.mjs",
-    "build:laravel": "tsc --noEmit && vite build --base ./ --manifest --outDir ../graph-laravel/resources/studio --emptyOutDir",
+    "build:laravel": "tsc --noEmit && vite build --mode laravel --base ./ --manifest --outDir ../graph-laravel/resources/studio --emptyOutDir",
     "check:laravel": "npm run build:laravel && eslint laravel.test.mjs && node --test laravel.test.mjs"
   },
   "devDependencies": {
@@ -18,6 +18,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@werft/poster-engine": "file:../backend",
     "eslint": "^10.17.0",
     "prettier": "^3.6.0",
     "typescript": "^5.9.3",
@@ -32,8 +33,8 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
     "@lezer/highlight": "^1.2.5",
+    "@werft/graph-model": "file:../graph-model",
     "@werft/graph-web": "file:../library",
-    "@werft/poster-engine": "file:../backend",
     "codemirror": "^6.0.2",
     "idb": "^8.0.4",
     "lucide-react": "^0.577.0",

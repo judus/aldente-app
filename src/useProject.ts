@@ -6,12 +6,7 @@ import {
   type Release,
 } from "./compositionLibrary.js";
 import { parse } from "./host.js";
-import {
-  definition,
-  find,
-  type Project,
-  type Scene,
-} from "@werft/poster-engine";
+import { definition, find, type Project, type Scene } from "@werft/graph-model";
 import { scene } from "./document.js";
 import { message } from "./workflows.js";
 import { useTab, type Manager } from "./useWorkflows.js";

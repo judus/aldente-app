@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { workflowBytes, type Values } from "@werft/poster-engine";
+import { workflowBytes, type Values } from "@werft/graph-model";
 
 // tEXt stores an ASCII JSON document with escaped Unicode. No image decoding is needed.
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];

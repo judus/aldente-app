@@ -1,9 +1,6 @@
+import type { Values } from "@werft/graph-model";
 import { useId } from "react";
-import {
-  schemes,
-  type Poster as Artwork,
-  type Values,
-} from "@werft/poster-engine";
+import { schemes, type Poster as Artwork } from "@werft/poster-engine";
 export function colors(v: Values) {
   return schemes[v.scheme as keyof typeof schemes];
 }

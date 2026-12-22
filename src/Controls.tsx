@@ -6,7 +6,7 @@ import {
   type Control,
   type Values,
   type Scene,
-} from "@werft/poster-engine";
+} from "@werft/graph-model";
 import type { ReactNode } from "react";
 import "./controls.css";
 

@@ -1,18 +1,19 @@
 import { VersionInspector } from "./CompositionUI.js";
-import { useRef } from "react";
-import { Box, Boxes, Download } from "lucide-react";
+import type { Print } from "./poster/Gallery.js";
+import { download } from "./download.js";
+import { Box, Boxes } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
 import {
+  demo,
   server,
   type ScalarResult,
   catalog,
   describe,
   values,
 } from "./host.js";
-import { definition, find, type Poster as Artwork } from "@werft/poster-engine";
+import { definition, find } from "@werft/graph-model";
 import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
-import { Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";
 export function Inspector({
   s,
@@ -100,15 +101,7 @@ export function Inspector({
     </>
   );
 }
-export function download(content: string, file: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement("a");
-  a.download = file;
-  a.href = url;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-export type Result = ScalarResult | { id: string; poster: Artwork };
+export type Result = ScalarResult | Print;
 export function Output({
   item,
   index,
@@ -118,7 +111,6 @@ export function Output({
   index: number;
   show?: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
   if ("value" in item)
     return (
       <article className="release">
@@ -141,31 +133,8 @@ export function Output({
         </button>
       </article>
     );
-  return (
-    <div className="artifact" ref={ref}>
-      <button
-        className="picture"
-        disabled={!show}
-        onClick={show}
-        aria-label="View poster"
-      >
-        <Poster art={item.poster} />
-      </button>
-      <button
-        onClick={() => {
-          const svg = ref.current?.querySelector("svg.poster");
-          if (svg)
-            download(
-              new XMLSerializer().serializeToString(svg),
-              "poster-" + index + ".svg",
-              "image/svg+xml",
-            );
-        }}
-      >
-        <Download size={16} /> Download SVG · {index}
-      </button>
-    </div>
-  );
+  if (!demo) throw Error("Unexpected output type");
+  return <demo.Gallery item={item} index={index} show={show} />;
 }
 export function Help() {
   return (

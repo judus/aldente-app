@@ -18,7 +18,7 @@ import {
   type Workspace,
 } from "./workflows.js";
 import { parse } from "./host.js";
-import { type Values, type Project } from "@werft/poster-engine";
+import { type Values, type Project } from "@werft/graph-model";
 
 export type Operation = "Save" | "Save As" | "Rename" | "Delete" | "Close";
 export function useWorkflows(storage: WorkflowStorage) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { server, type Run, type RunDetail } from "./host.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 import { message } from "./workflows.js";
-import type { Values, Project } from "@werft/poster-engine";
+import type { Values, Project } from "@werft/graph-model";
 
 export const active = (run: Run) =>
   !["completed", "failed", "cancelled"].includes(run.status);

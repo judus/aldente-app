@@ -1,7 +1,7 @@
 import { server } from "./host.js";
 import { useState } from "react";
 import { Boxes, Link2, Unlink, Plus, Search, Upload } from "lucide-react";
-import { definition, type Definition, type Block } from "@werft/poster-engine";
+import { definition, type Definition, type Block } from "@werft/graph-model";
 import {
   latest,
   versions,

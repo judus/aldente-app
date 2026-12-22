@@ -1,6 +1,6 @@
 # Werft Graph Web · North Atlantic
 
-This is a consumer of the sibling library. Keep the three Git checkouts next to each other as library, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
+This is a consumer of the sibling library. Keep the four Git checkouts next to each other as library, graph-model, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
 
 ## Start
 
@@ -12,9 +12,13 @@ npm run check
 npm start
 ```
 
-Open http://127.0.0.1:3410. Stop with Ctrl+C. Setup installs all three lockfiles and builds the two dependencies. Check runs all three quality gates, including isolated Chrome tests on ports 3411, 3412 and 8011. No external API or paid service is involved. The demo bundle is in dist.
+Open http://127.0.0.1:3410. Stop with Ctrl+C. Setup installs all four lockfiles and builds the three dependencies. Check runs all four quality gates, including isolated Chrome tests on ports 3411, 3412 and 8011. No external API or paid service is involved. The demo bundle is in dist.
 
 Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT_RUNNER to a trusted HTTP(S) origin to use a separate runner. The browser always posts to /runs on its own origin. In deployment, serve dist as static content and proxy that route to the service. Use HTTPS outside localhost. The local servers are development tools. Rebuild the library or engine after changing their TypeScript.
+
+## Studio build
+
+Both entry points use `@werft/graph-model` for workflow parsing, composition expansion and graph rules. The browser demo loads the North Atlantic catalog and renderer from `src/poster`. `npm run build:laravel` selects the Laravel host, requires its server catalog and checks the output chunks for poster dependencies. Run `npm run check:laravel` against the sibling standalone app for the isolated integration test.
 
 ## Workflows
 

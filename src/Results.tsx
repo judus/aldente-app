@@ -1,4 +1,4 @@
-import type { Project, Values } from "@werft/poster-engine";
+import type { Project, Values } from "@werft/graph-model";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,

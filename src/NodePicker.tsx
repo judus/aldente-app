@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { CableDrop } from "@werft/graph-web";
 import { catalog, describe, editor, sourceName } from "./host.js";
-import { type Project } from "@werft/poster-engine";
+import { type Project } from "@werft/graph-model";
 import type { Session } from "./useProject.js";
 
 const icons = {

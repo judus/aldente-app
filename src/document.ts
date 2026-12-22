@@ -1,3 +1,4 @@
+import { block, uid } from "./blocks.js";
 import { localize } from "./compositionLibrary.js";
 import {
   definition,
@@ -6,8 +7,7 @@ import {
   rebind,
   type Scene,
   type Project,
-  type Block,
-} from "@werft/poster-engine";
+} from "@werft/graph-model";
 import {
   extract,
   expand,
@@ -15,38 +15,7 @@ import {
   type Cable,
   type Endpoint,
   type Binding,
-  type Point,
 } from "@werft/graph-web/compositions";
-export const uid = () => crypto.randomUUID();
-export function block(
-  type: string,
-  position: Point,
-  id: string = uid(),
-): Block {
-  return { id, type, position, values: {} };
-}
-export function initial(): Project {
-  return {
-    format: 1,
-    definitions: [],
-    root: {
-      nodes: [
-        block("text", { x: 0, y: 152 }, "type"),
-        block("palette", { x: 375, y: 0 }, "colors"),
-        block("waves", { x: 375, y: 265 }, "wave"),
-        block("print", { x: 735, y: 126 }, "poster"),
-      ],
-      cables: Object.entries({
-        palette: "colors",
-        text: "type",
-        waves: "wave",
-      }).map(([port, node]) => ({
-        from: { node, port },
-        to: { node: "poster", port },
-      })),
-    },
-  };
-}
 export function scene(doc: Project, key: string): Scene {
   return key ? definition(doc, key).graph : doc.root;
 }

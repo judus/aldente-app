@@ -1,6 +1,6 @@
 import type { Release } from "./compositionLibrary.js";
-import { type Project } from "@werft/poster-engine";
-import { uid } from "./document.js";
+import { type Project } from "@werft/graph-model";
+import { uid } from "./blocks.js";
 
 export type Workflow = {
   id: string;

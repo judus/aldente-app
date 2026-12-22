@@ -54,20 +54,14 @@ import {
   PanelLeft,
 } from "lucide-react";
 import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
-import { editor, sourceName, server, catalog } from "./host.js";
-import { definition, find } from "@werft/poster-engine";
+import { demo, editor, sourceName, server, catalog } from "./host.js";
+import { definition, find } from "@werft/graph-model";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
-import {
-  connect,
-  block,
-  compose,
-  duplicate,
-  initial,
-  remove,
-  unpack,
-} from "./document.js";
-import { Output, Inspector, Help, download } from "./Panels.js";
+import { connect, compose, duplicate, remove, unpack } from "./document.js";
+import { block } from "./blocks.js";
+import { download } from "./download.js";
+import { Output, Inspector, Help } from "./Panels.js";
 import { useProject } from "./useProject.js";
 const SourceEditor = lazy(() => import("./SourceEditor.js"));
 type Panel =
@@ -235,9 +229,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   }
   function resetScene() {
     s.replace(
-      server
-        ? { format: 1, root: { nodes: [], cables: [] }, definitions: [] }
-        : initial(),
+      demo
+        ? demo.initial()
+        : { format: 1, root: { nodes: [], cables: [] }, definitions: [] },
     );
     s.views.clear();
     reset((x) => x + 1);
