@@ -54,6 +54,22 @@ export function definition(doc: Project, type: string) {
 }
 export function accepts(c: Control, v: unknown) {
   switch (c.kind) {
+    case "dropdown":
+      return c.options.some((option) => option.value === v);
+    case "number":
+    case "slider":
+    case "knob": {
+      if (
+        typeof v !== "number" ||
+        !Number.isFinite(v) ||
+        v < c.min ||
+        v > c.max ||
+        (c.numeric === "int" && !Number.isSafeInteger(v))
+      )
+        return false;
+      const ticks = (v - c.min) / c.step;
+      return Math.abs(ticks - Math.round(ticks)) <= 1e-7;
+    }
     case "integer":
       return (
         typeof v === "number" && Number.isInteger(v) && v >= c.min && v <= c.max
@@ -116,7 +132,10 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       );
     }
     function matches(output: Socket, input: Socket) {
-      return output.signal === input.signal;
+      return (
+        output.signal === input.signal ||
+        output.assignableTo?.includes(input.signal) === true
+      );
     }
     function available(g: Scene, input: Endpoint) {
       return !doc.definitions.some(

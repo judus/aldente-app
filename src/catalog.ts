@@ -1,4 +1,22 @@
-export type Control = { key: string; label: string } & (
+export type Layout =
+  | { kind: "field"; key: string }
+  | { kind: "row"; children: Layout[] }
+  | { kind: "group"; label: string; collapsed: boolean; children: Layout[] }
+  | { kind: "separator" };
+export type Control = { key: string; label: string; connectable?: boolean } & (
+  | {
+      kind: "slider" | "knob" | "number";
+      min: number;
+      max: number;
+      step: number;
+      numeric: "int" | "float";
+      initial: number;
+    }
+  | {
+      kind: "dropdown";
+      options: { value: string; label: string }[];
+      initial: string;
+    }
   | { kind: "integer"; min: number; max: number; initial: number }
   | { kind: "line" | "text"; initial: string }
   | { kind: "toggle"; initial: boolean }
@@ -11,13 +29,19 @@ export const schemes = {
   Ink: ["#151b22", "#434e58", "#eeeeea", "#abb8c1"],
 } as const;
 export type Signal = "text" | "palette" | "waves";
-export type Socket = { id: string; label: string; signal: string };
+export type Socket = {
+  id: string;
+  label: string;
+  signal: string;
+  assignableTo?: string[];
+};
 export type Spec = {
   category: string;
   title: string;
   inputs: Socket[];
   outputs: Socket[];
   controls: Control[];
+  layout?: Layout[];
 };
 const names = { text: "Text layer", palette: "Palette", waves: "Wave field" };
 const socket = (signal: Signal): Socket => ({

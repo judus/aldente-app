@@ -125,3 +125,82 @@ test("independent catalogs resolve their own ports, defaults and type IDs", () =
   assert.throws(() => parse(input), /Unknown composition/);
   assert.throws(() => engine.parse(doc), /Unknown composition/);
 });
+
+test("host catalog checks directed assignability and control constraints", () => {
+  const output = {
+    id: "person",
+    label: "Person",
+    signal: "App\\Person",
+    assignableTo: ["App\\Person", "App\\User"],
+  };
+  const input = { id: "user", label: "User", signal: "App\\User" };
+  const base = {
+    category: "Test",
+    title: "Test",
+    inputs: [],
+    outputs: [],
+    controls: [],
+  };
+  const source = {
+    ...base,
+    outputs: [output],
+    controls: [
+      {
+        kind: "slider",
+        key: "scale",
+        numeric: "float",
+        min: 0,
+        max: 1,
+        step: 0.1,
+        initial: 0.5,
+        label: "Scale",
+      },
+      {
+        kind: "dropdown",
+        key: "mode",
+        options: [{ value: "a", label: "A" }],
+        initial: "a",
+        label: "Mode",
+      },
+    ],
+  };
+  const sink = { ...base, inputs: [input] };
+  const engine = graphEngine({ source, sink });
+  const data = {
+    format: 1,
+    definitions: [],
+    root: {
+      nodes: [
+        node("a", "source", { scale: 0.3, mode: "a" }),
+        node("b", "sink"),
+      ],
+      cables: [
+        {
+          from: { node: "a", port: "person" },
+          to: { node: "b", port: "user" },
+        },
+      ],
+    },
+  };
+  engine.parse(data);
+  const api = engine.describe(data);
+  assert.equal(
+    api.candidates(data.root, data.root.cables[0].from, "output", sink).length,
+    1,
+  );
+  assert.equal(
+    api.candidates(data.root, data.root.cables[0].to, "input", source).length,
+    1,
+  );
+  assert.equal(
+    api.candidates(data.root, data.root.cables[0].from, "output", {
+      ...sink,
+      inputs: [{ ...input, signal: "Other" }],
+    }).length,
+    0,
+  );
+  for (const values of [{ scale: 0.31 }, { scale: 2 }, { mode: "A" }]) {
+    data.root.nodes[0].values = values;
+    assert.throws(() => engine.parse(data));
+  }
+});
