@@ -7,7 +7,13 @@ import {
   type Endpoint,
   type Cable,
 } from "@werft/graph-web/compositions";
-import { catalog, type Spec, type Control, type Signal } from "./catalog.js";
+import {
+  catalog,
+  type Spec,
+  type Control,
+  type Signal,
+  type Socket,
+} from "./catalog.js";
 import {
   document,
   workflowBytes,
@@ -96,15 +102,37 @@ export function describe(doc: Project) {
       "Missing " + side + " port",
     );
   }
-  return { spec, port, compatible };
-  function compatible(g: Scene, c: Cable) {
-    return (
-      port(g, c.from, "outputs").signal === port(g, c.to, "inputs").signal &&
-      !doc.definitions.some(
-        (d) => d.graph === g && d.inputs.some((b) => same(b.target, c.to)),
-      )
+  function matches(output: Socket, input: Socket) {
+    return output.signal === input.signal;
+  }
+  function available(g: Scene, input: Endpoint) {
+    return !doc.definitions.some(
+      (d) => d.graph === g && d.inputs.some((b) => same(b.target, input)),
     );
   }
+  function compatible(g: Scene, c: Cable) {
+    return (
+      available(g, c.to) &&
+      matches(port(g, c.from, "outputs"), port(g, c.to, "inputs"))
+    );
+  }
+  // For a prospective node only its socket definition exists.
+  function candidates(
+    g: Scene,
+    origin: Endpoint,
+    direction: "input" | "output",
+    type: string,
+  ) {
+    const node = spec(type);
+    if (direction === "input") {
+      if (!available(g, origin)) return [];
+      const sink = port(g, origin, "inputs");
+      return node.outputs.filter((out) => matches(out, sink));
+    }
+    const source = port(g, origin, "outputs");
+    return node.inputs.filter((input) => matches(source, input));
+  }
+  return { spec, port, compatible, candidates };
 }
 export function check(doc: Project) {
   unique(doc.definitions);
