@@ -45,6 +45,13 @@ export type EditorAPI = {
   zoom: (factor: number) => void;
   toGraph: (screen: Point) => Point;
 };
+/** A drag released on an empty area. Only the consumer may create or wire a node. */
+export type CableDrop = {
+  origin: Endpoint;
+  direction: "input" | "output";
+  screen: Point;
+  position: Point;
+};
 export type EditorProps = {
   cards: Card[];
   cables: Cable[];
@@ -56,7 +63,8 @@ export type EditorProps = {
   hint?: (c: Cable) => boolean;
   onOpen?: (id: string) => void;
   onMenu?: (screen: Point, node?: string) => void;
-  onAdd?: (position: Point) => void;
+  onAdd?: (position: Point, screen: Point) => void;
+  onCableDrop?: (drop: CableDrop) => void;
   initialView?: Viewport | undefined;
   onView?: (view: Viewport) => void;
   api?: (api: EditorAPI) => void;
@@ -208,6 +216,7 @@ const types = { card: Face };
 function Surface(p: EditorProps) {
   const flow = useReactFlow<FlowNode>();
   const store = useStoreApi();
+  const surface = useRef<HTMLDivElement>(null);
   const cancelled = useRef(false);
   const cancel = useMemo(
     () => () => {
@@ -282,19 +291,21 @@ function Surface(p: EditorProps) {
     <Host.Provider value={p}>
       <div
         className="wg-editor"
+        ref={surface}
         onContextMenuCapture={(e) => {
           if (cancel()) {
             e.preventDefault();
             e.stopPropagation();
           }
         }}
-
         onDoubleClick={(e) => {
           if (
             e.target instanceof Element &&
             e.target.classList.contains("react-flow__pane")
-          )
-            p.onAdd?.(api.toGraph({ x: e.clientX, y: e.clientY }));
+          ) {
+            const screen = { x: e.clientX, y: e.clientY };
+            p.onAdd?.(api.toGraph(screen), screen);
+          }
         }}
       >
         <ReactFlow<FlowNode>
@@ -342,8 +353,38 @@ function Surface(p: EditorProps) {
           onConnectStart={() => {
             cancelled.current = false;
           }}
-          onConnectEnd={() => {
+          onConnectEnd={(event, state) => {
+            const aborted = cancelled.current;
             cancelled.current = false;
+            const start = state.fromHandle;
+            if (
+              !p.onCableDrop ||
+              aborted ||
+              state.isValid ||
+              state.toHandle ||
+              !start?.id
+            )
+              return;
+            // A touchend event targets the starting socket, even after leaving the pane.
+            const point =
+              "changedTouches" in event ? event.changedTouches[0] : event;
+            if (!point) return;
+            const screen = { x: point.clientX, y: point.clientY };
+            const hit = surface.current?.ownerDocument.elementFromPoint(
+              screen.x,
+              screen.y,
+            );
+            if (
+              !hit?.classList.contains("react-flow__pane") ||
+              hit.closest(".wg-editor") !== surface.current
+            )
+              return;
+            p.onCableDrop({
+              origin: { node: start.nodeId, port: start.id },
+              direction: start.type === "source" ? "output" : "input",
+              screen,
+              position: api.toGraph(screen),
+            });
           }}
           onConnect={(c) => {
             if (cancelled.current) return;
