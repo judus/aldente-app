@@ -11,7 +11,8 @@ export type FieldProps = Shared &
 function Integer(p: Extract<FieldProps, { kind: "integer" }>) {
   const [draft, set] = useState<string>();
   function change(v: number) {
-    p.onChange(Math.min(p.max, Math.max(p.min, Math.round(v))));
+    const next = Math.min(p.max, Math.max(p.min, Math.round(v)));
+    if (next !== p.value) p.onChange(next);
   }
   function start(e: PointerEvent<HTMLSpanElement>) {
     if (e.button === 0) e.currentTarget.setPointerCapture(e.pointerId);
@@ -49,6 +50,7 @@ function Integer(p: Extract<FieldProps, { kind: "integer" }>) {
       />
       {[-1, 1].map((d) => (
         <button
+          type="button"
           key={d}
           aria-label={(d > 0 ? "Increase " : "Decrease ") + p.label}
           onClick={() => change(p.value + d)}
@@ -68,6 +70,7 @@ export function Field(p: FieldProps) {
       case "toggle":
         return (
           <button
+            type="button"
             {...attr}
             role="switch"
             aria-checked={p.value}
@@ -110,6 +113,7 @@ export function Field(p: FieldProps) {
           <span key={d}>
             {d === 1 && p.value}
             <button
+              type="button"
               aria-label={(d === 1 ? "Next " : "Previous ") + p.label}
               onClick={() => {
                 const next = p.options.at(

@@ -16,7 +16,8 @@ import {
   Position,
   SelectionMode,
   useUpdateNodeInternals,
-  useConnection,
+  useStore,
+  useStoreApi,
   useReactFlow,
   ReactFlowProvider,
   type Node,
@@ -77,7 +78,9 @@ function Socket({
   input: boolean;
 }) {
   const host = useHost();
-  const start = useConnection((s) => s.fromHandle);
+  const start = useStore(
+    (s) => s.connection.fromHandle ?? s.connectionClickStartHandle,
+  );
   const end = { node, port: port.id };
   const other = start?.id ? { node: start.nodeId, port: start.id } : null;
   const candidate = input ? start?.type === "source" : start?.type === "target";
@@ -187,7 +190,12 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
         {!drag && c.title}
       </div>
       {!c.portsBelow && ports}
-      <div className="wg-body nodrag nopan nowheel">{c.body}</div>
+      <div
+        className="wg-body nodrag nopan nowheel"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {c.body}
+      </div>
       {c.portsBelow && ports}
     </section>
   );
@@ -195,6 +203,27 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
 const types = { card: Face };
 function Surface(p: EditorProps) {
   const flow = useReactFlow<FlowNode>();
+  const store = useStoreApi();
+  const cancelled = useRef(false);
+  const cancel = useMemo(
+    () => () => {
+      const state = store.getState();
+      if (!state.connectionClickStartHandle && !state.connection.inProgress)
+        return false;
+      cancelled.current = state.connection.inProgress;
+      store.setState({ connectionClickStartHandle: null });
+      state.cancelConnection();
+      return true;
+    },
+    [store],
+  );
+  useLayoutEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") cancel();
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [cancel]);
   const [drag, setDrag] = useState(new Map<string, Point>());
   // Preserve measured geometry on controlled updates. Dropping it briefly hides
   // the node on selection and directs a second click to the pane below.
@@ -249,6 +278,12 @@ function Surface(p: EditorProps) {
     <Host.Provider value={p}>
       <div
         className="wg-editor"
+        onContextMenuCapture={(e) => {
+          if (cancel()) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
 
         onDoubleClick={(e) => {
           if (
@@ -300,7 +335,14 @@ function Surface(p: EditorProps) {
               } else setDrag(moved);
             }
           }}
+          onConnectStart={() => {
+            cancelled.current = false;
+          }}
+          onConnectEnd={() => {
+            cancelled.current = false;
+          }}
           onConnect={(c) => {
+            if (cancelled.current) return;
             if (c.sourceHandle && c.targetHandle)
               p.onConnect({
                 from: { node: c.source, port: c.sourceHandle },
