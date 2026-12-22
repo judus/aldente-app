@@ -1,0 +1,192 @@
+@import "@xyflow/react/dist/style.css";
+.wg-editor {
+  height: 100%;
+  width: 100%;
+  background: var(--wg-background, #10161e);
+  color: var(--wg-text, #e9f1f9);
+  font: 14px/1.35 var(--wg-font, system-ui, sans-serif);
+  --accent: var(--wg-accent, #5dcbf4);
+}
+.wg-editor * {
+  box-sizing: border-box;
+}
+.wg-editor .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-selection-background-color: #56c6ea18;
+  --xy-selection-border: 1px solid var(--accent);
+}
+.wg-editor .react-flow__attribution {
+  background: transparent;
+  color: #92a6ba;
+  font-size: 10px;
+}
+.wg-editor .react-flow__attribution a {
+  color: inherit;
+}
+.wg-card {
+  border-radius: var(--wg-radius, 10px);
+  background: var(--wg-face, #242c36);
+  box-shadow:
+    0 0 0 1px var(--wg-edge, #405162),
+    0 6px 10px #0003;
+  position: relative;
+}
+.wg-card.chosen,
+.wg-editor .react-flow__node:focus-visible .wg-card {
+  outline: 2px solid var(--accent);
+}
+.wg-header {
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--wg-header, #2c3f4f);
+  padding: 10px 13px;
+  font-size: 16px;
+  box-shadow: inset 0 -1px #ffffff15;
+  cursor: grab;
+}
+.wg-header:active {
+  cursor: grabbing;
+}
+.wg-ports {
+  display: flex;
+  justify-content: space-between;
+}
+.wg-port {
+  position: relative;
+  line-height: 28px;
+  padding: 0 29px;
+}
+.wg-port.out {
+  text-align: right;
+}
+.wg-editor .wg-port .react-flow__handle {
+  background: var(--wg-background, #10161e);
+  border: 2px solid currentColor;
+  width: 15px;
+  height: 15px;
+  left: 14px;
+  right: auto;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  z-index: 4;
+}
+.wg-editor .out .react-flow__handle {
+  left: calc(100% - 14px);
+}
+.wg-editor .custom .react-flow__handle {
+  left: 0;
+}
+.wg-editor .react-flow__handle:before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.wg-editor .react-flow__handle:hover {
+  box-shadow: 0 0 0 3px #fff3;
+}
+.wg-body {
+  padding: 6px 10px 11px;
+  cursor: auto;
+}
+.wg-body:empty {
+  display: none;
+}
+.custom .wg-header {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+.custom .wg-body {
+  padding: 0;
+  height: 100%;
+}
+.wg-field {
+  background: var(--wg-control, #101215);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 32px;
+  color: var(--wg-text, #e9f1f9);
+  font-size: 13px;
+}
+.wg-field + .wg-field {
+  margin-top: 6px;
+}
+.wg-field > span:first-child {
+  color: #aeb8c1;
+  flex: 0 0 31%;
+}
+.wg-field :is(input, button, textarea, select) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  min-width: 0;
+  color-scheme: dark;
+}
+.wg-field :is(button, select) {
+  cursor: pointer;
+}
+.wg-field button:hover {
+  color: var(--accent);
+}
+.wg-field :is(input, textarea, select) {
+  flex: 1;
+  text-align: right;
+}
+.wg-field.text {
+  display: block;
+}
+.wg-field textarea {
+  width: 100%;
+  text-align: left;
+  resize: none;
+  display: block;
+  user-select: text;
+}
+.wg-field.integer input {
+  text-align: center;
+  appearance: textfield;
+}
+.wg-field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.wg-scrub {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.wg-field.cycle span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  padding-left: 13%;
+}
+.wg-field [role="switch"] {
+  background: #495461;
+  padding: 3px;
+  width: 34px;
+  border-radius: 15px;
+}
+.wg-field [role="switch"]:before {
+  content: "";
+  display: block;
+  background: #10161e;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+.wg-field [aria-checked="true"] {
+  background: var(--accent);
+}
+.wg-field [aria-checked="true"]:before {
+  margin-left: auto;
+}

@@ -1,0 +1,309 @@
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
+import {
+  ReactFlow,
+  Background,
+  Handle,
+  Position,
+  SelectionMode,
+  useUpdateNodeInternals,
+  useConnection,
+  useReactFlow,
+  ReactFlowProvider,
+  type Node,
+  type NodeProps,
+  type Viewport,
+} from "@xyflow/react";
+import type { Point, Endpoint, Cable } from "./compositions.js";
+export type { Viewport };
+export type Port = { id: string; label: string; color: string; at?: Point };
+export type Card = {
+  id: string;
+  position: Point;
+  title: string;
+  inputs: Port[];
+  outputs: Port[];
+  width: number;
+  tint?: string;
+  body: ReactNode;
+  portsBelow?: boolean;
+  custom?: { height: number; drag: Point & { width: number; height: number } };
+};
+export type EditorAPI = {
+  fit: () => void;
+  zoom: (factor: number) => void;
+  toGraph: (screen: Point) => Point;
+};
+export type EditorProps = {
+  cards: Card[];
+  cables: Cable[];
+  selection: string[];
+  onSelect: (ids: string[]) => void;
+  onMove: (changes: Map<string, Point>) => void;
+  onConnect: (c: Cable) => void;
+  onDisconnect: (input: Endpoint) => void;
+  hint?: (c: Cable) => boolean;
+  onOpen?: (id: string) => void;
+  onMenu?: (screen: Point, node?: string) => void;
+  onAdd?: (position: Point) => void;
+  initialView?: Viewport | undefined;
+  onView?: (view: Viewport) => void;
+  api?: (api: EditorAPI) => void;
+  cull?: boolean;
+};
+type FlowNode = Node<{ card: Card }, "card">;
+const Host = createContext<EditorProps | null>(null);
+function useHost() {
+  const p = useContext(Host);
+  if (!p) throw Error("Missing editor");
+  return p;
+}
+function Socket({
+  node,
+  port,
+  input,
+}: {
+  node: string;
+  port: Port;
+  input: boolean;
+}) {
+  const host = useHost();
+  const start = useConnection((s) => s.fromHandle);
+  const end = { node, port: port.id };
+  const other = start?.id ? { node: start.nodeId, port: start.id } : null;
+  const candidate = input ? start?.type === "source" : start?.type === "target";
+  const possible =
+    !other ||
+    (candidate &&
+      (host.hint?.(
+        input ? { from: other, to: end } : { from: end, to: other },
+      ) ??
+        true)) ||
+    (start?.type === (input ? "target" : "source") &&
+      other.node === node &&
+      other.port === port.id);
+  const style: CSSProperties = {
+    color: port.color,
+    opacity: possible ? 1 : 0.28,
+    ...(port.at
+      ? {
+          position: "absolute",
+          left: port.at.x,
+          top: port.at.y,
+          width: 0,
+          height: 0,
+        }
+      : {}),
+  };
+  return (
+    <div
+      className={"wg-port " + (input ? "in" : "out")}
+      style={style}
+      title={port.label}
+      onContextMenu={(e) => {
+        if (input) {
+          e.preventDefault();
+          e.stopPropagation();
+          host.onDisconnect(end);
+        }
+      }}
+    >
+      {!port.at && port.label}
+      <Handle
+        id={port.id}
+        type={input ? "target" : "source"}
+        position={input ? Position.Left : Position.Right}
+        aria-label={port.label}
+      />
+    </div>
+  );
+}
+function Face({ data, selected }: NodeProps<FlowNode>) {
+  const { card: c } = data;
+  const host = useHost();
+  const update = useUpdateNodeInternals();
+  const layout = JSON.stringify([
+    c.inputs,
+    c.outputs,
+    c.portsBelow,
+    c.custom,
+    c.width,
+  ]);
+  useLayoutEffect(() => {
+    update(c.id);
+  }, [c.id, layout, update]);
+  const ports = (
+    <div className="wg-ports">
+      {[c.inputs, c.outputs].map((list, i) => (
+        <div key={i}>
+          {list.map((p) => (
+            <Socket key={p.id} node={c.id} port={p} input={!i} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+  const drag = c.custom?.drag;
+  return (
+    <section
+      className={
+        "wg-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
+      }
+      style={{ width: c.width, height: c.custom?.height }}
+    >
+      <div
+        className="wg-header"
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          host.onOpen?.(c.id);
+        }}
+        style={
+          drag
+            ? {
+                position: "absolute",
+                left: drag.x,
+                top: drag.y,
+                width: drag.width,
+                height: drag.height,
+                zIndex: 2,
+              }
+            : { background: c.tint }
+        }
+      >
+        {!drag && c.title}
+      </div>
+      {!c.portsBelow && ports}
+      <div className="wg-body nodrag nopan nowheel">{c.body}</div>
+      {c.portsBelow && ports}
+    </section>
+  );
+}
+const types = { card: Face };
+function Surface(p: EditorProps) {
+  const flow = useReactFlow<FlowNode>();
+  const [drag, setDrag] = useState(new Map<string, Point>());
+  const root = useRef<HTMLDivElement>(null);
+  const api = useMemo(
+    () => ({
+      fit: () => void flow.fitView({ padding: 0.15, maxZoom: 1 }),
+      zoom: (factor: number) => void flow.zoomTo(flow.getZoom() * factor),
+      toGraph: flow.screenToFlowPosition,
+    }),
+    [flow],
+  );
+  useLayoutEffect(() => {
+    p.api?.(api);
+  }, [p.api, api]);
+  const nodes: FlowNode[] = p.cards.map((card) => ({
+    id: card.id,
+    type: "card",
+    data: { card },
+    position: drag.get(card.id) ?? card.position,
+    selected: p.selection.includes(card.id),
+    dragHandle: ".wg-header",
+    ariaLabel: card.title,
+  }));
+  const byId = new Map(p.cards.map((c) => [c.id, c]));
+  const edges = p.cables.map(({ from, to }) => ({
+    id: JSON.stringify([from.node, from.port, to.node, to.port]),
+    source: from.node,
+    sourceHandle: from.port,
+    target: to.node,
+    targetHandle: to.port,
+    selectable: false,
+    style: {
+      stroke: byId.get(from.node)?.outputs.find((x) => x.id === from.port)
+        ?.color,
+      strokeWidth: 2.2,
+    },
+  }));
+  function menu(e: MouseEvent | globalThis.MouseEvent, node?: string) {
+    e.preventDefault();
+    p.onMenu?.({ x: e.clientX, y: e.clientY }, node);
+  }
+  return (
+    <Host.Provider value={p}>
+      <div
+        className="wg-editor"
+        ref={root}
+        onDoubleClick={(e) => {
+          if (
+            e.target instanceof Element &&
+            e.target.classList.contains("react-flow__pane")
+          )
+            p.onAdd?.(api.toGraph({ x: e.clientX, y: e.clientY }));
+        }}
+      >
+        <ReactFlow<FlowNode>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={types}
+          minZoom={0.08}
+          maxZoom={4}
+          zoomOnDoubleClick={false}
+          deleteKeyCode={null}
+          multiSelectionKeyCode="Shift"
+          selectionKeyCode="Shift"
+          selectionMode={SelectionMode.Partial}
+          onlyRenderVisibleElements={p.cull ?? false}
+          fitView={!p.initialView}
+          fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+          defaultViewport={p.initialView ?? { x: 0, y: 0, zoom: 1 }}
+          onMoveEnd={(_, v) => p.onView?.(v)}
+          onNodesChange={(changes) => {
+            const selection = new Set(p.selection);
+            const moved = new Map<string, Point>();
+            let changed = false,
+              finished = false;
+            for (const c of changes) {
+              if (c.type === "select") {
+                changed = true;
+                if (c.selected) selection.add(c.id);
+                else selection.delete(c.id);
+              }
+              if (c.type === "position" && c.position) {
+                moved.set(c.id, c.position);
+                if (!c.dragging) finished = true;
+              }
+            }
+            if (changed) p.onSelect([...selection]);
+            if (moved.size) {
+              if (finished) {
+                setDrag(new Map());
+                p.onMove(moved);
+              } else setDrag(moved);
+            }
+          }}
+          onConnect={(c) => {
+            if (c.sourceHandle && c.targetHandle)
+              p.onConnect({
+                from: { node: c.source, port: c.sourceHandle },
+                to: { node: c.target, port: c.targetHandle },
+              });
+          }}
+          onNodeContextMenu={(e, n) => menu(e, n.id)}
+          onPaneContextMenu={(e) => menu(e)}
+        >
+          <Background color="var(--wg-grid,#304052)" gap={20} size={1.25} />
+        </ReactFlow>
+      </div>
+    </Host.Provider>
+  );
+}
+/** Mount with a new React key for each document to reset transient gestures. */
+export function Editor(props: EditorProps) {
+  return (
+    <ReactFlowProvider>
+      <Surface {...props} />
+    </ReactFlowProvider>
+  );
+}
