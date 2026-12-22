@@ -32,6 +32,7 @@ export type Card = {
   id: string;
   position: Point;
   title: string;
+  headerAction?: ReactNode;
   inputs: Port[];
   outputs: Port[];
   width: number;
@@ -200,6 +201,15 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
         }
       >
         {!drag && c.title}
+        {!drag && c.headerAction && (
+          <span
+            className="wg-action nodrag nopan"
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            {c.headerAction}
+          </span>
+        )}
       </div>
       {!c.portsBelow && ports}
       <div
