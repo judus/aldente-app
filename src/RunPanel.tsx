@@ -1,5 +1,6 @@
 import { Pause, Play, StepForward, Square, ChevronDown } from "lucide-react";
 import { active, type Queue } from "./useQueue.js";
+import { SavedFile } from "./Results.js";
 import { Output } from "./Panels.js";
 import type { Manager } from "./useWorkflows.js";
 import type { Session } from "./useProject.js";
@@ -151,14 +152,17 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
               </div>
             ) : null,
           )}
+          {run.files.map((file) => (
+            <SavedFile key={file.id} file={file} />
+          ))}
           {run.outputs
             .filter((o) => !o.preview)
             .map((o, i) => (
               <Output key={o.id} item={o} index={i + 1} />
             ))}
-          {run.status === "completed" && !run.outputs.length && (
-            <p>No published outputs.</p>
-          )}
+          {run.status === "completed" &&
+            !run.outputs.length &&
+            !run.files.length && <p>No published outputs.</p>}
         </section>
       )}
       {!q.rows.length && <p>Queue a workflow to see its progress here.</p>}

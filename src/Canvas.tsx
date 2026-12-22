@@ -1,3 +1,4 @@
+import { SavedFile } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
@@ -138,6 +139,9 @@ export function Canvas({
     const builtin = Object.hasOwn(catalog, n.type);
     const link = doc.definitions.find((d) => d.id === n.type)?.publication;
     const newer = availableUpdate(s.library, n.type, link);
+    const stored = queue.here?.files.find(
+      (file) => file.node === s.address(n.id),
+    );
     const art = outputs.find((o) => o.id === n.id);
     return {
       id: n.id,
@@ -192,6 +196,16 @@ export function Canvas({
               </pre>
             )}
             <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
+            {(n.type === "save_text_v1" || n.type === "save_png_v1") && (
+              <small className="save-hint">
+                {v.workflow !== "off"
+                  ? "Recovery includes workflow controls and run inputs. "
+                  : ""}
+                {"Use subfolders and tokens, e.g. myfolder/mytext-<DD-MM-YYYY>." +
+                  (n.type === "save_png_v1" ? "png" : "txt")}
+              </small>
+            )}
+            {stored && <SavedFile file={stored} />}
             {n.type === "palette" && (
               <div className="chips">
                 {colors(v).map((color) => (

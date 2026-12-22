@@ -20,6 +20,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     APP_URL: origin,
     AUTH_MODEL: "Werft\\Studio\\User",
     DB_CONNECTION: "sqlite",
+    LARAVEL_STORAGE_PATH: join(dir, "storage"),
     WERFT_NODE_DIRECTORY: join(dir, "nodes"),
     DB_DATABASE: join(dir, "test.sqlite"),
     DB_URL: "",
@@ -119,7 +120,9 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     await button(page, "Close panel").click();
   }
   await p.keyboard.press("Control+k");
-  await expect(p.locator(".entry")).toHaveCount(7);
+  await expect(
+    p.locator(".entry").filter({ hasText: "Save text" }),
+  ).toHaveCount(1);
   await p.getByLabel("Search nodes").fill("Text");
   await p.keyboard.press("Enter");
   await p
@@ -369,4 +372,128 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expose(q, ["answer"]);
   await button(q, "Queue").click();
   await expect(q.locator(".release pre").first()).toHaveText("HELLO WERFT");
+
+  const graph = {
+    format: 1,
+    definitions: [],
+    root: {
+      nodes: [
+        {
+          id: "source",
+          type: "text_v1",
+          values: { text: "Private note" },
+          position: { x: 0, y: 0 },
+        },
+        {
+          id: "save",
+          type: "save_text_v1",
+          values: {},
+          position: { x: 500, y: 0 },
+        },
+      ],
+      cables: [
+        {
+          from: { node: "source", port: "result" },
+          to: { node: "save", port: "text" },
+        },
+      ],
+    },
+  };
+  await q.locator("input[type=file]").setInputFiles({
+    name: "Letters.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(graph)),
+  });
+  await q.getByLabel("Filename", { exact: true }).fill("letters/update.txt");
+  await q
+    .locator(".wg-card")
+    .getByLabel("Workflow", { exact: true })
+    .selectOption("sidecar");
+  await expect(q.locator("footer")).toContainText("Fixed filename");
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .saved-file")).toContainText("update.txt");
+  await expect(q.locator("footer")).toContainText(
+    "Will overwrite letters/update.txt",
+  );
+  const download = q.waitForEvent("download");
+  await q.locator(".wg-card .saved-file a").click();
+  expect(readFileSync(await (await download).path(), "utf8")).toBe(
+    "Private note",
+  );
+  await button(q, "Saved files").click();
+  await expect(q.locator(".result-files")).toContainText("letters/update.txt");
+  await button(q, "Open workflow").click();
+  await expect(q.getByRole("tab", { selected: true })).toContainText(
+    "Letters 2",
+  );
+  await expect(q.getByLabel("Filename", { exact: true })).toHaveValue(
+    "letters/update.txt",
+  );
+  await expect(
+    q.locator(".wg-card").getByLabel("Workflow", { exact: true }),
+  ).toHaveValue("sidecar");
+
+  if (
+    execFileSync("php", ["-r", 'echo (int) extension_loaded("gd");'], {
+      encoding: "utf8",
+    }) === "1"
+  ) {
+    writeFileSync(
+      join(env.WERFT_NODE_DIRECTORY, "Colour.php"),
+      String.raw`<?php
+declare(strict_types=1);
+namespace Werft\Nodes;
+use Werft\Graph;
+
+final class Colour implements Graph\NodeInterface
+{
+    public static function getSchema(): Graph\NodeSchema
+    {
+        return Graph\NodeSchema::create('colour', outputs: [new Graph\Output('image', \GdImage::class)]);
+    }
+
+    public function execute(Graph\ExecutionContextInterface $context): array
+    {
+        return ['image' => imagecreatetruecolor(2, 2)];
+    }
+}
+`,
+    );
+    await expect(q.locator("footer")).toContainText("Draft on server");
+    await q.reload();
+    await expect(q.getByRole("tab", { selected: true })).toContainText(
+      "Letters 2",
+    );
+    const picture = structuredClone(graph);
+    picture.root.nodes[0].type = "colour_v1";
+    picture.root.nodes[0].values = {};
+    picture.root.nodes[1].type = "save_png_v1";
+    picture.root.nodes[1].values = {
+      filename: "poster.png",
+      workflow: "embedded",
+    };
+    picture.root.cables[0].from.port = "image";
+    picture.root.cables[0].to.port = "image";
+    await q.locator("input[type=file]").setInputFiles({
+      name: "Poster.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(picture)),
+    });
+    await expect(q.getByLabel("Filename", { exact: true })).toHaveValue(
+      "poster.png",
+    );
+    await button(q, "Queue").click();
+    await expect(q.locator(".monitor .saved-file")).toContainText("poster.png");
+    const downloaded = q.waitForEvent("download");
+    await q.locator(".wg-card .saved-file a").click();
+    const bytes = readFileSync(await (await downloaded).path());
+    await q.locator("input[type=file]").setInputFiles({
+      name: "poster.png",
+      mimeType: "image/png",
+      buffer: bytes,
+    });
+    await expect(q.getByRole("tab", { selected: true })).toContainText(
+      "poster 2",
+    );
+  }
 });

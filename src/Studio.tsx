@@ -12,6 +12,8 @@ import type { WorkflowStorage } from "./workflowStorage.js";
 import { useWorkflows } from "./useWorkflows.js";
 import { dirty, message } from "./workflows.js";
 import { WorkflowInterface, QueueOptions } from "./WorkflowInterface.js";
+import { Results, TargetWarning } from "./Results.js";
+import { readWorkflow } from "./recovery.js";
 import { RunBar, RunPanel } from "./RunPanel.js";
 import { useQueue } from "./useQueue.js";
 import { useRuns } from "./useRuns.js";
@@ -25,6 +27,7 @@ import {
 } from "react";
 import {
   FileCode2,
+  FolderOpen,
   ListOrdered,
   Plug,
   Pause,
@@ -52,7 +55,7 @@ import {
 } from "lucide-react";
 import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
 import { editor, sourceName, server, catalog } from "./host.js";
-import { definition, find, workflowBytes } from "@werft/poster-engine";
+import { definition, find } from "@werft/poster-engine";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
 import {
@@ -68,6 +71,7 @@ import { Output, Inspector, Help, download } from "./Panels.js";
 import { useProject } from "./useProject.js";
 const SourceEditor = lazy(() => import("./SourceEditor.js"));
 type Panel =
+  | "Saved files"
   | "Run queue"
   | "Workflow interface"
   | "Composition library"
@@ -319,6 +323,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     [Images, "Outputs"],
     ...(server
       ? ([
+          [FolderOpen, "Saved files"],
           [Plug, "Workflow interface"],
           [ListOrdered, "Run queue"],
         ] as const)
@@ -441,6 +446,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             {panel === "Workflow interface" && (
               <WorkflowInterface key={w.active.id} s={s} w={w} />
             )}
+            {panel === "Saved files" && (
+              <Results w={w} opened={() => setPanel(undefined)} />
+            )}
             {panel === "Guide" && <Help />}
             {panel === "Outputs" &&
               (outputs.length ? (
@@ -543,12 +551,21 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         </div>
       </div>
       <footer>
-        <b>{s.graph.nodes.length} nodes</b>
-        <b>{s.graph.cables.length} cables</b>
-        <span>
-          Drag to pan　 ·　 Scroll to zoom　 ·　 Shift-drag to select　 ·　
-          Right-click an input to unplug
-        </span>
+        <b>
+          {s.graph.nodes.length} {s.graph.nodes.length === 1 ? "node" : "nodes"}
+        </b>
+        <b>
+          {s.graph.cables.length}{" "}
+          {s.graph.cables.length === 1 ? "cable" : "cables"}
+        </b>
+        <TargetWarning
+          doc={s.doc}
+          footer
+          revision={q.rows
+            .filter((item) => item.workflow === w.active.id)
+            .map((item) => item.id + item.status)
+            .join(",")}
+        />
         <small>
           {w.issue
             ? "Storage error"
@@ -768,17 +785,26 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         type="file"
         ref={upload}
         hidden
-        accept="application/json,.json"
+        accept={
+          server
+            ? "application/json,.json,image/png,.png"
+            : "application/json,.json"
+        }
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           if (file)
             try {
-              if (file.size > workflowBytes)
-                throw Error("Workflow exceeds 256 KiB");
+              const { data, inputs } = await readWorkflow(
+                file,
+                !!server && /\.png$/i.test(file.name),
+              );
               w.importFile(
-                file.name.replace(/\.json$/i, ""),
-                JSON.parse(await file.text()),
+                file.name
+                  .replace(/(?:\.workflow)?\.(?:png|json)$/i, "")
+                  .slice(0, 80),
+                data,
+                inputs,
               );
               setPanel(undefined);
               popup(undefined);

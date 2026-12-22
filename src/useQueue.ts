@@ -143,6 +143,7 @@ export function useQueue(
     dialog,
     options,
     submit,
+    recovered: w.recovered,
     focus,
     outputs:
       here && hidden !== here.id ? here.outputs.filter((o) => !o.preview) : [],

@@ -117,7 +117,19 @@ const summary = z.object({
   error: name.nullable(),
   created: name,
 });
+const savedResult = z.object({
+  id: z.uuid(),
+  workflow: name,
+  node: name,
+  path: name,
+  created: name,
+  bytes: z.int().nonnegative().nullable(),
+  recovery: z.enum(["off", "embedded", "sidecar"]),
+  sidecar: z.boolean(),
+});
+export type SavedResult = z.infer<typeof savedResult>;
 const detail = summary.extend({
+  files: z.array(savedResult),
   breakpoints: z.record(name, name),
   outputs: results,
   inspection: z
@@ -219,6 +231,18 @@ export class StudioClient {
     return z
       .object({ id: z.uuid() })
       .parse(await this.send("runs", "POST", payload));
+  }
+  async targets(document: unknown, inputs: unknown) {
+    return z
+      .array(z.object({ name, exists: z.boolean(), fixed: z.boolean() }))
+      .parse(await this.send("results/check", "POST", { document, inputs }));
+  }
+  async results(before?: number) {
+    return z
+      .object({ items: z.array(savedResult), next: z.int().nullable() })
+      .parse(
+        await this.send("results" + (before ? "?before=" + before : ""), "GET"),
+      );
   }
   async queue() {
     return z.array(summary).parse(await this.send("runs", "GET"));

@@ -18,7 +18,7 @@ import {
   type Workspace,
 } from "./workflows.js";
 import { parse } from "./host.js";
-import { type Project } from "@werft/poster-engine";
+import { type Values, type Project } from "@werft/poster-engine";
 
 export type Operation = "Save" | "Save As" | "Rename" | "Delete" | "Close";
 export function useWorkflows(storage: WorkflowStorage) {
@@ -92,9 +92,12 @@ export function useWorkflows(storage: WorkflowStorage) {
     });
     ask(undefined);
   }
-  function importFile(name: string, data: unknown) {
+  const recovered = useRef(new Map<string, Values>());
+  function importFile(name: string, data: unknown, inputs: Values = {}) {
     const doc = parse(data);
-    update((w) => insert(w, create(suggest(w.files, name), doc, false)));
+    const file = create(suggest(current.current.files, name), doc, false);
+    if (Object.keys(inputs).length) recovered.current.set(file.id, inputs);
+    update((w) => insert(w, file));
   }
   return {
     space,
@@ -105,6 +108,7 @@ export function useWorkflows(storage: WorkflowStorage) {
     request,
     submit,
     importFile,
+    recovered: () => recovered.current.get(active.id) ?? {},
     publish: (type: string, input: Publication) => {
       if (issue) throw Error(issue);
       update((w) => ({

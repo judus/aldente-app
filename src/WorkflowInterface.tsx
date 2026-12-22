@@ -1,3 +1,4 @@
+import { TargetWarning } from "./Results.js";
 import { useState } from "react";
 import { Plus, X, KeyRound, Copy, Plug } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
@@ -266,7 +267,17 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
   const [copies, count] = useState("1");
   const [next, prioritize] = useState(false);
   const [debug, arm] = useState(true);
-  const [inputs, update] = useState<Values>({});
+  const [inputs, update] = useState<Values>(() => {
+    const recovered = q.recovered();
+    return Object.fromEntries(
+      Object.entries(recovered).filter(([name]) =>
+        [
+          ...(s.doc.interface?.inputs ?? []),
+          ...(s.doc.interface?.parameters ?? []),
+        ].some((b) => b.id === name),
+      ),
+    );
+  });
   return (
     <Modal title="Queue workflow" close={() => q.options(false)}>
       <form
@@ -344,6 +355,7 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
           />{" "}
           Use breakpoints
         </label>
+        <TargetWarning doc={s.doc} inputs={inputs} />
         <button className="run">
           <Plug />
           Queue {Number(copies) > 1 ? copies + " copies" : "workflow"}
