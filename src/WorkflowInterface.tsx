@@ -26,7 +26,7 @@ function fields(s: Session) {
     }));
     for (const side of ["inputs", "outputs"] as const) {
       for (const p of info[side]) {
-        if (p.id === info.error?.id && side === "outputs") continue;
+        if (p.errorPort) continue;
         if (side === "inputs" && info.controls.some((c) => c.key === p.id))
           continue;
         options.push({

@@ -1,3 +1,4 @@
+import { RoutingControls } from "./Routing.js";
 import { VersionInspector } from "./CompositionUI.js";
 import type { Print } from "./poster/Gallery.js";
 import { download } from "./download.js";
@@ -40,6 +41,7 @@ export function Inspector({
         v={values(s.doc, node)}
         set={(key, value) => s.setValue(id, key, value)}
       />
+      <RoutingControls s={s} node={node} spec={info} />
       {!Object.hasOwn(catalog, node.type) && (
         <>
           {linked ? (

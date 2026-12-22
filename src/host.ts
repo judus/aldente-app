@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { graphEngine, type Layout } from "@werft/graph-model";
+import { graphEngine, route, type Layout } from "@werft/graph-model";
 
 const name = z.string().min(1);
 const socket = z.strictObject({
   id: name,
   label: name,
   signal: name,
+});
+const output = socket.extend({
+  assignableTo: z.array(name),
+  ancestors: z.array(z.tuple([name], name)).default([]),
 });
 const field = { key: name, label: name, connectable: z.boolean() };
 const layout: z.ZodType<Layout> = z.lazy(() =>
@@ -31,12 +35,17 @@ const spec = z.strictObject({
   title: name,
   category: name,
   inputs: z.array(socket),
-  error: socket.extend({ assignableTo: z.array(name) }),
+  routing: z
+    .strictObject({
+      kind: z.enum(["inputs", "cases", "map"]),
+      rows: z.array(route).min(1).max(32),
+    })
+    .nullable(),
+  error: output,
   outputs: z.array(
     z.union([
-      socket.extend({ assignableTo: z.array(name) }),
-      socket.extend({
-        assignableTo: z.array(name),
+      output,
+      output.extend({
         conditional: z.literal(true),
         group: name.nullable(),
       }),

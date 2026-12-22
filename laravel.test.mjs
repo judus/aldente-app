@@ -548,4 +548,75 @@ final class Colour implements Graph\NodeInterface
   await expect(q.locator(".monitor")).toContainText("completed with errors");
   await expect(q.locator(".monitor .release pre")).toHaveText("Test fault");
   await q.getByLabel("Break on exception").selectOption("never");
+
+  await importGraph(
+    "Branches",
+    [
+      block("text", "text", -360, 0, { text: "North" }),
+      block("if", "if_else", 0, 0),
+      block("upper", "case", 350, 0),
+      block("lower", "case", 350, 240, { uppercase: false }),
+      block("merge", "merge", 700, 90),
+      block("out", "output_text", 1040, 90),
+    ],
+    [
+      wire("text", "result", "if", "value"),
+      wire("if", "true", "upper", "text"),
+      wire("if", "false", "lower", "text"),
+      wire("upper", "result", "merge", "a"),
+      wire("lower", "result", "merge", "b"),
+      wire("merge", "result", "out", "text"),
+    ],
+  );
+  const decision = q.locator(".wg-card").filter({ hasText: "If / Else" });
+  await expect(decision.getByLabel("Socket type")).toContainText(
+    "Auto · string",
+  );
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText("NORTH");
+  await expect(q.locator(".wg-card [data-outcome=skipped]")).toHaveCount(1);
+  await q
+    .getByRole("button", { name: /Edit inputs/ })
+    .first()
+    .click();
+  await button(q, "Add input").click();
+  await expect(q.getByLabel("Remove row 1")).toBeDisabled();
+  await q.getByLabel("Remove row 3").click();
+  await q.getByLabel("Move up 2").click();
+  await q.getByLabel("Label 1").fill("Lowercase");
+  await button(q, "Apply").click();
+  await expect(
+    q.locator(".wg-card").filter({ hasText: "Merge" }),
+  ).toContainText("Lowercase");
+  await decision.getByRole("switch").click();
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText("north");
+  await importGraph(
+    "Choices",
+    [
+      block("key", "map", 0, 0),
+      block("switch", "switch", 340, 0),
+      block("out", "output_text", 700, 0),
+    ],
+    [
+      wire("key", "result", "switch", "value"),
+      wire("switch", "case_a", "out", "text"),
+    ],
+  );
+  await q.getByRole("button", { name: /Edit cases/ }).click();
+  await button(q, "Add case").click();
+  await q.getByLabel("Label 1").fill("New label");
+  await q.getByLabel("Match 3").fill("a");
+  await button(q, "Apply").click();
+  await expect(q.locator("dialog")).toContainText("unique matches");
+  await q.getByLabel("Match 3").fill("third");
+  await button(q, "Apply").click();
+  await expect(
+    q.locator(".wg-card").filter({ hasText: "Switch" }),
+  ).toContainText("New label");
+  await q.getByRole("button", { name: /Edit mapping/ }).click();
+  await q.getByLabel("Value 1").fill("Mapped");
+  await button(q, "Apply").click();
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText("Mapped");
 });

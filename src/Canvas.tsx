@@ -1,3 +1,4 @@
+import { RoutingControls } from "./Routing.js";
 import { SavedFile } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
@@ -111,6 +112,7 @@ export function Canvas({
             </pre>
           )}
           <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
+          <RoutingControls s={s} node={n} spec={def} />
           {(n.type === "save_text_v1" || n.type === "save_png_v1") && (
             <small className="save-hint">
               {v.workflow !== "off"

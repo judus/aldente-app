@@ -177,7 +177,8 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
             .map((o, i) => (
               <Output key={o.id} item={o} index={i + 1} />
             ))}
-          {run.status === "completed" &&
+          {(run.status === "completed" ||
+            run.status === "completed_with_errors") &&
             !run.outputs.length &&
             !run.files.length && <p>No published outputs.</p>}
         </section>

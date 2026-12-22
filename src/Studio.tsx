@@ -241,6 +241,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   useLayoutEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       if (
+        document.querySelector("dialog[open]") ||
         source !== undefined ||
         publishing ||
         group ||
