@@ -1,0 +1,123 @@
+import type { Spec, Socket } from "./catalog.js";
+import type { Block } from "./schema.js";
+
+export function configured(base: Spec, node?: Block): Spec {
+  const { routing } = base;
+  const rows = node?.routes ?? routing?.rows;
+  if (node?.onError && !base.error)
+    throw Error("This node has no error socket");
+  if (rows && !routing) throw Error("Unexpected routes");
+  const inputs = [...base.inputs];
+  const outputs = [...base.outputs];
+  if (rows && routing) {
+    const { kind } = routing;
+    if (kind === "inputs" && rows.length < 2)
+      throw Error("Keep at least two inputs.");
+    const ids = new Set<string>();
+    const keys = new Set<string>();
+    const cases: Socket[] = [];
+    for (const { id, label, value } of rows) {
+      const key = kind === "cases" ? value : label;
+      if (ids.has(id) || keys.has(key))
+        throw Error("Duplicate route or lookup key.");
+      ids.add(id);
+      keys.add(key);
+      const socket = { id, label, signal: "$T" };
+      if (kind === "inputs") {
+        if (
+          value !== "" ||
+          inputs.some((p) => p.id === id) ||
+          base.controls.some((c) => c.key === id)
+        )
+          throw Error("Invalid input route");
+        inputs.push(socket);
+      }
+      if (kind === "cases") {
+        if (id === "onError" || outputs.some((p) => p.id === id))
+          throw Error("Reserved case");
+        cases.push({ ...socket, conditional: true, group: "case" });
+      }
+    }
+    outputs.unshift(...cases);
+  }
+  if (node?.onError && base.error)
+    outputs.push({ ...base.error, errorPort: true });
+  return { ...base, inputs, outputs };
+}
+
+function targets(p: Socket) {
+  return p.assignableTo ?? [p.signal];
+}
+export function matches(output: Socket, input: Socket) {
+  return (
+    output.signal === "$T" ||
+    input.signal === "$T" ||
+    output.signal === input.signal ||
+    targets(output).includes(input.signal) ||
+    input.alternatives?.some((t) => targets(output).includes(t)) === true
+  );
+}
+
+// One type variable per executable node. Composition inputs are resolved
+// against their own graph instance before reaching this function.
+export function specialize(
+  spec: Spec,
+  node: Block,
+  source: (port: string) => Socket | undefined,
+): Spec {
+  const generic = spec.inputs.filter((p) => p.signal === "$T");
+  if (!generic.length) {
+    if (node.asType) throw Error("Unexpected type override");
+    return spec;
+  }
+  const sources: Socket[] = [];
+  for (const input of generic) {
+    const ref = source(input.id);
+    if (ref && ref.signal !== "$T") sources.push(ref);
+  }
+  const first = sources[0];
+  const common = first
+    ? targets(first).filter((type) =>
+        sources.every((s) => targets(s).includes(type)),
+      )
+    : [];
+  if (first && !common.length) throw Error("No common input type");
+  const typeOptions = first ? common : ["string", "int", "float", "bool"];
+  if (node.asType && !typeOptions.includes(node.asType))
+    throw Error("Invalid explicit socket type");
+  const ancestors = first?.ancestors ?? [];
+  function targetTypes(type: string) {
+    const source = sources.find((p) => p.signal === type);
+    return source
+      ? targets(source)
+      : (ancestors.find((row) => row[0] === type) ?? [type]);
+  }
+  const signal =
+    node.asType ??
+    common.find((candidate) =>
+      common.every((t) => targetTypes(candidate).includes(t)),
+    );
+  const assignableTo = signal ? targetTypes(signal) : ["$T"];
+  function bind(port: Socket): Socket {
+    if (port.signal !== "$T") return port;
+    return {
+      ...port,
+      variable: true,
+      signal: signal ?? "$T",
+      assignableTo,
+      ancestors: ancestors.filter(
+        ([name]) => name !== signal && assignableTo.includes(name),
+      ),
+    };
+  }
+  return {
+    ...spec,
+    inputs: spec.inputs.map((p) =>
+      p.signal === "$T" && !node.asType && !source(p.id)
+        ? { ...bind(p), alternatives: typeOptions }
+        : bind(p),
+    ),
+    outputs: spec.outputs.map(bind),
+    typeOptions,
+  };
+}

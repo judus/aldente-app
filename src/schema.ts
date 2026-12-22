@@ -4,6 +4,15 @@ const id = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,64}$/)
   .refine((x) => !(x in Object.prototype));
+export const route = z.strictObject({
+  id: id.refine((value) => /^[a-z][a-zA-Z0-9_]*$/.test(value)),
+  label: z
+    .string()
+    .max(48)
+    .refine((value) => value.trim() !== ""),
+  value: z.string().max(120),
+});
+export type Route = z.infer<typeof route>;
 const endpoint = z.strictObject({ node: id, port: id });
 const bindings = z.array(z.strictObject({ id, target: endpoint })).max(128);
 const coord = z.number().min(-1e6).max(1e6);
@@ -14,6 +23,8 @@ const graph = z.strictObject({
         id,
         position: z.strictObject({ x: coord, y: coord }),
         type: id,
+        routes: z.array(route).min(1).max(32).optional(),
+        asType: z.string().min(1).max(255).optional(),
         onError: z.literal(true).optional(),
         values: z.record(
           id,

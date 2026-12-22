@@ -1,3 +1,4 @@
+import type { Route } from "./schema.js";
 export type Layout =
   | { kind: "field"; key: string }
   | { kind: "row"; children: Layout[] }
@@ -27,9 +28,17 @@ export type Socket = {
   label: string;
   signal: string;
   assignableTo?: string[];
+  ancestors?: [string, ...string[]][];
+  errorPort?: true;
+  variable?: true;
+  alternatives?: string[];
+  conditional?: boolean;
+  group?: string | null;
 };
 export type Spec = {
   error?: Socket;
+  routing?: { kind: "inputs" | "cases" | "map"; rows: Route[] } | null;
+  typeOptions?: string[];
   category: string;
   title: string;
   inputs: Socket[];

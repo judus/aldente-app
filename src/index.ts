@@ -1,3 +1,5 @@
+import { configured, specialize, matches } from "./instance.js";
+export { route, type Route } from "./schema.js";
 import {
   expand,
   same,
@@ -6,7 +8,7 @@ import {
   type Endpoint,
   type Cable,
 } from "@werft/graph-web/compositions";
-import { type Spec, type Control, type Socket } from "./catalog.js";
+import { type Socket, type Spec, type Control } from "./catalog.js";
 import {
   document,
   workflowBytes,
@@ -91,14 +93,15 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
   function describe(doc: Project) {
     const specs = new Map(Object.entries(catalog));
     const visiting = new Set<string>();
+    function ports(d: Definition, g: Scene, side: "inputs" | "outputs") {
+      return d[side].map((b) => ({ ...port(g, b.target, side), id: b.id }));
+    }
     function spec(type: string): Spec {
       const known = specs.get(type);
       if (known) return known;
       const d = definition(doc, type);
       if (visiting.has(type)) throw Error("Recursive composition");
       visiting.add(type);
-      const ports = (side: "inputs" | "outputs") =>
-        d[side].map((b) => ({ ...port(d.graph, b.target, side), id: b.id }));
       const controls = d.parameters.map((b) => {
         const n = find(d.graph, b.target.node);
         const c = need(
@@ -110,30 +113,72 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       const result = {
         title: d.name,
         category: "Compositions",
-        inputs: ports("inputs"),
-        outputs: ports("outputs"),
+        inputs: ports(d, d.graph, "inputs"),
+        outputs: ports(d, d.graph, "outputs"),
         controls,
       };
       visiting.delete(type);
       specs.set(type, result);
       return result;
     }
-    function instance(_g: Scene, n: Block): Spec {
-      const base = spec(n.type);
-      if (!n.onError) return base;
-      if (!base.error) throw Error("This node has no error socket");
-      return { ...base, outputs: [...base.outputs, base.error] };
+    const instances = new WeakMap<Block, Spec>();
+    const resolving = new Set<Block>();
+    const bindings = new WeakMap<Scene, Map<string, Socket>>();
+    // A composition can carry a generic value through several inner nodes.
+    // Bind external cables to this instance only, keeping the definition reusable.
+    function composition(
+      n: Block,
+      base: Spec,
+      source: (id: string) => Socket | undefined,
+    ): Spec {
+      if (n.asType) throw Error("Unexpected composition settings");
+      const inputs = new Map<string, Socket>();
+      const d = definition(doc, n.type);
+      for (const input of base.inputs) {
+        if (!input.variable) continue;
+        const ref = source(input.id);
+        if (!ref || ref.signal === "$T") continue;
+        const e = target(d.inputs, input.id);
+        inputs.set(e.node + "." + e.port, ref);
+      }
+      if (!inputs.size) return base;
+      const child = instantiate(d, n);
+      bindings.set(child, inputs);
+      for (const cable of child.cables) {
+        if (!compatible(child, cable))
+          throw Error("Incompatible composition connection");
+      }
+      return {
+        ...base,
+        inputs: ports(d, child, "inputs"),
+        outputs: ports(d, child, "outputs"),
+      };
+    }
+    function instance(g: Scene, n: Block): Spec {
+      const known = instances.get(n);
+      if (known) return known;
+      if (resolving.has(n)) throw Error("Circular connection");
+      resolving.add(n);
+      const base = configured(spec(n.type), n);
+      function source(id: string): Socket | undefined {
+        const wire = g.cables.find(
+          (c) => c.to.node === n.id && c.to.port === id,
+        );
+        return wire
+          ? port(g, wire.from, "outputs")
+          : bindings.get(g)?.get(n.id + "." + id);
+      }
+      const result = Object.hasOwn(catalog, n.type)
+        ? specialize(base, n, source)
+        : composition(n, base, source);
+      resolving.delete(n);
+      instances.set(n, result);
+      return result;
     }
     function port(g: Scene, e: Endpoint, side: "inputs" | "outputs") {
       return need(
         instance(g, find(g, e.node))[side].find((s) => s.id === e.port),
         "Missing " + side + " port",
-      );
-    }
-    function matches(output: Socket, input: Socket) {
-      return (
-        output.signal === input.signal ||
-        output.assignableTo?.includes(input.signal) === true
       );
     }
     function available(g: Scene, input: Endpoint) {
@@ -162,6 +207,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       direction: "input" | "output",
       node: Spec,
     ) {
+      node = configured(node);
       if (direction === "input") {
         if (!available(g, origin)) return [];
         const sink = port(g, origin, "inputs");
@@ -177,21 +223,30 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     const { spec, instance, compatible } = describe(doc);
     const counts = new Map<string, number>();
     const active = new Set<string>();
-    function validate(g: Scene): number {
+    function sizeOf(g: Scene): number {
       unique(g.nodes);
       let count = 0;
       for (const n of g.nodes) {
-        const s = instance(g, n);
         if (!Object.hasOwn(catalog, n.type)) {
           if (active.has(n.type)) throw Error("Recursive composition");
           active.add(n.type);
           const size =
-            counts.get(n.type) ?? validate(definition(doc, n.type).graph);
+            counts.get(n.type) ?? sizeOf(definition(doc, n.type).graph);
           counts.set(n.type, size);
           count += size;
           active.delete(n.type);
         }
         if (++count > 500) throw Error("Limit of 500 expanded nodes exceeded");
+      }
+      return count;
+    }
+    // Bound expansion before inspecting any per-instance socket types.
+    sizeOf(doc.root);
+    for (const d of doc.definitions)
+      if (!counts.has(d.id)) counts.set(d.id, sizeOf(d.graph));
+    function validate(g: Scene) {
+      for (const n of g.nodes) {
+        const s = instance(g, n);
         for (const [k, v] of Object.entries(n.values)) {
           const field = need(
             s.controls.find((c) => c.key === k),
@@ -219,7 +274,6 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
         seen.add(k);
       }
       for (const n of g.nodes) visit(n.id);
-      return count;
     }
     for (const d of doc.definitions) {
       if (Object.hasOwn(catalog, d.id)) throw Error("Reserved node type");
@@ -228,7 +282,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
         unique(list.map((b) => ({ id: b.target.node + "." + b.target.port })));
       }
       spec(d.id);
-      if (!counts.has(d.id)) counts.set(d.id, validate(d.graph));
+      validate(d.graph);
     }
     validate(doc.root);
     if (doc.interface) {
@@ -245,6 +299,13 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       for (const side of ["inputs", "outputs", "parameters"] as const) {
         for (const b of doc.interface[side]) {
           const s = instance(doc.root, find(doc.root, b.target.node));
+          if (
+            side === "outputs" &&
+            s.outputs.some((p) => p.id === b.target.port && p.errorPort)
+          )
+            throw Error(
+              "Route onError through a handler before publishing a result",
+            );
           const exists =
             side === "parameters"
               ? s.controls.some((c) => c.key === b.target.port)

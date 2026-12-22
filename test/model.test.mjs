@@ -153,3 +153,150 @@ test("instances inherit control defaults and expand to isolated addresses", () =
   raw.definitions[0].graph.nodes[0].type = "wrapped";
   assert.throws(() => engine.parse(raw), /Recursive composition/);
 });
+
+test("case IDs and typed error sockets survive conditional composition expansion", () => {
+  const base = {
+    title: "Flow",
+    category: "Testing",
+    controls: [],
+    inputs: [],
+    outputs: [],
+  };
+  const port = (id, signal) => ({ id, label: id, signal });
+  const rows = [{ id: "paid", label: "Paid", value: "done" }];
+  const engine = graphEngine({
+    source: {
+      ...base,
+      outputs: [{ ...port("out", "Person"), assignableTo: ["Person", "User"] }],
+      error: port("onError", "NodeError"),
+    },
+    route: {
+      ...base,
+      inputs: [port("value", "$T")],
+      routing: { kind: "cases", rows },
+    },
+    sink: { ...base, inputs: [port("user", "User")] },
+    handler: { ...base, inputs: [port("failure", "NodeError")] },
+  });
+  const edge = (node, from, target, to) => ({
+    from: { node, port: from },
+    to: { node: target, port: to },
+  });
+  const raw = {
+    format: 1,
+    definitions: [
+      {
+        id: "branch",
+        name: "Branch",
+        graph: { nodes: [node("sw", "route")], cables: [] },
+        inputs: [{ id: "item", target: { node: "sw", port: "value" } }],
+        outputs: [{ id: "done", target: { node: "sw", port: "paid" } }],
+        parameters: [],
+      },
+    ],
+    root: {
+      nodes: [
+        { ...node("a", "source"), onError: true },
+        node("b", "branch"),
+        node("c", "sink"),
+        node("d", "handler"),
+      ],
+      cables: [
+        edge("a", "out", "b", "item"),
+        edge("b", "done", "c", "user"),
+        edge("a", "onError", "d", "failure"),
+      ],
+    },
+  };
+  const doc = engine.parse(raw);
+  const api = engine.describe(doc);
+  assert.equal(
+    api.port(doc.root, { node: "b", port: "done" }, "outputs").signal,
+    "Person",
+  );
+  const branch = raw.definitions[0];
+  branch.graph.nodes.push(node("inner", "route"));
+  branch.graph.cables.push(edge("sw", "paid", "inner", "value"));
+  branch.outputs[0].target.node = "inner";
+  const nested = engine.parse(raw);
+  assert.equal(
+    engine
+      .describe(nested)
+      .port(nested.root, { node: "b", port: "done" }, "outputs").signal,
+    "Person",
+  );
+  raw.definitions[0].graph.nodes[0].routes = [{ ...rows[0], label: "Changed" }];
+  engine.parse(raw);
+  raw.definitions[0].graph.nodes[0].routes.push({ ...rows[0], id: "other" });
+  assert.throws(() => engine.parse(raw), /Duplicate route/);
+  delete raw.definitions[0].graph.nodes[0].routes;
+  raw.interface = {
+    inputs: [],
+    parameters: [],
+    outputs: [{ id: "problem", target: { node: "a", port: "onError" } }],
+  };
+  assert.throws(() => engine.parse(raw), /Route onError/);
+  delete raw.interface;
+  delete raw.root.nodes[0].onError;
+  assert.throws(() => engine.parse(raw), /Missing outputs port/);
+});
+
+test("a common interface preserves its own parent types through a generic merge", () => {
+  const spec = {
+    title: "Branch",
+    category: "Flow",
+    controls: [],
+    inputs: [],
+    outputs: [],
+  };
+  const output = (signal) => ({ id: "out", label: "Value", signal });
+  const source = (type) => ({
+    ...spec,
+    outputs: [
+      {
+        ...output(type),
+        assignableTo: [type, "User", "Identity"],
+        ancestors: [["User", "Identity"], ["Identity"]],
+      },
+    ],
+  });
+  const engine = graphEngine({
+    person: source("Person"),
+    guest: source("Guest"),
+    merge: {
+      ...spec,
+      inputs: ["a", "b"].map((id) => ({ ...output("$T"), id })),
+      outputs: [output("$T")],
+      error: { ...output("NodeError"), id: "onError" },
+    },
+    sink: { ...spec, inputs: [{ ...output("Identity"), id: "in" }] },
+  });
+  const wire = (a, b, port) => ({
+    from: { node: a, port: "out" },
+    to: { node: b, port },
+  });
+  const raw = {
+    format: 1,
+    definitions: [],
+    root: {
+      nodes: [
+        node("a", "person"),
+        node("b", "guest"),
+        node("m", "merge"),
+        node("s", "sink"),
+      ],
+      cables: [wire("a", "m", "a"), wire("b", "m", "b"), wire("m", "s", "in")],
+    },
+  };
+  for (const asType of [undefined, "User", "Identity"]) {
+    if (asType) raw.root.nodes[2].asType = asType;
+    const doc = engine.parse(raw);
+    assert.equal(
+      engine.describe(doc).port(doc.root, { node: "m", port: "out" }, "outputs")
+        .signal,
+      asType ?? "User",
+    );
+  }
+  raw.root.nodes[2].asType = "Person";
+  assert.throws(() => engine.parse(raw), /Invalid explicit socket type/);
+});
