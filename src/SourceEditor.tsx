@@ -1,3 +1,4 @@
+import { template } from "./nodeTemplate.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { basicSetup } from "codemirror";
 import { php } from "@codemirror/lang-php";
@@ -33,32 +34,6 @@ const style = HighlightStyle.define([
   { tag: tags.comment, color: "#8ea3b7", fontStyle: "italic" },
 ]);
 
-function template(name: string, transform: boolean): Draft {
-  const title = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
-  const id = title.replaceAll(" ", "_").toLowerCase() + "_v1";
-  return {
-    name,
-    revision: null,
-    source: `<?php
-
-declare(strict_types=1);
-
-namespace Werft\\Nodes;
-
-use Werft\\Graph\\Node;
-
-#[Node('${id}', '${title}', 'Custom')]
-final class ${name}
-{
-    public function __invoke(string $text${transform ? "" : " = 'Hello Werft'"}): string
-    {
-        return ${transform ? "mb_strtoupper($text)" : "$text"};
-    }
-}
-`,
-  };
-}
-
 type Props = {
   client: StudioClient;
   name: string;
@@ -69,7 +44,7 @@ export default function SourceEditor({ client, name, close, add }: Props) {
   const [draft, load] = useState<Draft>();
   const [error, report] = useState("");
   const [proposed, rename] = useState("");
-  const [transform, toggle] = useState(false);
+  const [starter, choose] = useState("value");
   useEffect(() => {
     if (!name) return;
     let active = true;
@@ -108,7 +83,7 @@ export default function SourceEditor({ client, name, close, add }: Props) {
           className="workflow-prompt new-source"
           onSubmit={(e) => {
             e.preventDefault();
-            if (valid) load(template(className, transform));
+            if (valid) load(template(className, starter));
           }}
         >
           <label>
@@ -128,12 +103,12 @@ export default function SourceEditor({ client, name, close, add }: Props) {
           </p>
           <label>
             Starting point
-            <select
-              value={transform ? "transform" : "value"}
-              onChange={(e) => toggle(e.target.value === "transform")}
-            >
+            <select value={starter} onChange={(e) => choose(e.target.value)}>
               <option value="value">Text value · editable control</option>
               <option value="transform">Text transform · input socket</option>
+              <option value="controls">
+                Controls · slider, knob, dropdown and two outputs
+              </option>
             </select>
           </label>
           <p>
@@ -325,8 +300,8 @@ function Editor({
             <>
               <span>
                 {saved.revision
-                  ? "Keep existing sockets and control types for this version."
-                  : "Required arguments become sockets. Defaults create controls."}
+                  ? "Changing ports or controls can invalidate workflows."
+                  : "Define ports and controls in getSchema(). Match their names in execute()."}
               </span>
               <button onClick={requestClose} disabled={busy}>
                 {dirty ? "Cancel" : "Done"}

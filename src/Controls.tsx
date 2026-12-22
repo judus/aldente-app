@@ -1,63 +1,217 @@
 import { Field } from "@werft/graph-web";
-import type { Control, Values } from "@werft/poster-engine";
+import {
+  accepts,
+  type Layout,
+  type Spec,
+  type Control,
+  type Values,
+  type Scene,
+} from "@werft/poster-engine";
+import type { ReactNode } from "react";
+import "./controls.css";
+
 export type SetField = (key: string, value: number | string | boolean) => void;
+
+export function Dial({
+  label,
+  value,
+  min,
+  max,
+  step,
+  change,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  change: (value: number) => void;
+}) {
+  const angle = (270 * (value - min)) / (max - min) - 135;
+  return (
+    <label className="dial">
+      <span className="ticks">
+        <span
+          className="knob"
+          style={{ transform: "rotate(" + angle + "deg)" }}
+        />
+      </span>
+      <span>
+        {label} · {value}
+      </span>
+      <input
+        type="range"
+        aria-label={label}
+        title={String(value)}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => change(e.target.valueAsNumber)}
+      />
+    </label>
+  );
+}
+
+function widget(c: Control, v: Values, set: SetField) {
+  const field = {
+    label: c.label,
+    onChange: (x: number | string | boolean) => set(c.key, x),
+  };
+  const value = v[c.key];
+  switch (c.kind) {
+    case "toggle":
+      return <Field {...field} kind="toggle" value={Boolean(value)} />;
+    case "integer":
+      return (
+        <Field
+          {...field}
+          kind="integer"
+          value={Number(value)}
+          min={c.min}
+          max={c.max}
+        />
+      );
+    case "line":
+    case "text":
+      return (
+        <Field {...field} kind={c.kind} value={String(value)} maxLength={120} />
+      );
+    case "menu":
+    case "cycle":
+      return (
+        <Field
+          {...field}
+          kind={c.kind}
+          value={String(value)}
+          options={c.options}
+        />
+      );
+    case "dropdown":
+      return (
+        <label className="wg-field">
+          <span>{c.label}</span>
+          <select
+            aria-label={c.label}
+            value={String(value)}
+            onChange={(e) => field.onChange(e.target.value)}
+          >
+            {c.options.map((o) => (
+              <option value={o.value} key={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    case "knob":
+      return (
+        <Dial
+          label={c.label}
+          min={c.min}
+          max={c.max}
+          step={c.step}
+          value={Number(value)}
+          change={field.onChange}
+        />
+      );
+    case "slider":
+      return (
+        <label className="wg-field schema-slider">
+          <span>{c.label}</span>
+          <input
+            type="range"
+            aria-label={c.label}
+            min={c.min}
+            max={c.max}
+            step={c.step}
+            value={Number(value)}
+            onChange={(e) => field.onChange(e.target.valueAsNumber)}
+          />
+          <output>{value}</output>
+        </label>
+      );
+    case "number":
+      return (
+        <label className="wg-field">
+          <span>{c.label}</span>
+          <input
+            type="number"
+            aria-label={c.label}
+            min={c.min}
+            max={c.max}
+            step={c.step}
+            defaultValue={Number(value)}
+            key={String(value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            onBlur={(e) => {
+              const next = e.currentTarget.valueAsNumber;
+              if (accepts(c, next)) field.onChange(next);
+              else e.currentTarget.value = String(value);
+            }}
+          />
+        </label>
+      );
+  }
+}
+
 export function Controls({
-  list,
+  spec,
+  graph,
+  id,
   v,
   set,
 }: {
-  list: Control[];
+  spec: Spec;
+  graph: Scene;
+  id: string;
   v: Values;
   set: SetField;
 }) {
-  return list.map((c) => {
-    const field = {
-      label: c.label,
-      onChange: (x: number | string | boolean) => set(c.key, x),
-    };
-    switch (c.kind) {
-      case "toggle":
+  const fields = new Map(spec.controls.map((c) => [c.key, c]));
+  function render(element: Layout, index: number): ReactNode {
+    switch (element.kind) {
+      case "field": {
+        const c = fields.get(element.key);
+        if (!c) throw Error("Unknown control " + element.key);
+        const connected =
+          c.connectable &&
+          graph.cables.some((w) => w.to.node === id && w.to.port === c.key);
         return (
-          <Field
-            key={c.key}
-            {...field}
-            kind="toggle"
-            value={Boolean(v[c.key])}
-          />
+          <div className="schema-field" key={element.key}>
+            {connected ? (
+              <div className="wg-field">
+                <span>{c.label}</span>
+                <small>Connected</small>
+              </div>
+            ) : (
+              widget(c, v, set)
+            )}
+          </div>
         );
-      case "integer":
+      }
+      case "separator":
+        return <hr key={index} />;
+      case "row":
         return (
-          <Field
-            key={c.key}
-            {...field}
-            kind="integer"
-            value={Number(v[c.key])}
-            min={c.min}
-            max={c.max}
-          />
+          <div key={index} className="schema-row">
+            {element.children.map(render)}
+          </div>
         );
-      case "line":
-      case "text":
+      case "group":
         return (
-          <Field
-            key={c.key}
-            {...field}
-            kind={c.kind}
-            value={String(v[c.key])}
-            maxLength={120}
-          />
-        );
-      case "menu":
-      case "cycle":
-        return (
-          <Field
-            key={c.key}
-            {...field}
-            kind={c.kind}
-            value={String(v[c.key])}
-            options={c.options}
-          />
+          <details key={index} open={!element.collapsed}>
+            <summary>{element.label}</summary>
+            <div className="schema-stack">{element.children.map(render)}</div>
+          </details>
         );
     }
-  });
+  }
+  if (!fields.size && !spec.layout?.length) return null;
+  const layout =
+    spec.layout ??
+    spec.controls.map(({ key }) => ({ kind: "field" as const, key }));
+  return <div className="schema-stack">{layout.map(render)}</div>;
 }

@@ -3,30 +3,57 @@ import {
   graphEngine,
   catalog as posters,
   type Project,
+  type Layout,
 } from "@werft/poster-engine";
 
 const name = z.string().min(1);
 const socket = z.strictObject({
   id: name,
   label: name,
-  signal: z.enum(["int", "bool", "string"]),
+  signal: name,
 });
-const field = { key: name, label: name };
+const field = { key: name, label: name, connectable: z.boolean() };
+const layout: z.ZodType<Layout> = z.lazy(() =>
+  z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("field"), key: name }),
+    z.strictObject({ kind: z.literal("separator") }),
+    z.strictObject({
+      kind: z.literal("row"),
+      children: z.array(layout).min(1),
+    }),
+    z.strictObject({
+      kind: z.literal("group"),
+      label: name,
+      collapsed: z.boolean(),
+      children: z.array(layout).min(1),
+    }),
+  ]),
+);
+
 const className = z.string().regex(/^[A-Z][A-Za-z0-9]{0,55}$/);
 const spec = z.strictObject({
   source: className.optional(),
   title: name,
   category: name,
   inputs: z.array(socket),
-  outputs: z.array(socket),
+  outputs: z.array(socket.extend({ assignableTo: z.array(name) })).min(1),
+  layout: z.array(layout),
   controls: z.array(
     z.discriminatedUnion("kind", [
       z.strictObject({
         ...field,
-        kind: z.literal("integer"),
-        initial: z.int(),
-        min: z.int(),
-        max: z.int(),
+        kind: z.enum(["slider", "knob", "number"]),
+        numeric: z.enum(["int", "float"]),
+        min: z.number(),
+        max: z.number(),
+        step: z.number().positive(),
+        initial: z.number(),
+      }),
+      z.strictObject({
+        ...field,
+        kind: z.literal("dropdown"),
+        options: z.array(z.strictObject({ value: name, label: name })).min(1),
+        initial: name,
       }),
       z.strictObject({
         ...field,
@@ -57,15 +84,13 @@ export class SourceError extends Error {
     super(message);
   }
 }
-const results = z
-  .array(
-    z.strictObject({
-      id: name,
-      title: name,
-      value: z.union([z.string(), z.boolean(), z.int()]),
-    }),
-  )
-  .max(500);
+const results = z.array(
+  z.strictObject({
+    id: name,
+    title: name,
+    value: z.union([z.string(), z.boolean(), z.number()]),
+  }),
+);
 export type ScalarResult = z.infer<typeof results>[number];
 
 export class StudioClient {

@@ -1,0 +1,63 @@
+.schema-stack,
+.schema-row {
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  color: #b6c8d7;
+}
+.schema-stack hr {
+  border: none;
+  border-top: 1px solid #455465;
+  width: 100%;
+  margin: 3px 0;
+}
+.schema-stack summary {
+  cursor: pointer;
+  padding: 5px 0;
+  color: #d4e2ef;
+}
+.schema-row {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.schema-row > * {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.schema-slider {
+  flex-wrap: wrap;
+}
+.schema-slider input {
+  width: 100%;
+  flex-basis: 100%;
+  order: 3;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+.schema-slider output {
+  font-variant-numeric: tabular-nums;
+}
+.schema-stack .wg-field select option {
+  background: #182331;
+}
+.panel .schema-stack .wg-field {
+  margin: 0;
+}
+.schema-field {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.schema-field .wg-field > span:first-child {
+  flex-basis: auto;
+}
+.schema-field .wg-field input,
+.schema-field .wg-field select {
+  width: 0;
+}
+.schema-field .wg-field input[type="range"] {
+  flex-basis: 100%;
+  width: 100%;
+}

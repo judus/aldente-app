@@ -158,7 +158,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(q.getByRole("dialog")).toContainText("Saved on server");
   const path = join(env.WERFT_NODE_DIRECTORY, "WaveGreeting.php");
   const original = readFileSync(path, "utf8");
-  expect(original).toContain("return $text;");
+  expect(original).toContain("return NodeResult::create(['result' => $text]);");
   await button(q, "Add to workflow").click();
   await expect(q.locator(".wg-header")).toHaveText("Wave Greeting");
   await button(q, "Run").click();
@@ -171,12 +171,17 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     await q.keyboard.insertText(source);
     await q.keyboard.press("Control+s");
   }
-  await replace(original.replace("return $text;", "return +;"));
+  await replace(
+    original.replace(
+      "return NodeResult::create(['result' => $text]);",
+      "return +;",
+    ),
+  );
   await expect(q.locator(".source-error")).toContainText("Line");
   expect(readFileSync(path, "utf8")).toBe(original);
   const modified = original.replace(
-    "return $text;",
-    "return strtoupper($text);",
+    "return NodeResult::create(['result' => $text]);",
+    "return NodeResult::create(['result' => strtoupper($text)]);",
   );
   await replace(modified);
   await expect(q.getByRole("dialog")).toContainText("Saved on server");
@@ -197,4 +202,52 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await q.keyboard.press("Escape");
   await button(q, "Discard").click();
   await expect(q.getByRole("dialog")).toHaveCount(0);
+
+  await button(q, "New workflow").click();
+  await button(q, "New PHP node").click();
+  await q.getByLabel("Node name").fill("Repeat Text");
+  await q.getByLabel("Starting point").selectOption("controls");
+  await button(q, "Open editor").click();
+  await button(q, "Save source").click();
+  await button(q, "Add to workflow").click();
+  const card = q.locator(".wg-body");
+  await card.getByLabel("Mode").selectOption("upper");
+  await card.getByRole("slider", { name: "Copies" }).press("ArrowRight");
+  await card.getByRole("slider", { name: "Spacing" }).press("ArrowRight");
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre")).toHaveText([
+    "WERFT  WERFT  WERFT",
+    "19",
+  ]);
+  await expect(q.locator("footer")).toContainText("Draft on server");
+  await q.reload();
+  await expect(card.getByRole("slider", { name: "Copies" })).toHaveValue("3");
+  await expect(card.getByRole("slider", { name: "Spacing" })).toHaveValue("2");
+  await expect(card.getByLabel("Mode")).toHaveValue("upper");
+
+  const input = q.locator('.in [aria-label="Text"]');
+  await input.hover();
+  await q.mouse.down();
+  await q.mouse.move(475, 430, { steps: 10 });
+  await q.mouse.up();
+  await q
+    .locator(".pop .entry")
+    .filter({ hasText: "Wave Greeting" })
+    .getByRole("button")
+    .click();
+  await expect(
+    q.locator(".wg-body").getByText("Connected", { exact: true }),
+  ).toHaveCount(1);
+  await button(q, "Run").click();
+  await expect(q.locator(".release pre").first()).toHaveJSProperty(
+    "textContent",
+    "HELLO WERFT  HELLO WERFT  HELLO WERFT",
+  );
+  await input.click({ button: "right" });
+  await expect(
+    q
+      .locator(".wg-card")
+      .filter({ hasText: "Repeat Text" })
+      .locator("textarea"),
+  ).toHaveValue("Werft");
 });

@@ -33,7 +33,9 @@ export function Inspector({
     <>
       <h3>{info.title}</h3>
       <Controls
-        list={info.controls}
+        spec={info}
+        graph={s.graph}
+        id={id}
         v={values(s.doc, node)}
         set={(key, value) => s.setValue(id, key, value)}
       />

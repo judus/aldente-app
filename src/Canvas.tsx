@@ -1,7 +1,7 @@
 import { availableUpdate } from "./compositionLibrary.js";
 import { connect } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
-import { Controls, type SetField } from "./Controls.js";
+import { Controls, Dial, type SetField } from "./Controls.js";
 import { useMemo, useState } from "react";
 import {
   Editor,
@@ -64,17 +64,20 @@ function Waves({
           if (c.kind !== "integer") return null;
           const value = Number(v[c.key]);
           const dial = knobs && c.key !== "spacing";
-          const angle = (270 * (value - c.min)) / (c.max - c.min) - 135;
+          if (dial)
+            return (
+              <Dial
+                key={c.key}
+                label={c.label}
+                min={c.min}
+                max={c.max}
+                step={1}
+                value={value}
+                change={(x) => set(c.key, x)}
+              />
+            );
           return (
-            <label className={dial ? "dial" : "fader"} key={c.key}>
-              {dial && (
-                <span className="ticks">
-                  <span
-                    className="knob"
-                    style={{ transform: "rotate(" + angle + "deg)" }}
-                  />
-                </span>
-              )}
+            <label className="fader" key={c.key}>
               <span>{c.label}</span>
               <input
                 aria-label={c.label}
@@ -171,7 +174,7 @@ export function Canvas({
                 </button>
               )
             )}
-            <Controls list={def.controls} v={v} set={set} />
+            <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
             {n.type === "palette" && (
               <div className="chips">
                 {colors(v).map((color) => (
