@@ -132,6 +132,22 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
     .locator('.chosen .in [aria-label="Text layer"]')
     .click({ button: "right" });
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+  await expect(p.locator('.out [aria-label="Type"]')).toHaveAttribute(
+    "data-connected",
+    "true",
+  );
+  await expect(
+    p.locator('.chosen .in [aria-label="Text layer"]'),
+  ).toHaveAttribute("data-connected", "false");
+  expect(
+    await p
+      .locator(".wg-port")
+      .evaluateAll((ports) =>
+        ports.every(
+          (port) => getComputedStyle(port, "::before").content === "none",
+        ),
+      ),
+  ).toBe(true);
   await p.getByTitle("Remove", { exact: true }).click();
   await expect(p.locator(".wg-card")).toHaveCount(4);
   await p.locator("[type=file]").setInputFiles({
