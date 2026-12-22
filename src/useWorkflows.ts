@@ -106,7 +106,9 @@ export function useWorkflows(storage: WorkflowStorage) {
     dismiss: () => ask(undefined),
     retry: flush,
     add: () => update((w) => insert(w, blank(w.files))),
-    open: (id: string) => update((w) => openFile(w, id)),
+    open: (id: string) => {
+      if (id !== current.current.active) update((w) => openFile(w, id));
+    },
     favorite: (file: Workflow) =>
       update((w) => patch(w, file.id, { favorite: !file.favorite })),
     change: (doc: Project) => update((w) => changeDocument(w, active.id, doc)),

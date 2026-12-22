@@ -183,13 +183,11 @@ test("compose multiple sources, nest, round trip through JSON and execute", asyn
   const path = await file.path();
   await p.getByText("New workflow").click();
   await expect(headers).toHaveCount(0);
-  await p
-    .locator("[type=file]")
-    .setInputFiles({
-      name: file.suggestedFilename(),
-      mimeType: "application/json",
-      buffer: await readFile(path),
-    });
+  await p.locator("[type=file]").setInputFiles({
+    name: file.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: await readFile(path),
+  });
   await expect(p.getByRole("tab")).toHaveCount(3);
   await expect(headers.filter({ hasText: "Scene" })).toHaveCount(1);
   await p.getByRole("button", { name: "Run", exact: true }).click();

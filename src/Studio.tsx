@@ -9,7 +9,7 @@ import type { WorkflowStorage } from "./workflowStorage.js";
 import { useWorkflows } from "./useWorkflows.js";
 import { dirty, message } from "./workflows.js";
 import { useRuns } from "./useRuns.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useReducer } from "react";
 import {
   Boxes,
   Box,
@@ -63,7 +63,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   );
   const [preview, view] = useState<number>();
 
-  const [zoom, changeZoom] = useState(1);
+  const [, refreshView] = useReducer((revision: number) => revision + 1, 0);
   const [epoch, reset] = useState(0);
   const api = useRef<EditorAPI | null>(null);
 
@@ -392,7 +392,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             view={s.views.get(s.key)}
             onView={(v) => {
               s.views.set(s.key, v);
-              changeZoom(v.zoom);
+              refreshView();
             }}
             inspect={inspect}
             menu={openMenu}
@@ -425,7 +425,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <button title="Zoom out" onClick={() => api.current?.zoom(0.8)}>
               <Minus />
             </button>
-            <span>{Math.round(100 * (s.views.get(s.key)?.zoom ?? zoom))}%</span>
+            <span>{Math.round(100 * (s.views.get(s.key)?.zoom ?? 1))}%</span>
             <button title="Zoom in" onClick={() => api.current?.zoom(1.25)}>
               <Plus />
             </button>

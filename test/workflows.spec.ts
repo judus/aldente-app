@@ -171,3 +171,19 @@ test("a pre-manager browser save migrates once", async ({
   await expect(title(fresh)).toHaveValue("Updated");
   await fresh.close();
 });
+test("closing a changed background tab can save it without changing the foreground workflow", async ({
+  page: p,
+}) => {
+  await title(p).fill("Before close");
+  await button(p, "New workflow").click();
+  await button(p, "Close North Atlantic").click();
+  await p
+    .locator("dialog")
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await expect(tab(p, "Untitled")).toHaveAttribute("aria-selected", "true");
+  await button(p, "Workflow").click();
+  await button(p, "Open North Atlantic").click();
+  await expect(title(p)).toHaveValue("Before close");
+  await expect(tab(p, "North Atlantic").locator(".draft")).toHaveCount(0);
+});
