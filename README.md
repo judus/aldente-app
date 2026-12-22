@@ -1,0 +1,54 @@
+# Werft Graph Web
+
+A controlled React 19 graph editor with a DOM face for each node. The application owns documents, domain rules, history, storage and execution. No network requests or application shell are built in.
+
+## Consume
+
+Use Node 24 and npm. Run `npm ci` and `npm run check` in this directory. Browser tests use installed Chrome by default. To use Playwright Chromium, install it and set `PW_CHANNEL=chromium`. Run `npm pack` for a local tarball to install in an application with React and React DOM 19. This package is private.
+
+Import `@werft/graph-web/style.css` once and give the editor a parent with nonzero height. The CSS entry imports React Flow's base styles. The demo uses sibling file dependencies with React deduplicated in Vite. For an external consumer use the tarball.
+
+```tsx
+import { Editor, type Card, type Cable } from "@werft/graph-web";
+import "@werft/graph-web/style.css";
+
+const cards: Card[] = [
+  {
+    id: "source",
+    title: "Source",
+    position: { x: 0, y: 0 },
+    width: 240,
+    inputs: [],
+    outputs: [{ id: "signal", label: "Out", color: "#51dfcd" }],
+    body: <meter min={0} max={10} value={6} />,
+  },
+  {
+    id: "sink",
+    title: "Sink",
+    position: { x: 360, y: 0 },
+    width: 220,
+    inputs: [{ id: "data", label: "In", color: "#51dfcd" }],
+    outputs: [],
+    body: null,
+  },
+];
+const cables: Cable[] = [
+  {
+    from: { node: "source", port: "signal" },
+    to: { node: "sink", port: "data" },
+  },
+];
+```
+
+Supply `cards`, `cables`, `selection`, `onSelect`, `onMove`, `onConnect` and `onDisconnect` to Editor. See [the standalone face test](test/fixture.tsx) and the sibling demo's Canvas for complete consumers.
+
+- Use stable nonempty node IDs within the scene and stable port IDs per node and direction. A port label, color or position never defines compatibility. Supply valid endpoints and no duplicate cables. Outputs may fan out.
+- Header drag proposes absolute document coordinates as one map when the move ends. Shift selects groups. A double-click on the header emits `onOpen`. Double-clicking the pane emits `onAdd` in graph coordinates. `onMenu` uses client coordinates.
+- Wire from either end or click two sockets. Escape cancels. Right-click an input to request unplugging. `hint` dims incompatible targets. Validate proposals against your document before updating it. Rejection leaves existing cables untouched.
+- Change the editor's React key when changing documents. Capture `onView` and restore it via `initialView` for each graph. Without one the editor fits the initial content. `api` exposes fit, zoom and screen-to-graph conversion. Set `cull` for visible elements only. Keep durable widget state outside node bodies.
+- `Field` provides toggle, integer, menu, cycle, line and text controls. Use React keys independent of socket IDs. Integers support label dragging. Arbitrary JSX can occupy the body. Set `portsBelow` to change the order or `custom` with height and local drag rectangle for an entirely consumer-rendered face. For a custom face place each port with `at` in local coordinates. Reserve the drag area for the header.
+- Theme with inherited CSS variables including `--wg-face`, `--wg-header`, `--wg-edge`, `--wg-grid`, `--wg-background`, `--wg-accent`, `--wg-text`, `--wg-control`, `--wg-font` and `--wg-radius`.
+
+## Optional composition operations
+
+The `@werft/graph-web/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).
