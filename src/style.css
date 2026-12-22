@@ -190,3 +190,22 @@
 .wg-field [aria-checked="true"]:before {
   margin-left: auto;
 }
+.wg-port:not(.exact)::before {
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+  content: "";
+}
+.wg-port.out::before {
+  left: auto;
+  right: 0;
+}
+.wg-editor .wg-port.exact {
+  padding: 0;
+}
+.wg-editor .wg-port.exact .react-flow__handle {
+  left: 0;
+}

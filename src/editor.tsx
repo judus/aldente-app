@@ -106,7 +106,9 @@ function Socket({
   };
   return (
     <div
-      className={"wg-port " + (input ? "in" : "out")}
+      className={
+        "wg-port " + (input ? "in" : "out") + (port.at ? " exact" : "")
+      }
       style={style}
       title={port.label}
       onContextMenu={(e) => {
@@ -138,7 +140,10 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.custom,
     c.width,
   ]);
+  const lastLayout = useRef(layout);
   useLayoutEffect(() => {
+    if (lastLayout.current === layout) return;
+    lastLayout.current = layout;
     update(c.id);
   }, [c.id, layout, update]);
   const ports = (
@@ -191,7 +196,16 @@ const types = { card: Face };
 function Surface(p: EditorProps) {
   const flow = useReactFlow<FlowNode>();
   const [drag, setDrag] = useState(new Map<string, Point>());
-  const root = useRef<HTMLDivElement>(null);
+  // Preserve measured geometry on controlled updates. Dropping it briefly hides
+  // the node on selection and directs a second click to the pane below.
+  const dimensions = useRef(
+    new Map<string, { width: number; height: number }>(),
+  );
+  useLayoutEffect(() => {
+    const ids = new Set(p.cards.map((n) => n.id));
+    for (const key of dimensions.current.keys())
+      if (!ids.has(key)) dimensions.current.delete(key);
+  }, [p.cards]);
   const api = useMemo(
     () => ({
       fit: () => void flow.fitView({ padding: 0.15, maxZoom: 1 }),
@@ -207,6 +221,7 @@ function Surface(p: EditorProps) {
     id: card.id,
     type: "card",
     data: { card },
+    measured: dimensions.current.get(card.id) ?? {},
     position: drag.get(card.id) ?? card.position,
     selected: p.selection.includes(card.id),
     dragHandle: ".wg-header",
@@ -234,7 +249,7 @@ function Surface(p: EditorProps) {
     <Host.Provider value={p}>
       <div
         className="wg-editor"
-        ref={root}
+
         onDoubleClick={(e) => {
           if (
             e.target instanceof Element &&
@@ -265,6 +280,8 @@ function Surface(p: EditorProps) {
             let changed = false,
               finished = false;
             for (const c of changes) {
+              if (c.type === "dimensions" && c.dimensions)
+                dimensions.current.set(c.id, c.dimensions);
               if (c.type === "select") {
                 changed = true;
                 if (c.selected) selection.add(c.id);
