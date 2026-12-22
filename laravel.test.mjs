@@ -33,6 +33,21 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   writeFileSync(env.DB_DATABASE, "");
   for (const cmd of [["migrate", "--force"], ["route:cache"], ["config:cache"]])
     execFileSync("php", ["artisan", ...cmd], { env, cwd });
+  const worker = spawn("php", ["artisan", "werft:work"], {
+    cwd,
+    env,
+    detached: true,
+  });
+  worker.stdout.resume();
+  worker.stderr.on("data", (data) => {
+    stderr += data;
+  });
+  t.after(async () => {
+    if (worker.exitCode === null) {
+      process.kill(-worker.pid, "SIGTERM");
+      await once(worker, "exit");
+    }
+  });
   const child = spawn(
     "php",
     [
@@ -90,8 +105,21 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(p.locator("footer")).toContainText("Unsaved");
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
+  async function expose(page, names, index = 0) {
+    await button(page, "Workflow interface").click();
+    await page.getByLabel("Binding kind").selectOption("outputs");
+    for (const name of names) {
+      await page.getByLabel("Binding target").selectOption({ index });
+      await page.getByLabel("Public name").fill(name);
+      await button(page, "Expose").click();
+      await expect(
+        page.getByLabel("Remove " + name, { exact: true }),
+      ).toBeVisible();
+    }
+    await button(page, "Close panel").click();
+  }
   await p.keyboard.press("Control+k");
-  await expect(p.locator(".entry")).toHaveCount(4);
+  await expect(p.locator(".entry")).toHaveCount(7);
   await p.getByLabel("Search nodes").fill("Text");
   await p.keyboard.press("Enter");
   await p
@@ -110,6 +138,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     .getByRole("button")
     .click();
   await expect(p.locator(".react-flow__edge")).toHaveCount(1);
+  await expose(p, ["answer"], 1);
   await p.getByTitle("Create composition").click();
   await p.getByLabel("Composition name").fill("Transform");
   await button(p, "Create").click();
@@ -129,7 +158,13 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(p.locator("footer")).toContainText("Saved on server");
   const q = await open(false);
   await expect(q.getByRole("tab")).toContainText("Saved workflow");
-  await button(q, "Run").click();
+  await button(q, "Pause after Text").click();
+  await button(q, "Queue").click();
+  await expect(button(q, "Continue")).toBeVisible();
+  await expect(q.locator(".monitor")).toContainText("Werft");
+  await button(q, "Step").click();
+  await expect(q.locator(".monitor")).toContainText("WERFT");
+  await button(q, "Continue").click();
   await expect(q.locator(".release pre")).toHaveJSProperty(
     "textContent",
     "  WERFT  ",
@@ -144,7 +179,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(p.getByRole("alert")).toContainText("Another session");
   await q.reload();
   await expect(q.locator(".linked")).toContainText("v1");
-  await button(q, "Run").click();
+  await button(q, "Queue").click();
   await expect(q.getByRole("alert")).toContainText("Connect");
   await button(q, "Dismiss").click();
   await button(q, "New workflow").click();
@@ -163,7 +198,8 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   );
   await button(q, "Add to workflow").click();
   await expect(q.locator(".wg-header")).toHaveText("Wave Greeting");
-  await button(q, "Run").click();
+  await expose(q, ["answer"]);
+  await button(q, "Queue").click();
   await expect(q.locator(".release pre")).toHaveText("Hello Werft");
   await q.locator(".wg-header").click({ button: "right" });
   await button(q, "Edit PHP source").click();
@@ -189,7 +225,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(q.getByRole("dialog")).toContainText("Saved on server");
   expect(readFileSync(path, "utf8").trim()).toBe(modified.trim());
   await button(q, "Done").click();
-  await button(q, "Run").click();
+  await button(q, "Queue").click();
   await expect(q.locator(".release pre").first()).toHaveText("HELLO WERFT");
   await expect(q.locator("footer")).toContainText("Draft on server");
   await q.reload();
@@ -216,7 +252,8 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await card.getByLabel("Mode").selectOption("upper");
   await card.getByRole("slider", { name: "Copies" }).press("ArrowRight");
   await card.getByRole("slider", { name: "Spacing" }).press("ArrowRight");
-  await button(q, "Run").click();
+  await expose(q, ["text", "length"]);
+  await button(q, "Queue").click();
   await expect(q.locator(".release pre")).toHaveText([
     "WERFT  WERFT  WERFT",
     "19",
@@ -240,7 +277,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(
     q.locator(".wg-body").getByText("Connected", { exact: true }),
   ).toHaveCount(1);
-  await button(q, "Run").click();
+  await button(q, "Queue").click();
   await expect(q.locator(".release pre").first()).toHaveJSProperty(
     "textContent",
     "HELLO WERFT  HELLO WERFT  HELLO WERFT",
@@ -270,6 +307,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     .filter({ hasText: "Wave Greeting" })
     .getByRole("button")
     .click();
-  await button(q, "Run").click();
+  await expose(q, ["answer"]);
+  await button(q, "Queue").click();
   await expect(q.locator(".release pre").first()).toHaveText("HELLO WERFT");
 });

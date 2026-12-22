@@ -84,7 +84,7 @@ export function compose(
   ids: string[],
   name: string,
 ) {
-  const parent = key ? definition(doc, key) : undefined;
+  const parent = key ? definition(doc, key) : doc.interface;
   const g = scene(doc, key);
   const positions = ids.map((id) => find(g, id).position);
   const d = uid();
@@ -119,8 +119,8 @@ export function unpack(doc: Project, key: string, id: string) {
   // Expanded children must never expose private definitions from a pinned tree.
   const d = original.publication ? localize(doc, n) : original;
   const result = expand(g, id, instantiate(d, n), d, uid);
-  if (key) {
-    const parent = definition(doc, key);
+  const parent = key ? definition(doc, key) : doc.interface;
+  if (parent) {
     for (const side of ["inputs", "outputs", "parameters"] as const)
       parent[side] = rebind(parent[side], (e) => result.resolve(e, d[side]));
   }

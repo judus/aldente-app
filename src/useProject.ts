@@ -17,7 +17,7 @@ import { message } from "./workflows.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 import type { Viewport } from "@werft/graph-web";
 
-type Position = { path: string[]; ids: string[] };
+type Position = { path: string[]; instances: string[]; ids: string[] };
 type State = Position & { doc: Project };
 type SessionState = Position & {
   past: State[];
@@ -30,6 +30,7 @@ type SessionState = Position & {
 export function useProject(w: Manager) {
   const [tab, set] = useTab<SessionState>(w.space, () => ({
     path: [],
+    instances: [],
     ids: [],
     past: [],
     future: [],
@@ -40,8 +41,8 @@ export function useProject(w: Manager) {
   }));
   const { doc } = w.active;
   const locked = frozen(doc);
-  const { ids, path } = tab;
-  const state = { doc, ids, path };
+  const { ids, path, instances } = tab;
+  const state = { doc, ids, path, instances };
   const key = path.at(-1) ?? "";
   const graph = scene(doc, key);
   function report(error: string) {
@@ -58,6 +59,7 @@ export function useProject(w: Manager) {
     set((t) => ({
       ...t,
       path: next.path,
+      instances: next.instances,
       ids: next.ids,
       past: merge ? t.past : [...t.past.slice(-79), state],
       future: [],
@@ -79,6 +81,7 @@ export function useProject(w: Manager) {
       apply(
         {
           path,
+          instances,
           doc: checked,
           ids: selected.filter((id) => next.nodes.some((n) => n.id === id)),
         },
@@ -97,6 +100,7 @@ export function useProject(w: Manager) {
     set((t) => ({
       ...t,
       path: next.path,
+      instances: next.instances,
       ids: next.ids,
       group: "",
       error: "",
@@ -104,16 +108,16 @@ export function useProject(w: Manager) {
       future: redo ? t.future.slice(0, -1) : [...t.future, state],
     }));
   }
-  function go(path: string[]) {
+  function go(path: string[], trail = instances.slice(0, path.length)) {
     if (path.some((id) => locked.has(id))) {
       report("Make this instance local to edit its definition.");
       return;
     }
-    set((t) => ({ ...t, path, ids: [], group: "" }));
+    set((t) => ({ ...t, path, instances: trail, ids: [], group: "" }));
   }
-  function open(type: string) {
+  function open(type: string, id: string) {
     definition(doc, type);
-    go([...path, type]);
+    go([...path, type], [...instances, id]);
   }
   function setValue(id: string, field: string, v: string | number | boolean) {
     edit(
@@ -146,6 +150,8 @@ export function useProject(w: Manager) {
       ),
     ids,
     path,
+    address: (id: string) => [...instances, id].join("/"),
+    placed: instances.length === path.length,
     key,
     error: tab.error,
     views: tab.views,
@@ -157,7 +163,8 @@ export function useProject(w: Manager) {
     setValue,
     canUndo: !!tab.past.length,
     canRedo: !!tab.future.length,
-    replace: (raw: unknown) => apply({ doc: parse(raw), path: [], ids: [] }),
+    replace: (raw: unknown) =>
+      apply({ doc: parse(raw), path: [], instances: [], ids: [] }),
     select: (ids: string[]) => set((t) => ({ ...t, ids })),
   };
 }

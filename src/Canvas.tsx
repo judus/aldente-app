@@ -1,3 +1,5 @@
+import { DebugButton } from "./RunPanel.js";
+import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
 import { connect } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
@@ -99,6 +101,7 @@ export const cardWidth = (type: string) =>
   type === "print" ? 364 : type === "text" ? 320 : 300;
 export type CanvasProps = {
   session: Session;
+  queue: Queue;
   api: (api: EditorAPI) => void;
   view: Viewport | undefined;
   onView: (view: Viewport) => void;
@@ -109,6 +112,7 @@ export type CanvasProps = {
 };
 export function Canvas({
   session: s,
+  queue,
   api,
   view,
   onView,
@@ -125,7 +129,7 @@ export function Canvas({
   );
   function open(n: Block) {
     if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
-    else s.open(n.type);
+    else s.open(n.type, n.id);
   }
   const cards: Card[] = graph.nodes.map((n) => {
     const def = spec(n.type);
@@ -139,6 +143,10 @@ export function Canvas({
       id: n.id,
       position: n.position,
       title: def.title,
+      headerAction:
+        server && s.placed ? (
+          <DebugButton q={queue} title={def.title} id={s.address(n.id)} />
+        ) : null,
       inputs: def.inputs.map(port),
       outputs: def.outputs.map(port),
       width: cardWidth(n.type),
@@ -173,6 +181,15 @@ export function Canvas({
                   <ChevronRight size={16} />
                 </button>
               )
+            )}
+            {n.type === "preview_text_v1" && (
+              <pre className="node-preview">
+                {String(
+                  queue.here?.outputs.find(
+                    (o) => o.preview && o.id === s.address(n.id) + "/result",
+                  )?.value ?? "Run to preview",
+                )}
+              </pre>
             )}
             <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
             {n.type === "palette" && (

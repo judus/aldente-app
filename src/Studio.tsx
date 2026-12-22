@@ -11,6 +11,9 @@ import {
 import type { WorkflowStorage } from "./workflowStorage.js";
 import { useWorkflows } from "./useWorkflows.js";
 import { dirty, message } from "./workflows.js";
+import { WorkflowInterface, QueueOptions } from "./WorkflowInterface.js";
+import { RunBar, RunPanel } from "./RunPanel.js";
+import { useQueue } from "./useQueue.js";
 import { useRuns } from "./useRuns.js";
 import {
   lazy,
@@ -22,6 +25,9 @@ import {
 } from "react";
 import {
   FileCode2,
+  ListOrdered,
+  Plug,
+  Pause,
   Library,
   Upload,
   Unlink,
@@ -62,6 +68,8 @@ import { Output, Inspector, Help, download } from "./Panels.js";
 import { useProject } from "./useProject.js";
 const SourceEditor = lazy(() => import("./SourceEditor.js"));
 type Panel =
+  | "Run queue"
+  | "Workflow interface"
   | "Composition library"
   | "Node library"
   | "Inspector"
@@ -87,9 +95,10 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   }
   const [publishing, publish] = useState<string>();
   const [group, composeIds] = useState<string[]>();
-  const { outputs, run, busy, clear } = useRuns(w, s.report, () =>
-    setPanel("Outputs"),
-  );
+  const q = useQueue(w, s.report, () => setPanel("Run queue"));
+  const poster = useRuns(w, s.report, () => setPanel("Outputs"));
+  const { outputs, clear } = server ? q : poster;
+  const { run, busy } = poster;
   const [preview, view] = useState<number>();
 
   const [, refreshView] = useReducer((revision: number) => revision + 1, 0);
@@ -308,6 +317,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     [Box, "Node library"],
     [SlidersHorizontal, "Inspector"],
     [Images, "Outputs"],
+    ...(server
+      ? ([
+          [Plug, "Workflow interface"],
+          [ListOrdered, "Run queue"],
+        ] as const)
+      : []),
     [PanelLeft, "Workflow"],
     [Library, "Composition library"],
     [CircleHelp, "Guide"],
@@ -348,10 +363,14 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <Plus />
             <span>Add node</span>
           </button>
-          <button className="run" disabled={busy} onClick={run}>
-            <Play size={15} fill="currentColor" />
-            {busy ? "Running…" : "Run"}
-          </button>
+          {server ? (
+            <RunBar q={q} w={w} />
+          ) : (
+            <button className="run" disabled={busy} onClick={run}>
+              <Play size={15} fill="currentColor" />
+              {busy ? "Running…" : "Run"}
+            </button>
+          )}
         </div>
       </header>
       {s.path.length > 0 && (
@@ -411,6 +430,10 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 add={(type) => add(type)}
               />
             )}
+            {panel === "Run queue" && <RunPanel q={q} w={w} s={s} />}
+            {panel === "Workflow interface" && (
+              <WorkflowInterface key={w.active.id} s={s} w={w} />
+            )}
             {panel === "Guide" && <Help />}
             {panel === "Outputs" &&
               (outputs.length ? (
@@ -426,7 +449,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   ))}
                 </>
               ) : (
-                <p>Run a workflow to collect its outputs here.</p>
+                <p>
+                  {server
+                    ? "Expose a workflow output or connect an Output text node."
+                    : "Run a workflow to collect its outputs here."}
+                </p>
               ))}
             {panel === "Workflow" && (
               <WorkflowBrowser
@@ -460,6 +487,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           <Canvas
             key={w.active.id + ":" + epoch + ":" + s.key}
             session={s}
+            queue={q}
             api={setApi.current}
             view={s.views.get(s.key)}
             onView={(v) => {
@@ -535,6 +563,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           <NodePicker edit={openSource} s={s} add={add} />
         </Modal>
       )}
+      {q.dialog && <QueueOptions key={w.active.id} s={s} q={q} />}
       {menu && !menu.centered && (
         <div
           className="pop"
@@ -549,6 +578,19 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 <button onClick={() => inspect(single.id)}>
                   <SlidersHorizontal />
                   Inspect
+                </button>
+              )}
+              {single && server && s.placed && (
+                <button
+                  onClick={() => {
+                    q.toggle(s.address(single.id), "before");
+                    popup(undefined);
+                  }}
+                >
+                  <Pause />
+                  {q.points[s.address(single.id)] === "before"
+                    ? "Remove breakpoint"
+                    : "Pause before execution"}
                 </button>
               )}
               {editor && editable && (
@@ -590,7 +632,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                     <>
                       <button
                         onClick={() => {
-                          s.open(instance.type);
+                          s.open(instance.type, instance.id);
                           popup(undefined);
                         }}
                       >

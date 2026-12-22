@@ -1,4 +1,3 @@
-import { server } from "./host.js";
 import type { Result } from "./Panels.js";
 import { useRef } from "react";
 import { readResults } from "@werft/poster-engine";
@@ -19,15 +18,9 @@ export function useRuns(
     set((old) => ({ ...old, busy: true }));
     report("");
     try {
-      const items = server
-        ? await server.run(w.active.doc)
-        : await runPoster(w.active.doc);
+      const items = await runPoster(w.active.doc);
       if (!items.length)
-        throw Error(
-          server
-            ? "Add a node before running."
-            : "Add a Print preview node before running.",
-        );
+        throw Error("Add a Print preview node before running.");
       set((old) => ({
         ...old,
         outputs: [...items, ...old.outputs].slice(

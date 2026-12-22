@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   graphEngine,
   catalog as posters,
-  type Project,
   type Layout,
 } from "@werft/poster-engine";
 
@@ -36,7 +35,7 @@ const spec = z.strictObject({
   title: name,
   category: name,
   inputs: z.array(socket),
-  outputs: z.array(socket.extend({ assignableTo: z.array(name) })).min(1),
+  outputs: z.array(socket.extend({ assignableTo: z.array(name) })),
   layout: z.array(layout),
   controls: z.array(
     z.discriminatedUnion("kind", [
@@ -89,13 +88,53 @@ const results = z.array(
     id: name,
     title: name,
     value: z.union([z.string(), z.boolean(), z.number()]),
+    preview: z.boolean().optional(),
   }),
 );
 export type ScalarResult = z.infer<typeof results>[number];
 
+const summary = z.object({
+  id: z.uuid(),
+  workflow: z.uuid(),
+  name,
+  status: z.enum([
+    "queued",
+    "running",
+    "pausing",
+    "paused",
+    "resuming",
+    "stepping",
+    "cancelling",
+    "cancelled",
+    "failed",
+    "completed",
+  ]),
+  done: z.int(),
+  total: z.int(),
+  revision: z.int(),
+  node: name.nullable(),
+  phase: name.nullable(),
+  error: name.nullable(),
+  created: name,
+});
+const detail = summary.extend({
+  breakpoints: z.record(name, name),
+  outputs: results,
+  inspection: z
+    .record(
+      name,
+      z.union([
+        z.record(name, z.union([z.string(), z.number(), z.boolean()])),
+        z.array(z.never()),
+      ]),
+    )
+    .nullable(),
+});
+export type Run = z.infer<typeof summary>;
+export type RunDetail = z.infer<typeof detail>;
 export class StudioClient {
   constructor(
-    private base: string,
+    readonly base: string,
     private token: string,
   ) {
     if (
@@ -136,6 +175,8 @@ export class StudioClient {
         .parse(await res.json());
       throw new SourceError(error.message, error.line);
     }
+    if (res.status === 409 && path.startsWith("runs/"))
+      throw Error("Run state changed. Try again.");
     if (res.status === 409)
       throw Error(
         "Another session changed this workspace. Export pending edits and reload.",
@@ -174,8 +215,29 @@ export class StudioClient {
       .strictObject({ revision: z.uuid() })
       .parse(await this.send("workspace", "PUT", space, revision)).revision;
   }
-  async run(doc: Project) {
-    return results.parse(await this.send("runs", "POST", doc));
+  async enqueue(payload: unknown) {
+    return z
+      .object({ id: z.uuid() })
+      .parse(await this.send("runs", "POST", payload));
+  }
+  async queue() {
+    return z.array(summary).parse(await this.send("runs", "GET"));
+  }
+  async detail(id: string) {
+    return detail.parse(await this.send("runs/" + id, "GET"));
+  }
+  async command(id: string, action: string, data?: unknown) {
+    return summary.parse(
+      await this.send("runs/" + id + "/" + action, "POST", data),
+    );
+  }
+  async issue(id: string) {
+    return z
+      .object({ token: name })
+      .parse(await this.send("workflows/" + id + "/key", "POST"));
+  }
+  async revoke(id: string) {
+    await this.send("workflows/" + id + "/key", "DELETE");
   }
 }
 const base = document.getElementById("root")?.dataset.werft;

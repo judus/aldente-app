@@ -50,7 +50,7 @@ export function Inspector({
             />
           ) : (
             <>
-              <button onClick={() => s.open(node.type)}>
+              <button onClick={() => s.open(node.type, node.id)}>
                 <Boxes size={16} /> Edit composition
               </button>
               <button onClick={() => publish(node.type)}>
