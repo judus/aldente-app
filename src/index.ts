@@ -7,160 +7,25 @@ import {
   type Endpoint,
   type Cable,
 } from "@werft/graph-web/compositions";
-const id = z
-  .string()
-  .regex(/^[a-zA-Z0-9_-]{1,64}$/)
-  .refine((x) => !(x in Object.prototype));
-const endpoint = z.strictObject({ node: id, port: id });
-const bindings = z.array(z.strictObject({ id, target: endpoint })).max(128);
-const coord = z.number().min(-1e6).max(1e6);
-const graph = z.strictObject({
-  nodes: z
-    .array(
-      z.strictObject({
-        id,
-        position: z.strictObject({ x: coord, y: coord }),
-        type: id,
-        values: z.record(
-          id,
-          z.union([z.string().max(120), z.number(), z.boolean()]),
-        ),
-      }),
-    )
-    .max(500),
-  cables: z.array(z.strictObject({ from: endpoint, to: endpoint })).max(1000),
-});
-const document = z.strictObject({
-  format: z.literal(1),
-  root: graph,
-  definitions: z
-    .array(
-      z.strictObject({
-        id,
-        name: z.string().trim().min(1).max(48),
-        graph: graph.refine((g) => g.nodes.length > 0),
-        inputs: bindings,
-        outputs: bindings,
-        parameters: bindings,
-      }),
-    )
-    .max(64),
-});
-export type Project = z.infer<typeof document>;
-export type Definition = Project["definitions"][number];
-export type Scene = Project["root"];
-export type Block = Scene["nodes"][number];
-export type Values = Block["values"];
-export type Control = { key: string; label: string } & (
-  | { kind: "integer"; min: number; max: number; initial: number }
-  | { kind: "line" | "text"; initial: string }
-  | { kind: "toggle"; initial: boolean }
-  | { kind: "menu" | "cycle"; options: string[]; initial: string }
-);
-export const schemes = {
-  Fjord: ["#0d3045", "#3282a1", "#ffad6b", "#75ddf5"],
-  Lagoon: ["#052e37", "#1c8d81", "#fae9ac", "#63efce"],
-  Dusk: ["#27183c", "#664b8a", "#fa8788", "#f3baff"],
-  Ink: ["#151b22", "#434e58", "#eeeeea", "#abb8c1"],
-} as const;
-export type Signal = "text" | "palette" | "waves";
-export type Socket = { id: string; label: string; signal: Signal };
-export type Spec = {
-  title: string;
-  inputs: Socket[];
-  outputs: Socket[];
-  controls: Control[];
-};
-const names = { text: "Text layer", palette: "Palette", waves: "Wave field" };
-const socket = (signal: Signal): Socket => ({
-  id: signal,
-  label: names[signal],
-  signal,
-});
-function source(signal: Signal, label: string, controls: Control[]): Spec {
-  return {
-    title: names[signal],
-    inputs: [],
-    outputs: [{ ...socket(signal), label }],
-    controls,
-  };
-}
-export const catalog: Record<string, Spec> = {
-  text: source("text", "Type", [
-    { key: "caps", label: "All caps", kind: "toggle", initial: false },
-    {
-      key: "size",
-      label: "Size",
-      kind: "integer",
-      min: 12,
-      max: 80,
-      initial: 47,
-    },
-    {
-      key: "align",
-      label: "Align",
-      kind: "cycle",
-      initial: "Left",
-      options: ["Left", "Center", "Right"],
-    },
-    {
-      key: "face",
-      label: "Typeface",
-      kind: "menu",
-      initial: "Sans",
-      options: ["Sans", "Serif", "Mono"],
-    },
-    {
-      key: "series",
-      label: "Series",
-      kind: "line",
-      initial: "Field recordings   /   01",
-    },
-    { key: "title", label: "Title", kind: "text", initial: "North\nAtlantic" },
-  ]),
-  palette: source("palette", "Colors", [
-    {
-      key: "scheme",
-      label: "Scheme",
-      kind: "cycle",
-      initial: "Fjord",
-      options: Object.keys(schemes),
-    },
-    { key: "sun", label: "Sun", kind: "toggle", initial: true },
-  ]),
-  waves: source("waves", "Waves", [
-    {
-      key: "height",
-      label: "Height",
-      kind: "integer",
-      min: 0,
-      max: 60,
-      initial: 26,
-    },
-    {
-      key: "frequency",
-      label: "Frequency",
-      kind: "integer",
-      min: 1,
-      max: 20,
-      initial: 6,
-    },
-    {
-      key: "spacing",
-      label: "Spacing",
-      kind: "integer",
-      min: 2,
-      max: 15,
-      initial: 4,
-    },
-  ]),
-  print: {
-    title: "Print preview",
-    inputs: [socket("palette"), socket("text"), socket("waves")],
-    outputs: [],
-    controls: [],
-  },
-};
+import { catalog, type Spec, type Control, type Signal } from "./catalog.js";
+import {
+  document,
+  workflowBytes,
+  type Project,
+  type Scene,
+  type Block,
+  type Values,
+  type Definition,
+} from "./schema.js";
+export * from "./catalog.js";
+export {
+  workflowBytes,
+  type Project,
+  type Scene,
+  type Block,
+  type Values,
+  type Definition,
+} from "./schema.js";
 function need<T>(v: T | undefined, message: string): T {
   if (v === undefined) throw Error(message);
   return v;
@@ -231,20 +96,19 @@ export function describe(doc: Project) {
       "Missing " + side + " port",
     );
   }
-  return { spec, port };
-}
-export function compatible(doc: Project, g: Scene, c: Cable) {
-  const { port } = describe(doc);
-  return (
-    port(g, c.from, "outputs").signal === port(g, c.to, "inputs").signal &&
-    !doc.definitions.some(
-      (d) => d.graph === g && d.inputs.some((b) => same(b.target, c.to)),
-    )
-  );
+  return { spec, port, compatible };
+  function compatible(g: Scene, c: Cable) {
+    return (
+      port(g, c.from, "outputs").signal === port(g, c.to, "inputs").signal &&
+      !doc.definitions.some(
+        (d) => d.graph === g && d.inputs.some((b) => same(b.target, c.to)),
+      )
+    );
+  }
 }
 export function check(doc: Project) {
   unique(doc.definitions);
-  const { spec } = describe(doc);
+  const { spec, compatible } = describe(doc);
   const counts = new Map<string, number>();
   const active = new Set<string>();
   function validate(g: Scene): number {
@@ -272,7 +136,7 @@ export function check(doc: Project) {
     }
     const used = new Set<string>();
     for (const c of g.cables) {
-      if (!compatible(doc, g, c)) throw Error("Incompatible or exposed input");
+      if (!compatible(g, c)) throw Error("Incompatible or exposed input");
       const key = c.to.node + "." + c.to.port;
       if (used.has(key)) throw Error("Input already connected");
       used.add(key);
@@ -309,6 +173,11 @@ export function parse(raw: unknown) {
     throw Error(
       "Invalid workflow at " + result.error.issues[0]?.path.join("."),
     );
+  if (
+    new TextEncoder().encode(JSON.stringify(result.data)).byteLength >
+    workflowBytes
+  )
+    throw Error("Workflow exceeds 256 KiB");
   return check(result.data);
 }
 export function values(doc: Project, n: Block): Values {

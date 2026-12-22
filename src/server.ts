@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { parse, execute } from "./index.js";
+import { parse, execute, workflowBytes } from "./index.js";
 import { pathToFileURL } from "node:url";
 export function runner() {
   return createServer({ requestTimeout: 10000 }, async (req, res) => {
@@ -18,7 +18,7 @@ export function runner() {
     try {
       for await (const part of req) {
         bytes += part.length;
-        if (bytes > 262144)
+        if (bytes > workflowBytes)
           return reply(413, { error: "Workflow exceeds 256 KiB" });
         chunks.push(part);
       }
