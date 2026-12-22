@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parse, execute, readResults } from "../dist/index.js";
+import { graphEngine, parse, execute, readResults } from "../dist/index.js";
 import { runner } from "../dist/server.js";
 function node(id, type, values = {}) {
   return { id, type, values, position: { x: 0, y: 0 } };
@@ -100,4 +100,28 @@ test("pinned snapshots are executable without a registry and require a valid ver
   assert.deepEqual(execute(parse(pinned)), execute(parse(doc)));
   pinned.definitions[0].publication.version = 0;
   assert.throws(() => parse(pinned));
+});
+test("independent catalogs resolve their own ports, defaults and type IDs", () => {
+  const engine = graphEngine({
+    custom_v1: {
+      title: "Text",
+      category: "Custom",
+      inputs: [],
+      outputs: [{ id: "out", signal: "string", label: "Result" }],
+      controls: [
+        { key: "value", kind: "line", initial: "hello", label: "Value" },
+      ],
+    },
+  });
+  const input = {
+    format: 1,
+    definitions: [],
+    root: { nodes: [node("node", "custom_v1")], cables: [] },
+  };
+  const parsed = engine.parse(input);
+  assert.deepEqual(engine.values(parsed, parsed.root.nodes[0]), {
+    value: "hello",
+  });
+  assert.throws(() => parse(input), /Unknown composition/);
+  assert.throws(() => engine.parse(doc), /Unknown composition/);
 });

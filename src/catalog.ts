@@ -11,8 +11,9 @@ export const schemes = {
   Ink: ["#151b22", "#434e58", "#eeeeea", "#abb8c1"],
 } as const;
 export type Signal = "text" | "palette" | "waves";
-export type Socket = { id: string; label: string; signal: Signal };
+export type Socket = { id: string; label: string; signal: string };
 export type Spec = {
+  category: string;
   title: string;
   inputs: Socket[];
   outputs: Socket[];
@@ -26,6 +27,7 @@ const socket = (signal: Signal): Socket => ({
 });
 function source(signal: Signal, label: string, controls: Control[]): Spec {
   return {
+    category: "Poster studio",
     title: names[signal],
     inputs: [],
     outputs: [{ ...socket(signal), label }],
@@ -102,6 +104,7 @@ export const catalog: Record<string, Spec> = {
     },
   ]),
   print: {
+    category: "Poster studio",
     title: "Print preview",
     inputs: [socket("palette"), socket("text"), socket("waves")],
     outputs: [],
