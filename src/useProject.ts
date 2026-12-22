@@ -1,4 +1,11 @@
 import {
+  frozen,
+  localize,
+  switchVersion,
+  prune,
+  type Release,
+} from "./compositionLibrary.js";
+import {
   parse,
   definition,
   find,
@@ -32,6 +39,7 @@ export function useProject(w: Manager) {
     views: new Map(),
   }));
   const { doc } = w.active;
+  const locked = frozen(doc);
   const { ids, path } = tab;
   const state = { doc, ids, path };
   const key = path.at(-1) ?? "";
@@ -58,10 +66,14 @@ export function useProject(w: Manager) {
       error: "",
     }));
   }
-  function edit(fn: (g: Scene, d: Project) => void | string[], group = "") {
+  function edit(
+    fn: (g: Scene, d: Project) => void | string[],
+    { group, failure = "" }: { group?: string; failure?: string } = {},
+  ) {
     try {
       const draft = structuredClone(doc);
       const selected = fn(scene(draft, key), draft) ?? ids;
+      prune(draft);
       const checked = parse(draft);
       const next = scene(checked, key);
       apply(
@@ -74,7 +86,7 @@ export function useProject(w: Manager) {
       );
       return true;
     } catch (e) {
-      report(message(e));
+      report(failure + message(e));
       return false;
     }
   }
@@ -93,6 +105,10 @@ export function useProject(w: Manager) {
     }));
   }
   function go(path: string[]) {
+    if (path.some((id) => locked.has(id))) {
+      report("Make this instance local to edit its definition.");
+      return;
+    }
     set((t) => ({ ...t, path, ids: [], group: "" }));
   }
   function open(type: string) {
@@ -104,12 +120,30 @@ export function useProject(w: Manager) {
       (g) => {
         find(g, id).values[field] = v;
       },
-      key + ":" + id + ":" + field,
+      { group: key + ":" + id + ":" + field },
     );
   }
   return {
     doc,
     graph,
+    library: w.space.releases,
+    locked,
+    makeLocal: (id: string) =>
+      edit((g, d) => {
+        localize(d, find(g, id));
+        return [id];
+      }),
+    updateVersion: (id: string, r: Release) =>
+      edit(
+        (g, d) => {
+          switchVersion(d, find(g, id), r);
+          return [id];
+        },
+        {
+          failure:
+            "Could not use v" + r.version + ". This instance is unchanged. ",
+        },
+      ),
     ids,
     path,
     key,

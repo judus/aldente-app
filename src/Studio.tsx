@@ -1,3 +1,6 @@
+import { CompositionLibrary, PublishDialog } from "./CompositionUI.js";
+import { install, ref, availableUpdate } from "./compositionLibrary.js";
+import "./compositionLibrary.css";
 import { Modal } from "./Modal.js";
 import {
   Tabs,
@@ -9,8 +12,12 @@ import type { WorkflowStorage } from "./workflowStorage.js";
 import { useWorkflows } from "./useWorkflows.js";
 import { dirty, message } from "./workflows.js";
 import { useRuns } from "./useRuns.js";
-import { useEffect, useRef, useState, useReducer } from "react";
+import { useLayoutEffect, useRef, useState, useReducer } from "react";
 import {
+  Library,
+  Upload,
+  Unlink,
+  ArrowUpCircle,
   Boxes,
   Box,
   ChevronRight,
@@ -44,7 +51,13 @@ import {
 } from "./document.js";
 import { Output, Inspector, Help, download } from "./Panels.js";
 import { useProject } from "./useProject.js";
-type Panel = "Node library" | "Inspector" | "Outputs" | "Guide" | "Workflow";
+type Panel =
+  | "Composition library"
+  | "Node library"
+  | "Inspector"
+  | "Outputs"
+  | "Guide"
+  | "Workflow";
 type Menu = {
   screen: Point;
   at: Point;
@@ -57,6 +70,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const s = useProject(w);
   const [panel, setPanel] = useState<Panel>();
   const [menu, popup] = useState<Menu>();
+  const [publishing, publish] = useState<string>();
   const [group, composeIds] = useState<string[]>();
   const { outputs, run, busy, clear } = useRuns(w, s.report, () =>
     setPanel("Outputs"),
@@ -77,6 +91,15 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     active.length === 1 && active[0] ? find(s.graph, active[0]) : undefined;
   const instance =
     single && !Object.hasOwn(catalog, single.type) ? single : undefined;
+  const link = instance
+    ? definition(s.doc, instance.type).publication
+    : undefined;
+  const upgrade = instance && availableUpdate(s.library, instance.type, link);
+  function startPublish(type: string) {
+    popup(undefined);
+    s.report("");
+    publish(type);
+  }
   function toggle(p: Panel) {
     setPanel(panel === p ? undefined : p);
     popup(undefined);
@@ -120,7 +143,13 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       n.position.x += 36;
       n.position.y += 36;
     }
-    s.edit((g) => {
+    s.edit((g, d) => {
+      if (type.startsWith("shared:")) {
+        const release = s.library.find((r) => ref(r) === type);
+        if (!release) throw Error("Unknown library version");
+        n.type = install(d, release);
+      } else if (s.locked.has(type))
+        throw Error("Choose a version from the library.");
       g.nodes.push(n);
       if (drop) {
         if (!port) throw Error("Select a matching socket");
@@ -182,9 +211,16 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     setPanel(undefined);
     popup(undefined);
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (group || preview !== undefined || w.prompt || menu?.centered) return;
+      if (
+        publishing ||
+        group ||
+        preview !== undefined ||
+        w.prompt ||
+        menu?.centered
+      )
+        return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         popup(undefined);
@@ -252,6 +288,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     [SlidersHorizontal, "Inspector"],
     [Images, "Outputs"],
     [PanelLeft, "Workflow"],
+    [Library, "Composition library"],
     [CircleHelp, "Guide"],
   ] as const;
   return (
@@ -338,7 +375,16 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             {panel === "Node library" && (
               <NodePicker browse s={s} add={(type) => add(type)} />
             )}
-            {panel === "Inspector" && <Inspector s={s} />}
+            {panel === "Inspector" && (
+              <Inspector s={s} publish={startPublish} />
+            )}
+            {panel === "Composition library" && (
+              <CompositionLibrary
+                s={s}
+                publish={startPublish}
+                add={(type) => add(type)}
+              />
+            )}
             {panel === "Guide" && <Help />}
             {panel === "Outputs" &&
               (outputs.length ? (
@@ -475,15 +521,50 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               )}
               {instance && (
                 <>
-                  <button
-                    onClick={() => {
-                      s.open(instance.type);
-                      popup(undefined);
-                    }}
-                  >
-                    <Boxes />
-                    Edit composition
-                  </button>
+                  {link ? (
+                    <>
+                      <button onClick={() => inspect(instance.id)}>
+                        <Boxes />
+                        Versions · v{link.version}
+                      </button>
+                      {upgrade && (
+                        <button
+                          onClick={() => {
+                            s.updateVersion(instance.id, upgrade);
+                            popup(undefined);
+                          }}
+                        >
+                          <ArrowUpCircle />
+                          Update to v{upgrade.version}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          s.makeLocal(instance.id);
+                          popup(undefined);
+                        }}
+                      >
+                        <Unlink />
+                        Make local
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => {
+                          s.open(instance.type);
+                          popup(undefined);
+                        }}
+                      >
+                        <Boxes />
+                        Edit composition
+                      </button>
+                      <button onClick={() => startPublish(instance.type)}>
+                        <Upload />
+                        Save to composition library
+                      </button>
+                    </>
+                  )}
                   <button
                     onClick={() => {
                       s.edit((_, d) => {
@@ -515,6 +596,17 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <NodePicker s={s} add={add} drop={menu.drop} />
           )}
         </div>
+      )}
+      {publishing && (
+        <PublishDialog
+          w={w}
+          type={publishing}
+          close={() => publish(undefined)}
+          published={() => {
+            publish(undefined);
+            setPanel("Composition library");
+          }}
+        />
       )}
       {group && (
         <Modal title="Create composition" close={() => composeIds(undefined)}>

@@ -1,3 +1,4 @@
+import { VersionInspector } from "./CompositionUI.js";
 import { useRef } from "react";
 import { Box, Boxes, Download } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
@@ -13,10 +14,19 @@ import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
 import { Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";
-export function Inspector({ s }: { s: Session }) {
+export function Inspector({
+  s,
+  publish,
+}: {
+  s: Session;
+  publish: (type: string) => void;
+}) {
   const id = s.ids.length === 1 ? s.ids[0] : undefined;
   if (!id) return <p>Select one node to edit its properties.</p>;
   const node = find(s.graph, id);
+  const linked = s.doc.definitions.find(
+    (x) => x.id === node.type && x.publication,
+  );
   const info = describe(s.doc).spec(node.type);
   const d = s.key ? definition(s.doc, s.key) : undefined;
   return (
@@ -29,9 +39,23 @@ export function Inspector({ s }: { s: Session }) {
       />
       {!Object.hasOwn(catalog, node.type) && (
         <>
-          <button onClick={() => s.open(node.type)}>
-            <Boxes size={16} /> Edit composition
-          </button>
+          {linked ? (
+            <VersionInspector
+              key={node.id + ":" + node.type}
+              node={node}
+              d={linked}
+              s={s}
+            />
+          ) : (
+            <>
+              <button onClick={() => s.open(node.type)}>
+                <Boxes size={16} /> Edit composition
+              </button>
+              <button onClick={() => publish(node.type)}>
+                Save to composition library
+              </button>
+            </>
+          )}
           <button
             onClick={() =>
               s.edit((g) => {
@@ -137,8 +161,13 @@ export function Help() {
       <p>
         Press Space or Ctrl / ⌘ K to search. Use ↑ and ↓ to choose and Enter to
         add. Double-click the grid to search at that spot. Right-click a
-        selection to compose it. Double-click a composition header to edit its
-        shared definition.
+        selection to compose it. Double-click a local composition header to edit
+        its definition.
+      </p>
+      <p>
+        Right-click a local composition and choose Save to composition library.
+        Insert a linked version from the library in any workflow. Click its
+        version to update, roll back or make an independent local copy.
       </p>
       <p>
         Use the inspector inside a composition to expose controls. Change their

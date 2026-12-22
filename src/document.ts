@@ -1,3 +1,4 @@
+import { localize } from "./compositionLibrary.js";
 import {
   definition,
   find,
@@ -114,7 +115,9 @@ export function compose(
 export function unpack(doc: Project, key: string, id: string) {
   const g = scene(doc, key);
   const n = find(g, id);
-  const d = definition(doc, n.type);
+  const original = definition(doc, n.type);
+  // Expanded children must never expose private definitions from a pinned tree.
+  const d = original.publication ? localize(doc, n) : original;
   const result = expand(g, id, instantiate(d, n), d, uid);
   if (key) {
     const parent = definition(doc, key);
@@ -122,6 +125,8 @@ export function unpack(doc: Project, key: string, id: string) {
       parent[side] = rebind(parent[side], (e) => result.resolve(e, d[side]));
   }
   Object.assign(g, result.graph);
+  if (original.publication)
+    doc.definitions = doc.definitions.filter((x) => x.id !== d.id);
 }
 export function expose(
   doc: Project,

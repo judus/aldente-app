@@ -1,3 +1,4 @@
+import { latest, ref } from "./compositionLibrary.js";
 import { useId, useRef, useState } from "react";
 import {
   Boxes,
@@ -19,7 +20,13 @@ const icons = {
   waves: Waves,
   print: Printer,
 };
-type Choice = { type: string; name: string; port?: string; detail?: string };
+type Choice = {
+  group: string;
+  type: string;
+  name: string;
+  port?: string;
+  detail?: string;
+};
 
 // A definition cannot contain itself, even indirectly through another composition.
 function excluded(doc: Project, key: string) {
@@ -39,23 +46,35 @@ function choices(s: Session, drop: CableDrop | undefined) {
   const blocked = excluded(s.doc, s.key);
   const { spec, candidates } = describe(s.doc);
   const items: Choice[] = [];
-  for (const type of [
-    ...Object.keys(catalog),
-    ...s.doc.definitions.map((d) => d.id),
-  ]) {
-    if (blocked.has(type)) continue;
-    const name = spec(type).title;
+  function append(
+    type: string,
+    name: string,
+    info: ReturnType<typeof spec>,
+    group: string,
+  ) {
     if (!drop) {
-      items.push({ type, name });
-      continue;
+      items.push({ type, name, group });
+      return;
     }
-    const sockets = candidates(s.graph, drop.origin, drop.direction, type);
+    const sockets = candidates(s.graph, drop.origin, drop.direction, info);
     for (const [i, socket] of sockets.entries()) {
       const detail =
         sockets.length > 1 ? socket.label + " · " + (i + 1) : socket.label;
-      items.push({ type, name, port: socket.id, detail });
+      items.push({ type, name, group, port: socket.id, detail });
     }
   }
+  for (const [type, info] of Object.entries(catalog))
+    append(type, info.title, info, "Poster studio");
+  for (const d of s.doc.definitions)
+    if (!blocked.has(d.id) && !s.locked.has(d.id))
+      append(d.id, d.name, spec(d.id), "Local compositions");
+  for (const r of latest(s.library))
+    append(
+      ref(r),
+      r.name + " · v" + r.version,
+      describe(r.bundle).spec(r.entry),
+      "Shared · " + r.category,
+    );
   return items;
 }
 
@@ -75,7 +94,7 @@ export function NodePicker({
   const list = useRef<HTMLDivElement>(null);
   const id = useId();
   const nodes = choices(s, drop).filter((n) =>
-    (n.name + " " + (n.detail ?? ""))
+    (n.name + " " + (n.detail ?? "") + " " + n.group)
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
@@ -146,15 +165,13 @@ export function NodePicker({
           </p>
         )}
         {nodes.map((n, i) => {
-          const native = Object.hasOwn(catalog, n.type);
+          const local =
+            !Object.hasOwn(catalog, n.type) && !n.type.startsWith("shared:");
           const Icon = icons[n.type as keyof typeof icons] ?? Boxes;
           const previous = nodes[i - 1];
           return (
             <div key={n.type + ":" + (n.port ?? "")}>
-              {(!previous ||
-                native !== Object.hasOwn(catalog, previous.type)) && (
-                <h4>{native ? "Poster studio" : "Compositions"}</h4>
-              )}
+              {previous?.group !== n.group && <h4>{n.group}</h4>}
               <div className="entry" onMouseMove={() => highlight(i)}>
                 <button
                   id={id + "-" + i}
@@ -169,7 +186,7 @@ export function NodePicker({
                   <span>{n.name}</span>
                   {n.detail ? <small>{n.detail}</small> : <Plus size={15} />}
                 </button>
-                {browse && !native && (
+                {browse && local && (
                   <button
                     title="Open definition"
                     onClick={() => s.go([n.type])}

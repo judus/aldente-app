@@ -1,3 +1,4 @@
+import { publish, type Publication } from "./compositionLibrary.js";
 import { useEffect, useRef, useState } from "react";
 import type { WorkflowStorage } from "./workflowStorage.js";
 import {
@@ -103,6 +104,16 @@ export function useWorkflows(storage: WorkflowStorage) {
     request,
     submit,
     importFile,
+    publish: (type: string, input: Publication) => {
+      if (issue) throw Error(issue);
+      update((w) => ({
+        ...w,
+        releases: [
+          ...w.releases,
+          publish(w.releases, fileById(w, active.id), type, input),
+        ],
+      }));
+    },
     dismiss: () => ask(undefined),
     retry: flush,
     add: () => update((w) => insert(w, blank(w.files))),

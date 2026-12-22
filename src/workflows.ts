@@ -1,3 +1,4 @@
+import type { Release } from "./compositionLibrary.js";
 import { type Project } from "@werft/poster-engine";
 import { uid } from "./document.js";
 
@@ -9,7 +10,12 @@ export type Workflow = {
   doc: Project;
   favorite: boolean;
 };
-export type Workspace = { files: Workflow[]; open: string[]; active: string };
+export type Workspace = {
+  releases: Release[];
+  files: Workflow[];
+  open: string[];
+  active: string;
+};
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 export const dirty = (file: Workflow) => file.doc !== file.saved;
@@ -119,7 +125,12 @@ export function closeFile(
     space.active === id
       ? open[Math.max(0, space.open.indexOf(id) - 1)]
       : space.active;
-  if (active) return { files, open, active };
+  if (active) return { ...space, files, open, active };
   const fresh = blank(files);
-  return { files: [...files, fresh], open: [fresh.id], active: fresh.id };
+  return {
+    ...space,
+    files: [...files, fresh],
+    open: [fresh.id],
+    active: fresh.id,
+  };
 }

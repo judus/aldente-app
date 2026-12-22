@@ -187,3 +187,72 @@ test("closing a changed background tab can save it without changing the foregrou
   await expect(title(p)).toHaveValue("Before close");
   await expect(tab(p, "North Atlantic").locator(".draft")).toHaveCount(0);
 });
+
+test("the composition library upgrade preserves existing workflow drafts", async ({
+  browser,
+}) => {
+  const fresh = await browser.newPage();
+  try {
+    await fresh.route("**/seed.html", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<html></html>" }),
+    );
+    await fresh.goto("/seed.html");
+    await fresh.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const request = indexedDB.open("werft.graph.studio", 1);
+          request.onerror = () => reject(request.error);
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            const id = crypto.randomUUID();
+            const saved = {
+              format: 1,
+              root: { nodes: [], cables: [] },
+              definitions: [],
+            };
+            const draft = {
+              ...saved,
+              root: {
+                nodes: [
+                  {
+                    id: "note",
+                    type: "text",
+                    position: { x: 0, y: 0 },
+                    values: { title: "Unfinished" },
+                  },
+                ],
+                cables: [],
+              },
+            };
+            db.createObjectStore("session").add(
+              { active: id, open: [id], revision: crypto.randomUUID() },
+              "current",
+            );
+            db.createObjectStore("workflows", { keyPath: "id" }).add({
+              id,
+              name: "Existing workflow",
+              modified: 1,
+              favorite: true,
+              saved,
+              draft,
+            });
+          };
+          request.onsuccess = () => {
+            request.result.close();
+            resolve();
+          };
+        }),
+    );
+    await fresh.goto("/");
+    await expect(tab(fresh, "Existing workflow").locator(".draft")).toHaveCount(
+      1,
+    );
+    await expect(title(fresh)).toHaveValue("Unfinished");
+    await button(fresh, "Composition library").click();
+    await expect(fresh.locator(".shelf")).toContainText(
+      "Publish a local composition",
+    );
+  } finally {
+    await fresh.close();
+  }
+});

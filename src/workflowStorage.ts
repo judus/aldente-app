@@ -1,3 +1,4 @@
+import { restoreLibrary, encodeRelease } from "./compositionLibrary.js";
 import { openDB, type IDBPDatabase, type DBSchema } from "idb";
 import { z } from "zod";
 import { parse } from "@werft/poster-engine";
@@ -24,6 +25,7 @@ const record = z.strictObject({
   draft: z.unknown(),
 });
 interface Database extends DBSchema {
+  releases: { key: string; value: ReturnType<typeof encodeRelease> };
   session: { key: string; value: z.infer<typeof metadata> };
   workflows: { key: string; value: z.infer<typeof record> };
 }
@@ -66,22 +68,35 @@ function firstWorkspace() {
   return first;
 }
 
-export async function openStorage() {
-  const db = await openDB<Database>("werft.graph.studio", 1, {
-    upgrade(db) {
-      db.createObjectStore("session");
-      db.createObjectStore("workflows", { keyPath: "id" });
+export async function openStorage(blocked: () => void) {
+  const db = await openDB<Database>("werft.graph.studio", 2, {
+    blocked,
+    blocking() {
+      db.close();
+    },
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore("session");
+        db.createObjectStore("workflows", { keyPath: "id" });
+      }
+      db.createObjectStore("releases", { keyPath: "entry" });
     },
   });
-  const tx = db.transaction(["session", "workflows"], "readwrite");
-  const [raw, rows] = await Promise.all([
+  const tx = db.transaction(["session", "workflows", "releases"], "readwrite");
+  const [raw, rows, releases] = await Promise.all([
     tx.objectStore("session").get("current"),
     tx.objectStore("workflows").getAll(),
+    tx.objectStore("releases").getAll(),
   ]);
   if (raw === undefined) {
-    if (rows.length) throw Error("Missing workflow index");
+    if (rows.length || releases.length) throw Error("Missing workflow index");
     const file = firstWorkspace();
-    const first = { files: [file], open: [file.id], active: file.id };
+    const first = {
+      releases: [],
+      files: [file],
+      open: [file.id],
+      active: file.id,
+    };
     const revision = crypto.randomUUID();
     await Promise.all([
       tx.objectStore("workflows").add(encode(file)),
@@ -94,7 +109,11 @@ export async function openStorage() {
   }
   await tx.done;
   const { workspace, revision } = restore(raw, rows);
-  return new Storage(db, workspace, revision);
+  return new Storage(
+    db,
+    { ...workspace, releases: restoreLibrary(releases) },
+    revision,
+  );
 }
 
 // One atomic transaction writes the changed files and their open-tab order.
@@ -106,7 +125,10 @@ class Storage {
     private revision: string,
   ) {}
   async write(next: Workspace) {
-    const tx = this.db.transaction(["session", "workflows"], "readwrite");
+    const tx = this.db.transaction(
+      ["session", "workflows", "releases"],
+      "readwrite",
+    );
     const session = tx.objectStore("session");
     const files = tx.objectStore("workflows");
     const previous = await session.get("current");
@@ -120,6 +142,9 @@ class Storage {
     const unchanged = new Set(this.current.files);
     const keep = new Set(next.files.map((f) => f.id));
     await Promise.all([
+      ...next.releases
+        .slice(this.current.releases.length)
+        .map((r) => tx.objectStore("releases").add(encodeRelease(r))),
       ...this.current.files
         .filter((f) => !keep.has(f.id))
         .map((f) => files.delete(f.id)),

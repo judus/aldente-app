@@ -23,7 +23,7 @@ Open **Workflows** from the fourth rail button or use **+** beside the tabs. The
 - **Save** (Ctrl / ⌘ S) commits the current draft. A new or imported workflow prompts for its name on first save. Names are unique ignoring case.
 - **Save As** (Ctrl / ⌘ Shift S) saves a separate copy in a new tab. The original and its draft stay open.
 - An amber dot marks changes since the last explicit save. Closing a changed tab offers Save, Discard or Cancel. Reset scene replaces the active graph with the example and can be undone.
-- **Export JSON** downloads the current graph including composition definitions, even with unsaved edits. Import validates the file and opens a separate draft. Names come from the filename. The runner's JSON contract stays unchanged.
+- **Export JSON** downloads the current graph including composition definitions, even with unsaved edits. Import validates the file and opens a separate draft. Names come from the filename.
 
 Workflows, draft recovery and open tabs live in IndexedDB for this browser profile and origin. Wait for the footer to report a local save before leaving. Clearing site data can remove the collection. Use JSON exports for backups and transfers. The first startup imports the previous single workflow once. Undo history, selection, composition navigation, camera and run outputs are isolated per open tab and last for the editing session.
 
@@ -41,13 +41,24 @@ Press Space on the canvas or Ctrl / ⌘ K to search the full catalog. Double-cli
 4. Add another Print preview. Connect its sockets by dragging or clicking either end. Right-click an instance to expand it back into its constituent nodes.
 5. Run submits the entire root workflow. Open any output to enlarge it or download a standalone SVG. The live on-canvas preview also works offline once loaded.
 
-Workflow JSON contains both the root and reusable definitions. Opening a composition edits its shared definition, with default controls and no enclosing input values. Changes affect all instances unless overridden. Disconnect public ports and clear overrides before removing referenced endpoints. The inspector toggles which properties and sockets are public. Use the guide for gestures and shortcuts.
+Workflow JSON contains both the root and reusable definitions. Opening a local composition edits its workflow definition, with default controls and no enclosing input values. Changes affect all instances unless overridden. Disconnect public ports and clear overrides before removing referenced endpoints. The inspector toggles which properties and sockets are public. Use the guide for gestures and shortcuts.
+
+## Reuse compositions across workflows
+
+1. Right-click a local composition and choose **Save to composition library**. Set the name, category and description. **Publish v1** snapshots the current definition, its defaults and all nested definitions. Instance overrides stay on the instance. The authoring workflow stays editable.
+2. In another workflow, open **Composition library** on the left rail. Search by name, category or description. Choose a version and click **Add linked** or drag it onto the canvas. Node search and compatible cable drops offer the latest release.
+3. Edit the source and publish again. Check **Publish as** to select the existing composition for v2 or a new name for a separate series. Publishing adds an immutable version, independently of workflow saves and undo. Removing the source workflow leaves its releases intact.
+4. Linked instances keep their chosen version. Click the version on a node to update or roll back that instance. A change that invalidates any wire, public binding or override is rejected. You can undo a successful version switch.
+5. **Make local** creates an editable copy of the selected instance's definition and every nested dependency in this workflow. Other links keep their versions. As with any local definition, editing a node inside it affects all uses of that enclosing definition.
+
+The library lives in this browser profile on this origin. Workflow JSON includes the pinned definitions needed to edit and run the graph elsewhere. It does not export the entire library or its history. With an empty library, use **Make local** to edit a bundled instance and publish it as a new series.
 
 ## Boundaries
 
 - The npm library supplies editor gestures, fields and optional structural composition operations.
 - The poster engine owns node types, validation, compilation and execution.
 - workflows and useWorkflows manage named documents, tabs and draft transitions. workflowStorage owns the browser database, migration and atomic revision checks.
+- compositionLibrary owns snapshots, release history, installation and detachment. CompositionUI supplies the browser, publishing dialog and version inspector.
 - document and useProject own graph editing commands, composition navigation and history.
 - Canvas adapts the document to cards. Poster and Controls supply consumer content.
 - Studio and Panels own rails, dialogs, outputs and menus. useRuns communicates with the detached endpoint. These can be replaced independently of the editor.

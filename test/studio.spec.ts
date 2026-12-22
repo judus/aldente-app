@@ -17,6 +17,8 @@ test("live edits, history, persistence and remote output", async ({
   await p.getByTitle("Undo").click();
   await expect(title).toHaveValue("North\nAtlantic");
   await p.getByTitle("Redo").click();
+  await expect(title).toHaveValue("Estuary");
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
   await p.reload();
   await expect(title).toHaveValue("Estuary");
   await p.getByRole("button", { name: "Run", exact: true }).click();

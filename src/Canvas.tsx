@@ -1,3 +1,4 @@
+import { availableUpdate } from "./compositionLibrary.js";
 import { connect } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
 import { Controls, type SetField } from "./Controls.js";
@@ -20,7 +21,7 @@ import {
   type Socket,
   type Block,
 } from "@werft/poster-engine";
-import { Boxes, ChevronRight } from "lucide-react";
+import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import { colors, Lines, Poster } from "./Poster.js";
 import type { Session } from "./useProject.js";
 const inks = { text: "#c6a2ff", palette: "#ffad68", waves: "#51dfcd" };
@@ -112,7 +113,7 @@ export function Canvas({
   const { spec, compatible } = describe(doc);
   const outputs = useMemo(() => execute({ ...doc, root: graph }), [doc, graph]);
   function open(n: Block) {
-    if (Object.hasOwn(catalog, n.type)) inspect(n.id);
+    if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
     else s.open(n.type);
   }
   const cards: Card[] = graph.nodes.map((n) => {
@@ -120,6 +121,8 @@ export function Canvas({
     const v = values(doc, n);
     const set: SetField = (field, value) => s.setValue(n.id, field, value);
     const builtin = Object.hasOwn(catalog, n.type);
+    const link = doc.definitions.find((d) => d.id === n.type)?.publication;
+    const newer = availableUpdate(s.library, n.type, link);
     const art = outputs.find((o) => o.id === n.id);
     return {
       id: n.id,
@@ -144,12 +147,21 @@ export function Canvas({
           <Waves v={v} set={set} list={def.controls} />
         ) : (
           <>
-            {!builtin && (
-              <button className="inside" onClick={() => open(n)}>
-                <Boxes size={16} />
-                Edit composition
+            {link ? (
+              <button className="inside linked" onClick={() => open(n)}>
+                <Link2 size={16} />
+                Linked · v{link.version}
+                {newer && <small>v{newer.version} available</small>}
                 <ChevronRight size={16} />
               </button>
+            ) : (
+              !builtin && (
+                <button className="inside" onClick={() => open(n)}>
+                  <Boxes size={16} />
+                  Edit composition
+                  <ChevronRight size={16} />
+                </button>
+              )
             )}
             <Controls list={def.controls} v={v} set={set} />
             {n.type === "palette" && (
