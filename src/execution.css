@@ -74,8 +74,20 @@ small[data-state="paused"] {
 .commands {
   flex-wrap: wrap;
 }
-.commands .run {
-  padding-inline: 9px;
+.commands button {
+  font-size: 13px;
+  padding-inline: 6px;
+  gap: 4px;
+}
+.monitor[data-state="paused"] > small,
+.job small[data-state="paused"] {
+  color: #ffbf72;
+}
+.monitor[data-state="paused"] progress {
+  accent-color: #ffbf72;
+}
+.monitor > small {
+  text-transform: capitalize;
 }
 .execution pre,
 .node-preview {

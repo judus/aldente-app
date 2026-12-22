@@ -2,10 +2,23 @@ import { useEffect, useState } from "react";
 import { server, type Run, type RunDetail } from "./host.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 import { message } from "./workflows.js";
-import type { Values } from "@werft/poster-engine";
+import type { Values, Project } from "@werft/poster-engine";
 
 export const active = (run: Run) =>
   !["completed", "failed", "cancelled"].includes(run.status);
+function validPoint(doc: Project, address: string) {
+  let scene = doc.root;
+  const path = address.split("/");
+  for (const [i, id] of path.entries()) {
+    const node = scene.nodes.find((n) => n.id === id);
+    if (!node) return false;
+    if (i === path.length - 1) return true;
+    const def = doc.definitions.find((d) => d.id === node.type);
+    if (!def) return false;
+    scene = def.graph;
+  }
+  return false;
+}
 export type Points = Record<string, string>;
 export type Queue = ReturnType<typeof useQueue>;
 
@@ -81,7 +94,11 @@ export function useQueue(
         inputs,
         copies,
         next,
-        breakpoints: debug ? points : {},
+        breakpoints: debug
+          ? Object.fromEntries(
+              Object.entries(points).filter(([id]) => validPoint(file.doc, id)),
+            )
+          : {},
       });
       report("");
       options(false);

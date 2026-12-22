@@ -169,6 +169,65 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     "textContent",
     "  WERFT  ",
   );
+
+  await button(q, "Workflow interface").click();
+  await q.getByLabel("Public name").fill("message");
+  await button(q, "Expose").click();
+  await expect(button(q, "Remove message")).toBeVisible();
+  await q.keyboard.press("Control+s");
+  await expect(q.locator("footer")).toContainText("Saved on server");
+  await button(q, "Create key").click();
+  await button(q, "Confirm create").click();
+  const headers = {
+    Authorization:
+      "Bearer " + (await q.getByLabel("Workflow key").inputValue()),
+    Accept: "application/json",
+  };
+  const api = origin + "/werft/api";
+  const [workflow] = await (
+    await fetch(api + "/workflows", { headers })
+  ).json();
+  const remote = api + "/workflows/" + workflow.id;
+  const schema = await (await fetch(remote + "/schema", { headers })).json();
+  expect(schema.inputs[0].name).toBe("message");
+  const response = await fetch(remote + "/runs", {
+    headers: { ...headers, "Content-Type": "application/json" },
+    method: "POST",
+    body: JSON.stringify({ inputs: { message: "remote hello" } }),
+  });
+  expect(response.status).toBe(202);
+  const remoteRun = api + "/runs/" + (await response.json()).id;
+  await expect
+    .poll(
+      async () => (await (await fetch(remoteRun, { headers })).json()).status,
+    )
+    .toBe("completed");
+  const values = await (
+    await fetch(remoteRun + "/outputs", { headers })
+  ).json();
+  expect(values[0]).toMatchObject({ id: "answer", value: "REMOTE HELLO" });
+  await button(q, "Revoke").click();
+  await button(q, "Confirm revoke").click();
+  await expect(
+    q.getByRole("status").filter({ hasText: "Key revoked" }),
+  ).toBeVisible();
+  expect((await fetch(remoteRun, { headers })).status).toBe(401);
+  await button(q, "Queue options").click();
+  await q.getByLabel("Copies").fill("2");
+  await q.getByLabel("message", { exact: true }).fill("Batch");
+  await button(q, "Queue 2 copies").click();
+  await expect(button(q, "Continue")).toBeVisible();
+  await expect(q.locator(".monitor")).toContainText("Batch");
+  await expect(q.locator(".job").filter({ hasText: "queued" })).toHaveCount(1);
+  await button(q, "Pause after Transform").click();
+  await expect(button(q, "Remove breakpoint Transform")).toBeVisible();
+  await button(q, "Continue").click();
+  await expect(q.locator(".monitor")).toContainText("BATCH");
+  await button(q, "Cancel run").click();
+  await expect(q.locator(".monitor")).toContainText("cancelled");
+  await q.locator(".job").filter({ hasText: "paused" }).click();
+  await button(q, "Continue").click();
+  await expect(q.locator(".release pre")).toHaveText("BATCH");
   await button(q, "Composition library").click();
   await expect(q.locator(".release")).toContainText("Transform");
   await button(q, "New workflow").click();

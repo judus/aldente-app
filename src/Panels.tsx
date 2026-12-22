@@ -202,11 +202,30 @@ export function Help() {
         redo, D to duplicate, G to compose, S to save, or Shift S to save a
         copy.
       </p>
-      <p>
-        Run sends the entire document to the configured{" "}
-        {server ? "PHP runtime" : "poster runner"}. Output snapshots are kept
-        for this session.
-      </p>
+      {server ? (
+        <>
+          <p>
+            Use Workflow interface to name controls, open inputs and outputs.
+            Queue uses a snapshot of this tab. External calls use the last save.
+          </p>
+          <p>
+            Click a node’s pause icon to stop after execution. Right-click for a
+            breakpoint before execution. Use Run queue to inspect values, step
+            or continue. Cancellation takes effect between nodes and keeps
+            earlier writes.
+          </p>
+          <p>
+            Connect Preview text for an inline result, Output text for the
+            output list, or Save text to write a file. An unused socket alone
+            publishes nothing.
+          </p>
+        </>
+      ) : (
+        <p>
+          Run sends the document to the poster runner. Output snapshots are kept
+          for this session.
+        </p>
+      )}
     </>
   );
 }

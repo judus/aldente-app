@@ -398,6 +398,13 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             >
               <Icon />
               {label === "Outputs" && !!outputs.length && <i />}
+              {label === "Run queue" &&
+                q.rows.some(
+                  (r) =>
+                    r.status === "paused" ||
+                    r.status === "queued" ||
+                    r.status === "running",
+                ) && <i />}
             </button>
           ))}
         </aside>

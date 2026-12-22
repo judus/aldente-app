@@ -108,7 +108,12 @@ export function useProject(w: Manager) {
       future: redo ? t.future.slice(0, -1) : [...t.future, state],
     }));
   }
-  function go(path: string[], trail = instances.slice(0, path.length)) {
+  function go(
+    path: string[],
+    trail = path.every((id, i) => id === tab.path[i])
+      ? instances.slice(0, path.length)
+      : [],
+  ) {
     if (path.some((id) => locked.has(id))) {
       report("Make this instance local to edit its definition.");
       return;

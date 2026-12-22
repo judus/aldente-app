@@ -31,7 +31,7 @@ export function RunBar({ q, w }: { q: Queue; w: Manager }) {
       <button
         title="Cancel selected run"
         aria-label="Cancel run"
-        disabled={!q.run || !active(q.run)}
+        disabled={!q.live}
         onClick={() => void q.command("cancel")}
       >
         <Square />
@@ -48,7 +48,7 @@ export function DebugButton({
   id: string;
   title: string;
 }) {
-  const armed = q.points[id];
+  const armed = Object.hasOwn(q.points, id) ? q.points[id] : undefined;
   const here = q.here;
   const current = here?.node === id || here?.node?.startsWith(id + "/");
   const paused = current && here?.status === "paused";

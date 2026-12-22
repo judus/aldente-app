@@ -70,3 +70,5 @@ The same Studio shell runs at the configured Laravel route. Run `npm run build:l
 Use `npm run check:laravel` for the standalone browser integration test after installing standalone's dependencies. The aggregate check is `composer check` in standalone.
 
 When the Laravel host authorizes source editing, the node library and search dialog expose **New PHP node**. The PHP editor loads CodeMirror on demand. Files stay on the server. The client updates the active catalog after saving and displays syntax diagnostics and file conflicts without closing the editor. The standalone integration test uses a temporary source directory and an isolated account.
+
+In Laravel mode WorkflowInterface edits public bindings in the graph document. The queue hook submits immutable snapshots to the server and observes revisions. RunPanel displays inspections, control actions and run history. The standalone browser test starts its own worker, database and web process.

@@ -58,7 +58,11 @@ function Access({ s, w }: { s: Session; w: Manager }) {
   const [token, setToken] = useState("");
   const [notice, info] = useState("");
   const [action, confirm] = useState("");
-  if (!server) return null;
+  if (
+    !server ||
+    !document.getElementById("root")?.hasAttribute("data-workflow-keys")
+  )
+    return null;
   const file = w.active;
   const path = location.origin + server.base + "/api/workflows/" + file.id;
   async function issue() {
@@ -140,7 +144,8 @@ export function WorkflowInterface({ s, w }: { s: Session; w: Manager }) {
   const [side, choose] = useState<Side>("parameters");
   const available = options.filter((o) => o.side === side && !o.binding);
   const [key, pick] = useState("");
-  const field = available.find((o) => o.title + o.port === key) ?? available[0];
+  const field =
+    available.find((o) => o.target.node + "/" + o.port === key) ?? available[0];
   const [name, rename] = useState("");
   function remove(side: Side, id: string) {
     s.edit((_, doc) => {
@@ -222,11 +227,14 @@ export function WorkflowInterface({ s, w }: { s: Session; w: Manager }) {
           <>
             <select
               aria-label="Binding target"
-              value={field.title + field.port}
+              value={field.target.node + "/" + field.port}
               onChange={(e) => pick(e.target.value)}
             >
               {available.map((o) => (
-                <option key={o.title + o.port} value={o.title + o.port}>
+                <option
+                  key={o.target.node + "/" + o.port}
+                  value={o.target.node + "/" + o.port}
+                >
                   {o.title} / {o.label}
                 </option>
               ))}
@@ -255,7 +263,7 @@ export function WorkflowInterface({ s, w }: { s: Session; w: Manager }) {
 }
 
 export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
-  const [copies, count] = useState(1);
+  const [copies, count] = useState("1");
   const [next, prioritize] = useState(false);
   const [debug, arm] = useState(true);
   const [inputs, update] = useState<Values>({});
@@ -265,7 +273,7 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
         className="contract run-options"
         onSubmit={(e) => {
           e.preventDefault();
-          void q.submit(inputs, copies, next, debug);
+          void q.submit(inputs, Number(copies), next, debug);
         }}
       >
         {fields(s).map(({ binding, side, type, initial }) => {
@@ -292,13 +300,16 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
               ) : (
                 <input
                   type={num ? "number" : "text"}
-                  required={initial === undefined}
+                  required={num || initial === undefined}
                   step={type === "int" ? 1 : "any"}
                   value={String(inputs[id] ?? initial ?? "")}
                   onChange={(e) =>
                     update({
                       ...inputs,
-                      [id]: num ? e.target.valueAsNumber : e.target.value,
+                      [id]:
+                        num && e.target.value !== ""
+                          ? e.target.valueAsNumber
+                          : e.target.value,
                     })
                   }
                 />
@@ -314,7 +325,7 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
             max="20"
             required
             value={copies}
-            onChange={(e) => count(e.target.valueAsNumber)}
+            onChange={(e) => count(e.target.value)}
           />
         </label>
         <label>
@@ -335,7 +346,7 @@ export function QueueOptions({ s, q }: { s: Session; q: Queue }) {
         </label>
         <button className="run">
           <Plug />
-          Queue {copies > 1 ? copies + " copies" : "workflow"}
+          Queue {Number(copies) > 1 ? copies + " copies" : "workflow"}
         </button>
       </form>
     </Modal>
