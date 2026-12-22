@@ -26,6 +26,9 @@ const graph = z.strictObject({
 export const document = z.strictObject({
   format: z.literal(1),
   root: graph,
+  interface: z
+    .strictObject({ inputs: bindings, parameters: bindings, outputs: bindings })
+    .optional(),
   definitions: z
     .array(
       z.strictObject({

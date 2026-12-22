@@ -138,6 +138,14 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       );
     }
     function available(g: Scene, input: Endpoint) {
+      if (
+        g === doc.root &&
+        doc.interface &&
+        [...doc.interface.inputs, ...doc.interface.parameters].some((b) =>
+          same(b.target, input),
+        )
+      )
+        return false;
       return !doc.definitions.some(
         (d) => d.graph === g && d.inputs.some((b) => same(b.target, input)),
       );
@@ -224,6 +232,29 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       if (!counts.has(d.id)) counts.set(d.id, validate(d.graph));
     }
     validate(doc.root);
+    if (doc.interface) {
+      const { inputs, parameters, outputs } = doc.interface;
+      for (const list of [[...inputs, ...parameters], outputs]) {
+        unique(list);
+        unique(list.map((b) => ({ id: b.target.node + "." + b.target.port })));
+        for (const b of list)
+          if (!/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(b.id))
+            throw Error(
+              "Use a public name starting with a letter, followed by letters, digits or underscores.",
+            );
+      }
+      for (const side of ["inputs", "outputs", "parameters"] as const) {
+        for (const b of doc.interface[side]) {
+          const s = spec(find(doc.root, b.target.node).type);
+          const exists =
+            side === "parameters"
+              ? s.controls.some((c) => c.key === b.target.port)
+              : s[side].some((p) => p.id === b.target.port);
+          if (!exists)
+            throw Error("Remove the workflow binding for " + b.id + " first.");
+        }
+      }
+    }
     return doc;
   }
   function parse(raw: unknown) {
