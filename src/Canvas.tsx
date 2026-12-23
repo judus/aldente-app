@@ -1,5 +1,6 @@
 import { RoutingControls } from "./Routing.js";
-import { SavedFile } from "./Results.js";
+import { PdfPreview } from "./PdfPreview.js";
+import { SavedFile, saveExtensions } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
@@ -31,7 +32,8 @@ const inks: Record<string, string> = {
 function port(p: Socket) {
   return { ...p, color: inks[p.signal] ?? "#8adeff" };
 }
-export const cardWidth = (type: string) => demo?.widths[type] ?? 300;
+export const cardWidth = (type: string) =>
+  demo?.widths[type] ?? (type === "preview_pdf_v1" ? 420 : 300);
 export type CanvasProps = {
   session: Session;
   layout: LayoutOptions;
@@ -73,6 +75,9 @@ export function Canvas({
     const builtin = Object.hasOwn(catalog, n.type);
     const link = doc.definitions.find((d) => d.id === n.type)?.publication;
     const newer = availableUpdate(s.library, n.type, link);
+    const preview = queue.here?.pdfPreviews.find(
+      (p) => p.node === s.address(n.id),
+    );
     const stored = queue.here?.files.find(
       (file) => file.node === s.address(n.id),
     );
@@ -109,6 +114,20 @@ export function Canvas({
               </button>
             )
           )}
+          {n.type === "preview_pdf_v1" && !n.collapsed && (
+            <PdfPreview
+              key={preview?.id}
+              url={
+                server && queue.here && preview
+                  ? server.base +
+                    "/runs/" +
+                    queue.here.id +
+                    "/previews/" +
+                    preview.id
+                  : undefined
+              }
+            />
+          )}
           {n.type === "preview_text_v1" && (
             <pre className="node-preview">
               {String(
@@ -120,13 +139,13 @@ export function Canvas({
           )}
           <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
           <RoutingControls s={s} node={n} spec={def} />
-          {(n.type === "save_text_v1" || n.type === "save_png_v1") && (
+          {Object.hasOwn(saveExtensions, n.type) && (
             <small className="save-hint">
               {v.workflow !== "off"
                 ? "Recovery includes workflow controls and run inputs. "
                 : ""}
-              {"Use subfolders and tokens, e.g. myfolder/mytext-<DD-MM-YYYY>." +
-                (n.type === "save_png_v1" ? "png" : "txt")}
+              {"Use subfolders and tokens, e.g. myfolder/file-<DD-MM-YYYY>." +
+                saveExtensions[n.type]}
             </small>
           )}
           {stored && <SavedFile file={stored} />}

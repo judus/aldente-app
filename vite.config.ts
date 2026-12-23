@@ -21,6 +21,10 @@ export default defineConfig({
   server: {
     proxy: { "/runs": process.env.WERFT_RUNNER ?? "http://127.0.0.1:8010" },
   },
+  worker: {
+    format: "es",
+    rollupOptions: { output: { entryFileNames: "assets/worker-[hash].js" } },
+  },
   build: {
     target: "es2022",
     rollupOptions: {
@@ -32,6 +36,8 @@ export default defineConfig({
             id.includes("/@lezer/")
           )
             return "codemirror";
+          if (id.includes("/pdfjs-dist/") && !id.includes("?worker"))
+            return "pdfjs";
           if (id.includes("node_modules"))
             return id.includes("/zod/")
               ? "schema"

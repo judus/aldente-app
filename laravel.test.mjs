@@ -13,6 +13,39 @@ import { join, resolve } from "node:path";
 import { once } from "node:events";
 import { chromium, expect } from "@playwright/test";
 
+// Two vector pages with distinct fills, including a real cross-reference table.
+function samplePdf() {
+  const page = (content) =>
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 120] /Resources << >> /Contents " +
+    content +
+    " 0 R >>";
+  const fill = (rgb) => {
+    const data = rgb + " rg 0 0 100 120 re f\n";
+    return "<< /Length " + data.length + " >>\nstream\n" + data + "endstream";
+  };
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
+    page(5),
+    page(6),
+    fill("1 0 0"),
+    fill("0 0 1"),
+  ];
+  let pdf = "%PDF-1.4\n",
+    xref = "xref\n0 7\n0000000000 65535 f \n";
+  objects.forEach((object, i) => {
+    xref += String(pdf.length).padStart(10, "0") + " 00000 n \n";
+    pdf += i + 1 + " 0 obj\n" + object + "\nendobj\n";
+  });
+  return Buffer.from(
+    pdf +
+      xref +
+      "trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n" +
+      pdf.length +
+      "\n%%EOF\n",
+  );
+}
+
 test("standalone Studio uses the Laravel package and survives a new browser profile", async (t) => {
   const cwd = resolve("../standalone");
   const dir = mkdtempSync(join(tmpdir(), "werft-host-"));
@@ -712,6 +745,81 @@ final class Swatch implements Graph\NodeInterface
   ).toBe(true);
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText("#102030");
+  const pdf = samplePdf();
+  writeFileSync(
+    join(env.WERFT_NODE_DIRECTORY, "PdfFixture.php"),
+    String.raw`<?php
+declare(strict_types=1);
+namespace Werft\Nodes;
+use Werft\Graph;
+final class PdfFixture implements Graph\NodeInterface
+{
+ public static function getSchema(): Graph\NodeSchema {
+    return Graph\NodeSchema::create('pdf_fixture', outputs:[Graph\PdfDocument::output()]);
+ }
+ public function execute(Graph\ExecutionContextInterface $context):array {
+    return ['pdf'=>new Graph\PdfDocument(base64_decode('${pdf.toString("base64")}'))];
+ }
+}
+`,
+  );
+  await expect(q.locator("footer")).toContainText("Draft on server");
+  await q.reload();
+  await importGraph(
+    "Proof",
+    [
+      block("doc", "pdf_fixture", 0, 0),
+      block("review", "preview_pdf", 350, 0),
+      block("save", "save_pdf", 850, 0, {
+        filename: "proof.pdf",
+        workflow: "sidecar",
+      }),
+    ],
+    [
+      wire("doc", "pdf", "review", "document"),
+      wire("review", "pdf", "save", "pdf"),
+    ],
+  );
+  const results = async () => {
+    const res = await q.request.get(origin + "/werft/results");
+    expect(res.ok()).toBe(true);
+    return (await res.json()).items;
+  };
+  const previousResults = await results();
+  const proof = q.locator(".pdf-preview");
+  await expect(proof).toContainText("Queue to preview");
+  await button(q, "Queue").click();
+  const monitor = q.locator(".monitor");
+  await expect(monitor).toContainText("Review the PDF");
+  const color = async () =>
+    proof
+      .locator("canvas")
+      .evaluate((el) =>
+        Array.from(el.getContext("2d").getImageData(10, 10, 1, 1).data),
+      );
+  await expect(proof).toContainText("1 / 2");
+  await expect.poll(color).toEqual([255, 0, 0, 255]);
+  await button(q, "Next PDF page").click();
+  await expect(proof).toContainText("2 / 2");
+  await expect.poll(color).toEqual([0, 0, 255, 255]);
+  const width = () => proof.locator("canvas").evaluate((e) => e.clientWidth);
+  const initial = await width();
+  await button(q, "Zoom in PDF").click();
+  await expect.poll(width).toBeGreaterThan(initial);
+  await button(q, "Cancel run").click();
+  await expect(monitor).toContainText("cancelled");
+  expect(await results()).toEqual(previousResults);
+  await button(q, "Queue").click();
+  await expect(monitor).toContainText("Review the PDF");
+  await expect(proof).toContainText("1 / 2");
+  await expect(monitor.locator(".saved-file")).toHaveCount(0);
+  await button(q, "Continue").first().click();
+  const pdfDownload = monitor.locator(".saved-file a");
+  await expect(pdfDownload).toHaveText("proof.pdf");
+  const stored = await q.request.get(
+    await pdfDownload.getAttribute("href").then((h) => new URL(h, origin).href),
+  );
+  expect(await stored.body()).toEqual(pdf);
   const raise = block("raise", "raise_error", 0, 0, { message: "Test fault" });
   await importGraph("Failure", [raise], []);
   const fault = q.locator(".wg-card").filter({ hasText: "Raise Error" });

@@ -20,6 +20,10 @@ Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT
 
 Both entry points use `@werft/graph-model` for workflow parsing, composition expansion and graph rules. The browser demo loads the North Atlantic catalog and renderer from `src/poster`. `npm run build:laravel` selects the Laravel host, requires its server catalog and checks the output chunks for poster dependencies. Run `npm run check:laravel` against the sibling standalone app for the isolated integration test.
 
+## PDF review in Studio
+
+Connect a PDF renderer to Preview PDF, then connect that output to Save PDF. Queue the workflow and use the arrows and zoom controls inside the preview. Wait for review is on by default. Continue runs the next node with the same PDF. Cancel stops the run. Edit and Queue again to produce a different preview.
+
 ## Canvas layout
 
 Select a node and drag an edge or the lower-right handle. Double-click the handle to restore automatic sizing. Double-click a cable to insert a draggable waypoint. Double-click the point to remove it. Sizes and waypoints are undoable and travel with workflow exports and compositions.

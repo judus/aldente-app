@@ -16,6 +16,12 @@ import { message } from "./workflows.js";
 import { readWorkflow } from "./recovery.js";
 import "./results.css";
 
+export const saveExtensions: Readonly<Record<string, string>> = {
+  save_text_v1: "txt",
+  save_png_v1: "png",
+  save_pdf_v1: "pdf",
+};
+
 function name(file: SavedResult) {
   return file.path.split("/").at(-1) ?? file.path;
 }
@@ -186,8 +192,7 @@ export function TargetWarning({
   useEffect(() => {
     const api = server;
     const hasSave = [doc.root, ...doc.definitions.map((d) => d.graph)].some(
-      (g) =>
-        g.nodes.some((n) => ["save_text_v1", "save_png_v1"].includes(n.type)),
+      (g) => g.nodes.some((n) => Object.hasOwn(saveExtensions, n.type)),
     );
     if (!api || !hasSave) {
       warn("");

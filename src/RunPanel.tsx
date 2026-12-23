@@ -125,6 +125,14 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
             </div>
           ))}
           {run.error && <p role="alert">{run.error}</p>}
+          {run.status === "paused" &&
+            run.phase === "after" &&
+            run.pdfPreviews.some((p) => p.node === run.node) && (
+              <p>
+                Review the PDF on the canvas. Continue to run downstream nodes
+                or cancel to stop here.
+              </p>
+            )}
           <div className="commands">
             {run.status === "paused" && (
               <>
@@ -180,6 +188,7 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
           {(run.status === "completed" ||
             run.status === "completed_with_errors") &&
             !run.outputs.length &&
+            !run.pdfPreviews.length &&
             !run.files.length && <p>No published outputs.</p>}
         </section>
       )}

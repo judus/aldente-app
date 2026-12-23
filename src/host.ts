@@ -159,6 +159,7 @@ export type SavedResult = z.infer<typeof savedResult>;
 const detail = summary.extend({
   trace: z.record(name, z.enum(["skipped", "routed", "unhandled"])),
   files: z.array(savedResult),
+  pdfPreviews: z.array(z.object({ id: z.uuid(), node: name })),
   breakpoints: z.record(name, name),
   outputs: results,
   inspection: z
