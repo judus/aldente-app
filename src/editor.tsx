@@ -183,6 +183,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.width,
     c.size,
     c.collapsed,
+    (host.layout ?? defaultLayout).density,
   ]);
   const lastLayout = useRef(layout);
   useLayoutEffect(() => {
@@ -473,6 +474,7 @@ function Surface(p: EditorProps) {
     <Host.Provider value={p}>
       <div
         className="wg-editor"
+        data-density={options.density}
         ref={surface}
         onContextMenuCapture={(e) => {
           if (cancel()) {

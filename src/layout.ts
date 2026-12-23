@@ -16,7 +16,9 @@ export type Arrangement =
   | "bottom"
   | "horizontal"
   | "vertical";
+export const nodeDensities = ["comfortable", "compact", "dense"] as const;
 export type LayoutOptions = {
+  density: (typeof nodeDensities)[number];
   grid: boolean;
   spacing: number;
   snap: boolean;
@@ -24,6 +26,7 @@ export type LayoutOptions = {
   cables: "bezier" | "straight" | "step" | "smoothstep";
 };
 export const defaultLayout: LayoutOptions = {
+  density: "compact",
   grid: true,
   spacing: 20,
   snap: false,

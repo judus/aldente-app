@@ -52,7 +52,7 @@ Supply `cards`, `cables`, `selection`, `onSelect`, `onMove`, `onConnect` and `on
 
 ## Layout contracts
 
-Pass a `layout` based on `defaultLayout` for independent grid visibility, spacing, snapping, alignment guides and cable style. Styles are `bezier`, `straight`, `step` and `smoothstep`. The editor keeps drag previews local. Save the changes from each callback together in one history entry.
+Pass a `layout` based on `defaultLayout` for independent grid visibility, spacing, snapping, alignment guides, cable style and node density. Set `density` to `comfortable`, `compact` (default) or `dense`. The editor remeasures sockets without changing zoom, stored sizes or custom face coordinates. Custom controls can use `--wg-field-height`, `--wg-field-padding` and `--wg-field-gap` with comfortable defaults of `32px`, `4px 10px` and `6px` respectively. Styles are `bezier`, `straight`, `step` and `smoothstep`. The editor keeps drag previews local. Save the changes from each callback together in one history entry.
 
 - Supply `onResize(id, position, size)` for standard cards. Store the position and optional `size` on the instance. An absent size resets to `width` and natural height. Supply `minimum` for a custom width or height floor. The body may grow taller to fit its controls. Custom fixed-coordinate faces keep their own geometry.
 - Supply `onWaypoints(cable, points)` to edit ordered graph coordinates. Omit `waypoints` when the array is empty. In `onMove`, run `moveCable(cable, positions, cardsById)` against the original positions before applying the move. This translates internal waypoints when both endpoints move by the same amount.

@@ -131,7 +131,7 @@ export function Field(p: FieldProps) {
   };
   return (
     <div className={"wg-field " + p.kind}>
-      {p.kind !== "integer" && <span>{p.label}</span>}
+      {p.kind !== "integer" && <span title={p.label}>{p.label}</span>}
       {input()}
     </div>
   );

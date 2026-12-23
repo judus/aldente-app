@@ -7,6 +7,28 @@
   font: 14px/1.35 var(--wg-font, system-ui, sans-serif);
   --accent: var(--wg-accent, #5dcbf4);
 }
+/* The standard face uses the same comfortable metrics as standalone fields.
+   Only the canvas inherits the tighter presets. */
+.wg-editor[data-density="compact"] {
+  --wg-header-padding: 6px 10px;
+  --wg-title-size: 15px;
+  --wg-port-height: 24px;
+  --wg-socket-size: 13px;
+  --wg-body-padding: 4px 8px 8px;
+  --wg-field-height: 26px;
+  --wg-field-padding: 2px 8px;
+  --wg-field-gap: 4px;
+}
+.wg-editor[data-density="dense"] {
+  --wg-header-padding: 4px 8px;
+  --wg-title-size: 14px;
+  --wg-port-height: 21px;
+  --wg-socket-size: 11px;
+  --wg-body-padding: 3px 6px 6px;
+  --wg-field-height: 22px;
+  --wg-field-padding: 1px 6px;
+  --wg-field-gap: 3px;
+}
 .wg-editor * {
   box-sizing: border-box;
 }
@@ -41,8 +63,8 @@
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   background: var(--wg-header, #2c3f4f);
-  padding: 10px 13px;
-  font-size: 16px;
+  padding: var(--wg-header-padding, 10px 13px);
+  font-size: var(--wg-title-size, 16px);
   box-shadow: inset 0 -1px #ffffff15;
   cursor: grab;
 }
@@ -60,7 +82,7 @@
 }
 .wg-port {
   position: relative;
-  line-height: 28px;
+  line-height: var(--wg-port-height, 28px);
   padding: 0 6px 0 29px;
 }
 .wg-port.out {
@@ -109,10 +131,11 @@
   min-width: min(45%, 9em);
 }
 .wg-editor .wg-port .react-flow__handle {
-  background: var(--wg-background, #10161e);
-  border: 2px solid currentColor;
-  width: 15px;
-  height: 15px;
+  /* Keep the hit area and cable anchor independent of the visible ring. */
+  background: transparent;
+  border: none;
+  width: 18px;
+  height: 18px;
   left: 14px;
   right: auto;
   transform: translate(-50%, -50%);
@@ -126,18 +149,31 @@
 .wg-editor .custom .react-flow__handle {
   left: 0;
 }
-.wg-editor .react-flow__handle[data-connected="true"]::before {
+.wg-editor .wg-port .react-flow__handle::after {
   content: "";
-  width: 5px;
-  height: 5px;
+  position: absolute;
+  box-sizing: border-box;
+  width: var(--wg-socket-size, 15px);
+  aspect-ratio: 1;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--wg-background, #10161e);
+  pointer-events: none;
+}
+.wg-editor .react-flow__handle[data-connected="true"]::before {
+  position: relative;
+  z-index: 1;
+  content: "";
+  width: min(5px, calc(var(--wg-socket-size, 15px) - 8px));
+  aspect-ratio: 1;
   border-radius: 50%;
   background: currentColor;
 }
-.wg-editor .react-flow__handle:hover {
+.wg-editor .wg-port .react-flow__handle:hover::after {
   box-shadow: 0 0 0 3px #fff3;
 }
 .wg-body {
-  padding: 6px 10px 11px;
+  padding: var(--wg-body-padding, 6px 10px 11px);
   cursor: auto;
 }
 .wg-body:empty {
@@ -159,13 +195,18 @@
   justify-content: space-between;
   gap: 6px;
   border-radius: 6px;
-  padding: 4px 10px;
-  min-height: 32px;
+  padding: var(--wg-field-padding, 4px 10px);
+  min-height: var(--wg-field-height, 32px);
   color: var(--wg-text, #e9f1f9);
   font-size: 13px;
 }
 .wg-field + .wg-field {
-  margin-top: 6px;
+  margin-top: var(--wg-field-gap, 6px);
+}
+.wg-editor:is([data-density="compact"], [data-density="dense"])
+  .wg-field
+  :is(input[type="number"], button:not([role="switch"])) {
+  padding-block: 0;
 }
 .wg-field > span:first-child {
   color: #aeb8c1;
