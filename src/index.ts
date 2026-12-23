@@ -47,8 +47,16 @@ export function definition(doc: Project, type: string) {
     "Unknown composition",
   );
 }
+export const isHexColor = (value: unknown): value is string =>
+  typeof value === "string" && /^#[a-fA-F0-9]{6}$/.test(value);
 export function accepts(c: Control, v: unknown) {
   switch (c.kind) {
+    case "line":
+      return (
+        typeof v === "string" && !/[\r\n]/.test(v) && v.length <= c.maxLength
+      );
+    case "color":
+      return isHexColor(v);
     case "dropdown":
       return c.options.some((option) => option.value === v);
     case "number":

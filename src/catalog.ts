@@ -21,6 +21,7 @@ export type Control = { key: string; label: string; connectable?: boolean } & (
   | { kind: "integer"; min: number; max: number; initial: number }
   | { kind: "line" | "text"; initial: string; maxLength: number }
   | { kind: "toggle"; initial: boolean }
+  | { kind: "color"; initial: string }
   | { kind: "menu" | "cycle"; options: string[]; initial: string }
 );
 export type Socket = {

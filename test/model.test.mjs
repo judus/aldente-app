@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { graphEngine } from "../dist/index.js";
+import { accepts, graphEngine } from "../dist/index.js";
 function node(id, type, values = {}) {
   return { id, type, values, position: { x: 0, y: 0 } };
 }
@@ -368,4 +368,15 @@ test("geometry is optional, bounded and retained on workflow import", () => {
   a.size.height = 230;
   edge.waypoints[0].x = -1000001;
   assert.throws(() => engine.parse(input));
+});
+
+test("line and hex fields reject invalid workflow values", () => {
+  const color = { kind: "color", initial: "#123456" };
+  assert.equal(accepts(color, "#FF8800"), true);
+  for (const v of ["red", "#12ff", "abcdef", "#FF8800\n", false])
+    assert.equal(accepts(color, v), false);
+  const line = { kind: "line", maxLength: 4 };
+  assert.equal(accepts(line, "1234"), true);
+  for (const v of ["a\nb", "a\rb", "12345"])
+    assert.equal(accepts(line, v), false);
 });

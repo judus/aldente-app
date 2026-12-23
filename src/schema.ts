@@ -32,6 +32,7 @@ const graph = z.strictObject({
         routes: z.array(route).min(1).max(32).optional(),
         asType: z.string().min(1).max(255).optional(),
         onError: z.literal(true).optional(),
+        collapsed: z.literal(true).optional(),
         values: z.record(
           id,
           z.union([z.string().max(maxTextLength), z.number(), z.boolean()]),
