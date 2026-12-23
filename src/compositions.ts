@@ -1,7 +1,21 @@
 /** Pure structural operations on application-owned data. IDs are local to each graph. */
 export type Point = { x: number; y: number };
 export type Endpoint = { node: string; port: string };
-export type Cable = { from: Endpoint; to: Endpoint };
+export type Cable = {
+  from: Endpoint;
+  to: Endpoint;
+  waypoints?: Point[] | undefined;
+};
+export function translateCable(cable: Cable, delta: Point): Cable {
+  if (!cable.waypoints) return cable;
+  return {
+    ...cable,
+    waypoints: cable.waypoints.map(({ x, y }) => ({
+      x: x + delta.x,
+      y: y + delta.y,
+    })),
+  };
+}
 export type Item = { id: string; position: Point };
 export type Graph<T extends Item> = { nodes: T[]; cables: Cable[] };
 export type Binding = { id: string; target: Endpoint };
@@ -46,6 +60,7 @@ export function extract<T extends Item>(
     if (ids.has(c.from.node) && ids.has(c.to.node)) inner.cables.push(c);
     else
       outer.cables.push({
+        ...c,
         from: lift(c.from, boundary.outputs),
         to: lift(c.to, boundary.inputs),
       });
@@ -104,11 +119,16 @@ export function expand<T extends Item>(
   const resolve = (e: Endpoint, list: Binding[]) =>
     e.node === id ? rename(target(list, e.port)) : e;
   const cables = parent.cables.map((c) => ({
+    ...c,
     from: resolve(c.from, boundary.outputs),
     to: resolve(c.to, boundary.inputs),
   }));
   cables.push(
-    ...inner.cables.map((c) => ({ from: rename(c.from), to: rename(c.to) })),
+    ...inner.cables.map((c) => ({
+      ...translateCable(c, { x: item.position.x - x, y: item.position.y - y }),
+      from: rename(c.from),
+      to: rename(c.to),
+    })),
   );
   return { graph: { nodes, cables }, resolve, rename };
 }

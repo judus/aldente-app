@@ -50,6 +50,14 @@ Supply `cards`, `cables`, `selection`, `onSelect`, `onMove`, `onConnect` and `on
 - `Field` provides toggle, integer, menu, cycle, line and text controls. Use React keys independent of socket IDs. Integers support label dragging. Arbitrary JSX can occupy the body. Set `portsBelow` to change the order or `custom` with height and local drag rectangle for an entirely consumer-rendered face. For a custom face place each port with `at` in local coordinates. Reserve the drag area for the header.
 - Theme with inherited CSS variables including `--wg-face`, `--wg-header`, `--wg-edge`, `--wg-grid`, `--wg-background`, `--wg-accent`, `--wg-text`, `--wg-control`, `--wg-font` and `--wg-radius`.
 
+## Layout contracts
+
+Pass a `layout` based on `defaultLayout` for independent grid visibility, spacing, snapping, alignment guides and cable style. Styles are `bezier`, `straight`, `step` and `smoothstep`. The editor keeps drag previews local. Save the changes from each callback together in one history entry.
+
+- Supply `onResize(id, position, size)` for standard cards. Store the position and optional `size` on the instance. An absent size resets to `width` and natural height. Supply `minimum` for a custom width or height floor. The body may grow taller to fit its controls. Custom fixed-coordinate faces keep their own geometry.
+- Supply `onWaypoints(cable, points)` to edit ordered graph coordinates. Omit `waypoints` when the array is empty. In `onMove`, run `moveCable(cable, positions, cardsById)` against the original positions before applying the move. This translates internal waypoints when both endpoints move by the same amount.
+- Call `api.arrange(action)` on a measured selection for left, center, right, top, middle or bottom alignment and horizontal or vertical distribution. The result goes through `onMove`. Hold Alt to bypass guides and snapping while dragging.
+
 ## Optional composition operations
 
 The `@werft/graph-web/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).

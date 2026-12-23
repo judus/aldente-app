@@ -201,3 +201,99 @@
 .wg-editor .wg-port.exact .react-flow__handle {
   left: 0;
 }
+
+.wg-card:not(.custom) {
+  display: flex;
+  flex-direction: column;
+}
+.wg-card:not(.custom) > * {
+  flex-shrink: 0;
+}
+.wg-card[data-sized="true"] .wg-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.wg-card[data-sized="true"] .wg-body:empty {
+  display: none;
+}
+.wg-port:not(.exact),
+.wg-header {
+  overflow-wrap: anywhere;
+}
+.wg-ports > div {
+  min-width: 0;
+}
+.wg-grip {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+.wg-grip:is(.left, .right) {
+  top: 12px;
+  bottom: 12px;
+  width: 10px;
+  cursor: ew-resize;
+}
+.wg-grip:is(.top, .bottom) {
+  left: 12px;
+  right: 12px;
+  height: 10px;
+  cursor: ns-resize;
+}
+.wg-grip.left {
+  left: -5px;
+}
+.wg-grip.right {
+  right: -5px;
+}
+.wg-grip.top {
+  top: -5px;
+}
+.wg-grip.bottom {
+  bottom: -5px;
+}
+.wg-grip.corner {
+  bottom: -6px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--wg-face, #242c36);
+  cursor: nwse-resize;
+}
+.wg-grip.corner:hover {
+  background: var(--accent);
+}
+.wg-guide {
+  position: absolute;
+  pointer-events: none;
+  border: 0 dashed #ed99ff;
+}
+.wg-guide.x {
+  border-left-width: 1px;
+}
+.wg-guide.y {
+  border-top-width: 1px;
+}
+.wg-guide.socket {
+  border-color: #78e7cd;
+}
+.wg-waypoint {
+  fill: var(--wg-background, #10161e);
+  cursor: move;
+  pointer-events: all;
+  stroke-width: 2;
+  touch-action: none;
+}
+.wg-waypoint:hover {
+  fill: var(--accent);
+}
+.wg-segment .react-flow__edge-interaction {
+  pointer-events: stroke;
+  cursor: crosshair;
+}
+.wg-segment:hover .react-flow__edge-path {
+  filter: brightness(1.28);
+}

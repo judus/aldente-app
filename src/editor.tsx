@@ -11,6 +11,8 @@ import {
 } from "react";
 import {
   ReactFlow,
+  ConnectionLineType,
+  ViewportPortal,
   Background,
   Handle,
   Position,
@@ -26,6 +28,19 @@ import {
   type Viewport,
 } from "@xyflow/react";
 import type { Point, Endpoint, Cable } from "./compositions.js";
+import { translateCable } from "./compositions.js";
+import {
+  arrange,
+  defaultLayout,
+  guideMove,
+  type Arrangement,
+  type LayoutOptions,
+  type Size,
+  type Bounds,
+  type Guide,
+} from "./layout.js";
+import { Grips, type Resize } from "./resize.js";
+import { Wire, type WireEdge } from "./wire.js";
 export type { Viewport };
 export type Port = { id: string; label: string; color: string; at?: Point };
 export type Card = {
@@ -36,12 +51,15 @@ export type Card = {
   inputs: Port[];
   outputs: Port[];
   width: number;
+  size?: Size | undefined;
+  minimum?: Size;
   tint?: string;
   body: ReactNode;
   portsBelow?: boolean;
   custom?: { height: number; drag: Point & { width: number; height: number } };
 };
 export type EditorAPI = {
+  arrange: (action: Arrangement) => void;
   fit: () => void;
   zoom: (factor: number) => void;
   toGraph: (screen: Point) => Point;
@@ -55,6 +73,9 @@ export type CableDrop = {
 };
 export type EditorProps = {
   cards: Card[];
+  layout?: LayoutOptions;
+  onResize?: (id: string, position: Point, size?: Size) => void;
+  onWaypoints?: (cable: Cable, points: Point[]) => void;
   cables: Cable[];
   selection: string[];
   onSelect: (ids: string[]) => void;
@@ -71,7 +92,10 @@ export type EditorProps = {
   api?: (api: EditorAPI) => void;
   cull?: boolean;
 };
-type FlowNode = Node<{ card: Card }, "card">;
+type FlowNode = Node<
+  { card: Card; preview: (resize: Resize | undefined) => void },
+  "card"
+>;
 const Host = createContext<EditorProps | null>(null);
 function useHost() {
   const p = useContext(Host);
@@ -155,6 +179,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.portsBelow,
     c.custom,
     c.width,
+    c.size,
   ]);
   const lastLayout = useRef(layout);
   useLayoutEffect(() => {
@@ -179,7 +204,12 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
       className={
         "wg-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
       }
-      style={{ width: c.width, height: c.custom?.height }}
+      data-sized={!!c.size?.height}
+      style={{
+        width: Math.max(c.minimum?.width ?? 0, c.size?.width ?? c.width),
+        height: c.custom?.height,
+        minHeight: Math.max(c.size?.height ?? 0, c.minimum?.height ?? 0),
+      }}
     >
       <div
         className="wg-header"
@@ -219,15 +249,72 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
         {c.body}
       </div>
       {c.portsBelow && ports}
+      {selected && !c.custom && host.onResize && (
+        <Grips
+          card={c}
+          options={host.layout ?? defaultLayout}
+          preview={data.preview}
+          save={host.onResize}
+        />
+      )}
     </section>
   );
 }
+export function moveCable(
+  cable: Cable,
+  positions: Map<string, Point>,
+  cards: Map<string, { position: Point }>,
+) {
+  if (!cable.waypoints) return cable;
+  function shift(id: string) {
+    const start = cards.get(id)?.position,
+      end = positions.get(id);
+    return start && end
+      ? { x: end.x - start.x, y: end.y - start.y }
+      : undefined;
+  }
+  const a = shift(cable.from.node),
+    b = shift(cable.to.node);
+  return a && b && Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6
+    ? translateCable(cable, a)
+    : cable;
+}
 const types = { card: Face };
+const edgeTypes = { wire: Wire };
+const lines = {
+  bezier: ConnectionLineType.Bezier,
+  straight: ConnectionLineType.Straight,
+  step: ConnectionLineType.Step,
+  smoothstep: ConnectionLineType.SmoothStep,
+};
 function Surface(p: EditorProps) {
   const flow = useReactFlow<FlowNode>();
   const store = useStoreApi();
   const surface = useRef<HTMLDivElement>(null);
   const cancelled = useRef(false);
+  const options = p.layout ?? defaultLayout;
+  const [resize, preview] = useState<Resize>();
+  const [guides, show] = useState<Guide[]>([]);
+  const alt = useRef(false);
+  const anchor = useRef("");
+  useLayoutEffect(() => {
+    function modifier(e: KeyboardEvent | globalThis.MouseEvent) {
+      alt.current = e.altKey;
+    }
+    function clear() {
+      alt.current = false;
+    }
+    window.addEventListener("mousemove", modifier, true);
+    window.addEventListener("keydown", modifier);
+    window.addEventListener("keyup", modifier);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("mousemove", modifier, true);
+      window.removeEventListener("keydown", modifier);
+      window.removeEventListener("keyup", modifier);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
   const cancel = useMemo(
     () => () => {
       const state = store.getState();
@@ -258,13 +345,45 @@ function Surface(p: EditorProps) {
     for (const key of dimensions.current.keys())
       if (!ids.has(key)) dimensions.current.delete(key);
   }, [p.cards]);
-  const api = useMemo(
+  const current = useRef(p);
+  useLayoutEffect(() => {
+    current.current = p;
+  }, [p]);
+  const boxes = useMemo(
+    () => (): Bounds[] => {
+      return current.current.cards.flatMap((c) => {
+        const node = flow.getInternalNode(c.id);
+        if (!node?.measured.width || !node.measured.height) return [];
+        const bounds = node.internals.handleBounds;
+        return [
+          {
+            id: c.id,
+            ...c.position,
+            width: node.measured.width,
+            height: node.measured.height,
+            inputs: bounds?.target?.map((h) => h.y + h.height / 2) ?? [],
+            outputs: bounds?.source?.map((h) => h.y + h.height / 2) ?? [],
+          },
+        ];
+      });
+    },
+    [flow],
+  );
+  const api = useMemo<EditorAPI>(
     () => ({
+      arrange(action) {
+        const host = current.current;
+        const selection = new Set(host.selection);
+        const selected = boxes().filter((b) => selection.has(b.id));
+        if (selected.length !== selection.size) return;
+        const changes = arrange(selected, action);
+        if (changes.size) host.onMove(changes);
+      },
       fit: () => void flow.fitView({ padding: 0.15, maxZoom: 1 }),
       zoom: (factor: number) => void flow.zoomTo(flow.getZoom() * factor),
       toGraph: flow.screenToFlowPosition,
     }),
-    [flow],
+    [flow, boxes],
   );
   useLayoutEffect(() => {
     p.api?.(api);
@@ -272,27 +391,44 @@ function Surface(p: EditorProps) {
   const nodes: FlowNode[] = p.cards.map((card) => ({
     id: card.id,
     type: "card",
-    data: { card },
+    data: {
+      card: resize?.id === card.id ? { ...card, size: resize.size } : card,
+      preview,
+    },
     measured: dimensions.current.get(card.id) ?? {},
-    position: drag.get(card.id) ?? card.position,
+    position:
+      resize?.id === card.id
+        ? resize.position
+        : (drag.get(card.id) ?? card.position),
     selected: p.selection.includes(card.id),
     dragHandle: ".wg-header",
     ariaLabel: card.title,
   }));
   const byId = new Map(p.cards.map((c) => [c.id, c]));
-  const edges = p.cables.map(({ from, to }) => ({
-    id: JSON.stringify([from.node, from.port, to.node, to.port]),
-    source: from.node,
-    sourceHandle: from.port,
-    target: to.node,
-    targetHandle: to.port,
-    selectable: false,
-    style: {
-      stroke: byId.get(from.node)?.outputs.find((x) => x.id === from.port)
-        ?.color,
-      strokeWidth: 2.2,
-    },
-  }));
+  const edges: WireEdge[] = p.cables.map((cable) => {
+    const { from, to } = cable;
+    return {
+      type: "wire",
+      data: {
+        layout: options,
+        cable: moveCable(cable, drag, byId),
+        change: p.onWaypoints
+          ? (points: Point[]) => p.onWaypoints?.(cable, points)
+          : undefined,
+      },
+      id: JSON.stringify([from.node, from.port, to.node, to.port]),
+      source: from.node,
+      sourceHandle: from.port,
+      target: to.node,
+      targetHandle: to.port,
+      selectable: false,
+      style: {
+        stroke: byId.get(from.node)?.outputs.find((x) => x.id === from.port)
+          ?.color,
+        strokeWidth: 2.2,
+      },
+    };
+  });
   function menu(e: MouseEvent | globalThis.MouseEvent, node?: string) {
     e.preventDefault();
     p.onMenu?.({ x: e.clientX, y: e.clientY }, node);
@@ -318,7 +454,12 @@ function Surface(p: EditorProps) {
           }
         }}
       >
-        <ReactFlow<FlowNode>
+        <ReactFlow<FlowNode, WireEdge>
+          connectionLineType={lines[options.cables]}
+          edgeTypes={edgeTypes}
+          onNodeDragStart={(_, n) => {
+            anchor.current = n.id;
+          }}
           nodes={nodes}
           edges={edges}
           nodeTypes={types}
@@ -354,10 +495,34 @@ function Surface(p: EditorProps) {
             }
             if (changed) p.onSelect([...selection]);
             if (moved.size) {
+              const first = moved.keys().next().value;
+              if (!first) return;
+              const lead = moved.has(anchor.current) ? anchor.current : first;
+              const move =
+                alt.current || (finished && !anchor.current)
+                  ? { positions: moved, guides: [] }
+                  : guideMove(
+                      moved,
+                      options.guides ? boxes() : [],
+                      lead,
+                      options,
+                      flow.getZoom(),
+                    );
               if (finished) {
+                anchor.current = "";
                 setDrag(new Map());
-                p.onMove(moved);
-              } else setDrag(moved);
+                show([]);
+                if (
+                  [...move.positions].some(([id, point]) => {
+                    const initial = byId.get(id)?.position;
+                    return initial?.x !== point.x || initial.y !== point.y;
+                  })
+                )
+                  p.onMove(move.positions);
+              } else {
+                setDrag(move.positions);
+                show(move.guides);
+              }
             }
           }}
           onConnectStart={() => {
@@ -407,7 +572,36 @@ function Surface(p: EditorProps) {
           onNodeContextMenu={(e, n) => menu(e, n.id)}
           onPaneContextMenu={(e) => menu(e)}
         >
-          <Background color="var(--wg-grid,#304052)" gap={20} size={1.25} />
+          {options.grid && (
+            <Background
+              color="var(--wg-grid,#304052)"
+              gap={options.spacing}
+              size={1.25}
+            />
+          )}
+          {!!guides.length && (
+            <ViewportPortal>
+              {guides.map((g) => (
+                <div
+                  key={g.axis}
+                  className={"wg-guide " + g.axis + (g.socket ? " socket" : "")}
+                  style={
+                    g.axis === "x"
+                      ? {
+                          left: g.value,
+                          top: g.start - 12,
+                          height: g.end - g.start + 24,
+                        }
+                      : {
+                          left: g.start - 12,
+                          top: g.value,
+                          width: g.end - g.start + 24,
+                        }
+                  }
+                />
+              ))}
+            </ViewportPortal>
+          )}
         </ReactFlow>
       </div>
     </Host.Provider>
