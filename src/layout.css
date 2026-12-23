@@ -118,8 +118,8 @@
 .wg-card[data-sized="true"]
   .wg-body
   > :is(.schema-stack, .node-preview, .poster),
-.wg-card[data-sized="true"] .schema-stack > .schema-field:has(> .wg-field.text),
-.wg-card[data-sized="true"] .schema-field > .wg-field.text,
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(.wg-field.text),
+.wg-card[data-sized="true"] .schema-field .wg-field.text,
 .wg-card[data-sized="true"] .wg-field.text textarea {
   flex: 1 0 auto;
 }
@@ -128,12 +128,12 @@
   min-height: 80px;
   flex-basis: 120px;
 }
-.wg-card[data-sized="true"] .schema-stack > .schema-field:has(> .wg-field.text),
-.wg-card[data-sized="true"] .schema-field > .wg-field.text {
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(.wg-field.text),
+.wg-card[data-sized="true"] .schema-field .wg-field.text {
   display: flex;
   flex-direction: column;
   align-items: stretch;
 }
-.wg-card[data-sized="true"] .schema-field > .wg-field.text > span:first-child {
+.wg-card[data-sized="true"] .schema-field .wg-field.text > span:first-child {
   flex: 0 0 auto;
 }

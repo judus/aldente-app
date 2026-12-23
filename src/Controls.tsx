@@ -1,4 +1,4 @@
-import { Field } from "@werft/graph-web";
+import { Field, InputSlot } from "@werft/graph-web";
 import {
   accepts,
   isHexColor,
@@ -220,12 +220,14 @@ function widget(c: Control, v: Values, set: SetField) {
 }
 
 export function Controls({
+  inlineInputs = false,
   spec,
   graph,
   id,
   v,
   set,
 }: {
+  inlineInputs?: boolean;
   spec: Spec;
   graph: Scene;
   id: string;
@@ -238,19 +240,23 @@ export function Controls({
       case "field": {
         const c = fields.get(element.key);
         if (!c) throw Error("Unknown control " + element.key);
+        const input = c.connectable && spec.inputs.some((p) => p.id === c.key);
         const connected =
-          c.connectable &&
+          input &&
           graph.cables.some((w) => w.to.node === id && w.to.port === c.key);
         return (
-          <div className="schema-field" key={element.key}>
-            {connected ? (
-              <div className="wg-field">
-                <span title={c.label}>{c.label}</span>
-                <small>Connected</small>
-              </div>
-            ) : (
-              widget(c, v, set)
-            )}
+          <div
+            className="schema-field"
+            key={element.key}
+            title={
+              connected
+                ? "Connected · Unplug to edit the stored value"
+                : undefined
+            }
+          >
+            {inlineInputs && input && <InputSlot id={c.key} />}
+            <fieldset disabled={connected}>{widget(c, v, set)}</fieldset>
+            {!inlineInputs && connected && <small>Connected</small>}
           </div>
         );
       }

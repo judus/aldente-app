@@ -47,8 +47,19 @@
   margin: 0;
 }
 .schema-field {
+  position: relative;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.schema-field > fieldset {
+  display: contents;
+}
+.schema-field > fieldset:disabled > * {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.schema-row > :has(.wg-input-slot) {
+  flex-basis: 100%;
 }
 .schema-field .wg-field > span:first-child {
   flex-basis: auto;

@@ -137,7 +137,14 @@ export function Canvas({
               )}
             </pre>
           )}
-          <Controls spec={def} graph={graph} id={n.id} v={v} set={set} />
+          <Controls
+            inlineInputs
+            spec={def}
+            graph={graph}
+            id={n.id}
+            v={v}
+            set={set}
+          />
           <RoutingControls s={s} node={n} spec={def} />
           {Object.hasOwn(saveExtensions, n.type) && (
             <small className="save-hint">

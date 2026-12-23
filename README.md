@@ -47,6 +47,8 @@ Use one browser window for editing. If a second window changes the stored worksp
 
 ## Find and connect nodes
 
+In Studio, connectable controls have a socket beside their field. A cable supplies the value while the dimmed field shows the stored local setting. Right-click the socket to unplug and edit that setting again. Collapsing a node or a group moves those sockets to the main socket list.
+
 Press Space on the canvas or Ctrl / ⌘ K to search the full catalog. Double-click the grid to place a node at that point. Drag a cable from either end to empty space to see compatible sockets. Choose with the arrow keys and Enter, or click a result. Escape dismisses the picker. A choice creates and connects a node in one undo step. Dragging from an occupied input replaces its source only after selection. Exposed internal inputs are reserved for their enclosing composition.
 
 ## Try a composition

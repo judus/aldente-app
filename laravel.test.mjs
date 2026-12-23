@@ -450,6 +450,17 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await expect(card.getByLabel("Mode")).toHaveValue("upper");
 
   const input = q.locator('.in [aria-label="Text"]');
+  await expect(input).toHaveCount(1);
+  await expect(q.locator(".wg-input-slot .in [aria-label=Text]")).toBeVisible();
+  const wiredField = q.locator(".schema-field").filter({ has: input });
+  const center = async (locator) =>
+    locator.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.y + box.height / 2;
+    });
+  await expect(wiredField.locator("textarea")).toBeEnabled();
+  expect(await center(input)).toBeCloseTo(await center(wiredField), 0);
+  const localHeight = await wiredField.evaluate((el) => el.offsetHeight);
   await input.hover();
   await q.mouse.down();
   await q.mouse.move(475, 430, { steps: 10 });
@@ -459,15 +470,17 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     .filter({ hasText: "Wave Greeting" })
     .getByRole("button")
     .click();
-  await expect(
-    q.locator(".wg-body").getByText("Connected", { exact: true }),
-  ).toHaveCount(1);
+  await expect(wiredField.locator("textarea")).toBeDisabled();
+  expect(await wiredField.evaluate((el) => el.offsetHeight)).toBe(localHeight);
+  await expect(wiredField.locator("textarea")).toHaveValue("Werft");
+  await expect(input).toHaveAttribute("data-connected", "true");
   await button(q, "Queue").click();
   await expect(q.locator(".release pre").first()).toHaveJSProperty(
     "textContent",
     "HELLO WERFT  HELLO WERFT  HELLO WERFT",
   );
   await input.click({ button: "right" });
+  await expect(wiredField.locator("textarea")).toBeEnabled();
   await expect(
     q
       .locator(".wg-card")
