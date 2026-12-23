@@ -75,7 +75,12 @@ function widget(c: Control, v: Values, set: SetField) {
     case "line":
     case "text":
       return (
-        <Field {...field} kind={c.kind} value={String(value)} maxLength={120} />
+        <Field
+          {...field}
+          kind={c.kind}
+          value={String(value)}
+          maxLength={c.maxLength}
+        />
       );
     case "menu":
     case "cycle":

@@ -21,6 +21,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   const env = {
     ...process.env,
     APP_ENV: "production",
+    OPENAI_API_KEY: "test-only",
     APP_DEBUG: "false",
     APP_KEY: "base64:" + randomBytes(32).toString("base64"),
     APP_URL: origin,
@@ -606,6 +607,54 @@ final class Colour implements Graph\NodeInterface
     from: { node: source, port: output },
     to: { node: target, port: input },
   });
+  await importGraph(
+    "Query",
+    [
+      block("db", "database_query", 0, 0, {
+        sql: "SELECT :name AS name",
+        bindings: JSON.stringify({ name: "Studio " + "x".repeat(150) }),
+      }),
+      block("extract", "json_extract", 390, 0, { pointer: "/0/name" }),
+      block("out", "output_text", 780, 0),
+    ],
+    [
+      wire("db", "rows", "extract", "document"),
+      wire("extract", "text", "out", "text"),
+    ],
+  );
+  const database = q.locator(".wg-card").filter({ hasText: "Database Query" });
+  await expect(database).toContainText("Scratch (SQLite)");
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText(
+    "Studio " + "x".repeat(150),
+  );
+  await importGraph("Prompt", [block("ai", "ai_request", 0, 0)], []);
+  const ai = q.locator(".wg-card").filter({ hasText: "AI Request" });
+  await expect(ai).toContainText("OpenAI");
+  await expect(ai.locator("textarea").last()).toHaveAttribute(
+    "maxlength",
+    "65536",
+  );
+
+  await importGraph(
+    "Query error",
+    [
+      {
+        ...block("db", "database_query", 0, 0, { sql: "SELECT 1; SELECT 2" }),
+        onError: true,
+      },
+      block("details", "error_details", 390, 0),
+      block("out", "output_text", 780, 0),
+    ],
+    [
+      wire("db", "onError", "details", "error"),
+      wire("details", "message", "out", "text"),
+    ],
+  );
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText(
+    "Run exactly one SQL statement per node.",
+  );
   const raise = block("raise", "raise_error", 0, 0, { message: "Test fault" });
   await importGraph("Failure", [raise], []);
   const fault = q.locator(".wg-card").filter({ hasText: "Raise Error" });

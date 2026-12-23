@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { graphEngine, route, type Layout } from "@werft/graph-model";
+import {
+  graphEngine,
+  route,
+  maxTextLength,
+  type Layout,
+} from "@werft/graph-model";
 
 const name = z.string().min(1);
 const socket = z.strictObject({
@@ -72,7 +77,8 @@ const spec = z.strictObject({
       z.strictObject({
         ...field,
         kind: z.literal("text"),
-        initial: z.string().max(120),
+        initial: z.string().max(maxTextLength),
+        maxLength: z.int().min(1).max(maxTextLength),
       }),
       z.strictObject({
         ...field,
