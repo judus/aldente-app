@@ -82,6 +82,7 @@
 }
 .wg-port {
   position: relative;
+  font-size: 13px;
   line-height: var(--wg-port-height, 28px);
   padding: 0 6px 0 29px;
 }
