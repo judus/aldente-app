@@ -1,4 +1,5 @@
 import { z } from "zod";
+export const maxTextLength = 65536;
 export const workflowBytes = 256 * 1024;
 const id = z
   .string()
@@ -28,7 +29,7 @@ const graph = z.strictObject({
         onError: z.literal(true).optional(),
         values: z.record(
           id,
-          z.union([z.string().max(120), z.number(), z.boolean()]),
+          z.union([z.string().max(maxTextLength), z.number(), z.boolean()]),
         ),
       }),
     )

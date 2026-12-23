@@ -19,7 +19,7 @@ export type Control = { key: string; label: string; connectable?: boolean } & (
       initial: string;
     }
   | { kind: "integer"; min: number; max: number; initial: number }
-  | { kind: "line" | "text"; initial: string }
+  | { kind: "line" | "text"; initial: string; maxLength: number }
   | { kind: "toggle"; initial: boolean }
   | { kind: "menu" | "cycle"; options: string[]; initial: string }
 );

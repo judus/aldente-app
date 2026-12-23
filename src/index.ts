@@ -1,5 +1,5 @@
 import { configured, specialize, matches } from "./instance.js";
-export { route, type Route } from "./schema.js";
+export { route, maxTextLength, type Route } from "./schema.js";
 import {
   expand,
   same,
@@ -75,7 +75,7 @@ export function accepts(c: Control, v: unknown) {
     case "cycle":
       return typeof v === "string" && c.options.includes(v);
     default:
-      return typeof v === "string" && v.length <= 120;
+      return typeof v === "string" && v.length <= c.maxLength;
   }
 }
 export function instantiate(d: Definition, instance: Block) {

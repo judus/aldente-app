@@ -12,7 +12,13 @@ test("independent catalogs resolve their own ports, defaults and type IDs", () =
       inputs: [],
       outputs: [{ id: "out", signal: "string", label: "Result" }],
       controls: [
-        { key: "value", kind: "line", initial: "hello", label: "Value" },
+        {
+          key: "value",
+          kind: "line",
+          maxLength: 120,
+          initial: "hello",
+          label: "Value",
+        },
       ],
     },
   });
@@ -117,7 +123,13 @@ test("instances inherit control defaults and expand to isolated addresses", () =
       inputs: [],
       outputs: [],
       controls: [
-        { key: "suffix", label: "Suffix", kind: "text", initial: "." },
+        {
+          key: "suffix",
+          label: "Suffix",
+          kind: "text",
+          maxLength: 120,
+          initial: ".",
+        },
       ],
     },
   });
@@ -299,4 +311,32 @@ test("a common interface preserves its own parent types through a generic merge"
   }
   raw.root.nodes[2].asType = "Person";
   assert.throws(() => engine.parse(raw), /Invalid explicit socket type/);
+});
+
+test("text control limits follow the node schema in UTF-16 units", () => {
+  const engine = graphEngine({
+    prompt_v1: {
+      title: "Prompt",
+      category: "Test",
+      inputs: [],
+      outputs: [],
+      controls: [
+        {
+          key: "value",
+          label: "Prompt",
+          kind: "text",
+          maxLength: 512,
+          initial: "",
+        },
+      ],
+    },
+  });
+  const doc = (value) => ({
+    format: 1,
+    definitions: [],
+    root: { nodes: [node("a", "prompt_v1", { value })], cables: [] },
+  });
+  const text = "🌊".repeat(256);
+  assert.deepEqual(engine.parse(doc(text)), doc(text));
+  assert.throws(() => engine.parse(doc(text + "!")));
 });
