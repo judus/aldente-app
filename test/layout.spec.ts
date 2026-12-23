@@ -191,3 +191,106 @@ test("collapse retains sockets, resized geometry and history", async ({
   await c.getByRole("button", { name: "Expand Text layer" }).click();
   expect((await box(c)).height).toBeCloseTo(grown.height, 0);
 });
+
+test("density changes reflow rows and keep wires aligned on manually sized cards", async ({
+  page: p,
+}) => {
+  const text = card(p, "type"),
+    port = text.locator(".react-flow__handle"),
+    field = text.locator(".wg-field.toggle");
+  const menu = p.getByTitle("Node density");
+  const choose = async (name: string) => {
+    await menu.click();
+    await p.getByRole("button", { name, exact: true }).click();
+  };
+  const wireOffset = () =>
+    port.evaluate((handle) => {
+      const rect = handle.getBoundingClientRect();
+      return Math.min(
+        ...Array.from(
+          document.querySelectorAll<SVGPathElement>(".react-flow__edge-path"),
+          (line) => {
+            const pt = line
+              .getPointAtLength(0)
+              .matrixTransform(line.getScreenCTM());
+            return Math.hypot(
+              pt.x - rect.right,
+              pt.y - rect.top - rect.height / 2,
+            );
+          },
+        ),
+      );
+    });
+  const zoom = await p.locator(".camera > span").textContent();
+  const original = await box(text);
+  await expect(field).toHaveCSS("height", "26px");
+  await menu.click();
+  await expect(
+    p.getByRole("button", { name: "Compact", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await p.getByRole("button", { name: "Comfortable", exact: true }).click();
+  await expect(field).toHaveCSS("height", "32px");
+  expect((await box(text)).height).toBeGreaterThan(original.height);
+  await expect(p.getByTitle("Undo")).toBeDisabled();
+  await text.locator(".wg-header").click();
+  await drag(p, text.locator(".corner"), 26, 34);
+  const sized = await box(text),
+    hit = await box(port);
+  await choose("Dense");
+  await expect(field).toHaveCSS("height", "22px");
+  expect((await box(port)).width).toBe(hit.width);
+  expect((await box(port)).y).toBeLessThan(hit.y);
+  expect(await box(text)).toEqual(sized);
+  await expect.poll(wireOffset).toBeLessThan(1);
+  expect(await p.locator(".camera > span").textContent()).toBe(zoom);
+  await p.getByTitle("Undo").click();
+  expect((await box(text)).height).toBeLessThan(original.height);
+  await p.reload();
+  await expect(field).toHaveCSS("height", "22px");
+  await choose("Compact");
+  await expect(field).toHaveCSS("height", "26px");
+});
+test("canvas preferences without a density use Compact and retain snap and cable style", async ({
+  page: p,
+}) => {
+  await p.evaluate(() =>
+    localStorage.setItem(
+      "werft.canvas",
+      JSON.stringify({
+        grid: false,
+        snap: true,
+        spacing: 24,
+        guides: true,
+        cables: "straight",
+      }),
+    ),
+  );
+  await p.reload();
+  await expect(card(p, "type").locator(".wg-field.toggle")).toHaveCSS(
+    "height",
+    "26px",
+  );
+  await expect(p.getByTitle("Snap to grid")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await p.getByTitle("Cable style").click();
+  await expect(
+    p.getByRole("button", { name: "Straight", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("node density menu stays on screen when the toolbar wraps", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 365, height: 805 });
+  await p.getByTitle("Node density").click();
+  const menu = await box(p.locator(".camera .layout-options"));
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(365);
+  await p.getByRole("button", { name: "Dense", exact: true }).click();
+  await expect(card(p, "type").locator(".wg-field.toggle")).toHaveCSS(
+    "height",
+    "22px",
+  );
+});

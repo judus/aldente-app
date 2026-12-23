@@ -152,7 +152,7 @@ function widget(c: Control, v: Values, set: SetField) {
     case "dropdown":
       return (
         <label className="wg-field">
-          <span>{c.label}</span>
+          <span title={c.label}>{c.label}</span>
           <select
             aria-label={c.label}
             value={String(value)}
@@ -180,7 +180,7 @@ function widget(c: Control, v: Values, set: SetField) {
     case "slider":
       return (
         <label className="wg-field schema-slider">
-          <span>{c.label}</span>
+          <span title={c.label}>{c.label}</span>
           <input
             type="range"
             aria-label={c.label}
@@ -196,7 +196,7 @@ function widget(c: Control, v: Values, set: SetField) {
     case "number":
       return (
         <label className="wg-field">
-          <span>{c.label}</span>
+          <span title={c.label}>{c.label}</span>
           <input
             type="number"
             aria-label={c.label}
@@ -245,7 +245,7 @@ export function Controls({
           <div className="schema-field" key={element.key}>
             {connected ? (
               <div className="wg-field">
-                <span>{c.label}</span>
+                <span title={c.label}>{c.label}</span>
                 <small>Connected</small>
               </div>
             ) : (

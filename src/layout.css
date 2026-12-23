@@ -37,7 +37,8 @@
   font-size: 13px;
   color: #cadae7;
 }
-.layout-tool:last-of-type .layout-options {
+.camera .layout-tool:not(:first-of-type) .layout-options,
+.selected-tools .layout-tool:last-of-type .layout-options {
   right: 0;
   left: auto;
 }
@@ -107,9 +108,11 @@
   }
 }
 @media (max-width: 600px) {
+  .camera .layout-tool {
+    position: static;
+  }
   .camera .layout-options {
-    left: auto;
-    right: -40px;
+    max-width: 100%;
   }
 }
 .wg-card[data-sized="true"]

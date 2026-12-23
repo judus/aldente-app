@@ -712,6 +712,7 @@ final class Swatch implements Graph\NodeInterface
  public static function getSchema(): Graph\NodeSchema
  {
   return Graph\NodeSchema::create('swatch',controls:[
+    new Graph\UI\Slider('scale',90,110,1,100,'Text size %'),
     new Graph\UI\ColorInput('accent','#123456','Accent',true),
     new Graph\UI\LineInput('caption','','Long label for one short line',true),
   ],outputs:[new Graph\Output('document','string')]);
@@ -731,6 +732,13 @@ final class Swatch implements Graph\NodeInterface
     [wire("s", "document", "o", "text")],
   );
   const swatch = q.locator(".wg-card").filter({ hasText: "Swatch" });
+  for (const selector of [
+    ".schema-slider",
+    ".wg-field.line",
+    ".wg-field.color",
+  ]) {
+    await expect(swatch.locator(selector)).toHaveCSS("height", "26px");
+  }
   const hex = swatch.getByRole("textbox", { name: "Accent", exact: true });
   await hex.fill("#f0a");
   await expect(hex).toHaveAttribute("aria-invalid", "true");

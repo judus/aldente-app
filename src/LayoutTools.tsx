@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Grid2X2,
+  Rows2,
+  Rows3,
+  Rows4,
   Magnet,
   ChevronDown,
   Check,
@@ -15,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   defaultLayout,
+  nodeDensities,
   type LayoutOptions,
   type Arrangement,
 } from "@werft/graph-web";
@@ -22,6 +26,7 @@ import { z } from "zod";
 import "./layout.css";
 
 const preferences = z.strictObject({
+  density: z.enum(nodeDensities).default(defaultLayout.density),
   grid: z.boolean(),
   snap: z.boolean(),
   guides: z.boolean(),
@@ -120,6 +125,15 @@ function Flyout({
     </div>
   );
 }
+const densities = {
+  comfortable: { label: "Comfortable", icon: Rows2 },
+  compact: { label: "Compact", icon: Rows3 },
+  dense: { label: "Dense", icon: Rows4 },
+} satisfies Record<
+  LayoutOptions["density"],
+  { label: string; icon: typeof Rows2 }
+>;
+
 const styles = [
   ["bezier", "Bézier", "M2 16 C20 16 12 4 30 4"],
   ["straight", "Straight", "M2 16 L30 4"],
@@ -149,6 +163,7 @@ export function LayoutTools({
   update,
   warning,
 }: ReturnType<typeof useLayoutPreferences>) {
+  const DensityIcon = densities[layout.density].icon;
   return (
     <>
       <Flyout title="Grid and guides" icon={<Grid2X2 />}>
@@ -216,6 +231,29 @@ export function LayoutTools({
               Double-click a cable to add a waypoint. Drag to move it or
               double-click to remove it.
             </small>
+          </>
+        )}
+      </Flyout>
+      <Flyout title="Node density" icon={<DensityIcon />}>
+        {(close) => (
+          <>
+            {nodeDensities.map((density) => {
+              const { label, icon: Icon } = densities[density];
+              return (
+                <button
+                  key={density}
+                  aria-pressed={layout.density === density}
+                  onClick={() => {
+                    update({ density });
+                    close();
+                  }}
+                >
+                  <Icon />
+                  {label}
+                  {layout.density === density && <Check />}
+                </button>
+              );
+            })}
           </>
         )}
       </Flyout>

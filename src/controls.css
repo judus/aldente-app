@@ -1,7 +1,7 @@
 .schema-stack,
 .schema-row {
   display: flex;
-  gap: 6px;
+  gap: var(--wg-field-gap, 6px);
   flex-direction: column;
   min-width: 0;
   font-size: 13px;
@@ -15,7 +15,7 @@
 }
 .schema-stack summary {
   cursor: pointer;
-  padding: 5px 0;
+  padding: min(5px, var(--wg-field-gap, 6px)) 0;
   color: #d4e2ef;
 }
 .schema-row {
@@ -81,7 +81,7 @@
 .schema-field .color input[type="color"] {
   flex: none;
   width: 30px;
-  height: 23px;
+  height: min(23px, calc(var(--wg-field-height, 32px) - 6px));
   padding: 0;
   cursor: pointer;
   border-radius: 4px;
@@ -106,4 +106,31 @@
   flex: none;
   padding: 2px 0;
   text-overflow: ellipsis;
+}
+
+.wg-editor:is([data-density="compact"], [data-density="dense"]) .schema-field {
+  & :is(.wg-field.line, .schema-slider) {
+    display: grid;
+    gap: 6px;
+    align-items: center;
+  }
+  & .wg-field.line {
+    grid-template-columns: minmax(0, max-content) minmax(56%, 1fr);
+  }
+  & .schema-slider {
+    grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) auto;
+  }
+  & :is(.wg-field.line, .schema-slider) > span:first-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  & .wg-field.line input,
+  & .color input[type="text"] {
+    padding-block: 0;
+  }
+  & .schema-slider input {
+    order: 0;
+    margin: 0;
+  }
 }
