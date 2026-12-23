@@ -80,6 +80,9 @@
   display: flex;
   justify-content: space-between;
 }
+.wg-ports:has(.wg-port:not(.exact)) {
+  padding-block: 4px;
+}
 .wg-port {
   position: relative;
   font-size: 13px;
