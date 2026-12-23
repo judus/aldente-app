@@ -133,8 +133,34 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
       const read = readFileSync(path, "utf8");
       const restricted = await request(read);
       expect(restricted.status()).toBe(200);
-      expect((await restricted.json()).result.tools.map((t) => t.name)).toEqual(
-        ["discover", "get_documentation", "query"],
+      const readable = (await restricted.json()).result.tools.map(
+        (t) => t.name,
+      );
+      expect(readable).toHaveLength(14);
+      expect(readable).toEqual(
+        expect.arrayContaining([
+          "discover",
+          "get_documentation",
+          "list_workflows",
+          "validate_workflow",
+        ]),
+      );
+      expect(readable).not.toContain("create_workflow");
+      expect(readable).not.toContain("run_workflow");
+      expect(readable).not.toContain("read_node_source");
+      const call = (token, name, args) =>
+        p.request.post(endpoint, {
+          headers: { ...headers, Authorization: "Bearer " + token },
+          data: {
+            jsonrpc: "2.0",
+            method: "tools/call",
+            id: 2,
+            params: { name, arguments: args },
+          },
+        });
+      const workflows = await call(read, "list_workflows", { offset: 0 });
+      expect((await workflows.json()).result.structuredContent.items).toEqual(
+        [],
       );
       expect(
         (await request(read, { "X-Forwarded-For": "127.0.0.1" })).status(),
@@ -143,46 +169,26 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
       expect((await request(read)).status()).toBe(401);
       command("--write", "--run", "--source");
       const developer = readFileSync(path, "utf8");
-      const permitted = (await (await request(developer)).json()).result.tools;
-      const operations = (tool) =>
-        permitted.find((t) => t.name === tool).inputSchema.properties.operation
-          .enum;
-      expect(operations("execute")).not.toContain("delete_workflow");
-      expect(operations("develop_node")).toContain("create_node");
-      expect(operations("develop_node")).not.toContain("delete_node");
-      const forbidden = await p.request.post(endpoint, {
-        headers: { ...headers, Authorization: "Bearer " + developer },
-        data: {
-          jsonrpc: "2.0",
-          method: "tools/call",
-          id: 2,
-          params: {
-            name: "develop_node",
-            arguments: {
-              operation: "delete_node",
-              arguments: { name: "MissingNode", revision: "0".repeat(64) },
-            },
-          },
-        },
+      const permitted = (
+        await (await request(developer)).json()
+      ).result.tools.map((t) => t.name);
+      expect(permitted).toHaveLength(25);
+      expect(permitted).toContain("create_node");
+      expect(permitted).not.toContain("delete_workflow");
+      expect(permitted).not.toContain("delete_node");
+      const forbidden = await call(developer, "delete_node", {
+        name: "MissingNode",
+        revision: "0".repeat(64),
       });
-      expect((await forbidden.json()).result.isError).toBe(true);
+      expect((await forbidden.json()).error.code).toBe(-32602);
       command("--revoke");
       command("--write", "--run", "--source", "--delete");
       const full = await request(readFileSync(path, "utf8"));
       expect(full.status()).toBe(200);
-      const tools = (await full.json()).result.tools;
-      expect(tools.map((t) => t.name)).toEqual([
-        "discover",
-        "get_documentation",
-        "query",
-        "execute",
-        "run",
-        "develop_node",
-      ]);
-      expect(
-        tools.find((t) => t.name === "develop_node").inputSchema.properties
-          .operation.enum,
-      ).toContain("delete_node");
+      const tools = (await full.json()).result.tools.map((t) => t.name);
+      expect(tools.sort()).toEqual(
+        [...permitted, "delete_node", "delete_workflow"].sort(),
+      );
       command("--revoke");
     },
   );
