@@ -88,6 +88,7 @@ export function Canvas({
       outputs: def.outputs.map(port),
       width: cardWidth(n.type),
       size: n.size,
+      collapsed: n.collapsed,
       minimum: { width: 220 },
       tint: demo?.tints[n.type] ?? "#34496a",
       body: demo?.body(n, def, v, set, outputs) ?? (
@@ -138,6 +139,14 @@ export function Canvas({
     <Editor
       cards={cards}
       layout={layout}
+      onCollapse={(id, collapsed) =>
+        s.edit((g) => {
+          const node = g.nodes.find((n) => n.id === id);
+          if (!node) throw Error("Missing node");
+          if (collapsed) node.collapsed = true;
+          else delete node.collapsed;
+        })
+      }
       onResize={(id, position, size) =>
         s.edit((g) => {
           const node = g.nodes.find((n) => n.id === id);

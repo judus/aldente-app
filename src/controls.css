@@ -61,3 +61,49 @@
   flex-basis: 100%;
   width: 100%;
 }
+
+.schema-field .color > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.schema-field .color input[type="text"] {
+  width: 8ch;
+  flex: none;
+  font: 13px monospace;
+  padding: 2px 0;
+}
+.schema-field .color input[aria-invalid="true"] {
+  color: #ff9f93;
+}
+.schema-field .color input[type="color"] {
+  flex: none;
+  width: 30px;
+  height: 23px;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color input::-webkit-color-swatch {
+  border: 1px solid #ffffff36;
+  border-radius: 4px;
+}
+.schema-field .wg-field.line {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.schema-field .wg-field.line input {
+  width: 100%;
+  text-align: left;
+  flex: none;
+  padding: 2px 0;
+  text-overflow: ellipsis;
+}

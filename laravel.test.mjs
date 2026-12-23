@@ -494,6 +494,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(graph)),
   });
+  await expect(q.locator("input[aria-label=Filename]")).toBeVisible();
   await q.getByLabel("Filename", { exact: true }).fill("letters/update.txt");
   await q
     .locator(".wg-card")
@@ -667,6 +668,50 @@ final class Colour implements Graph\NodeInterface
   await expect(q.locator(".monitor .release pre")).toHaveText(
     "Run exactly one SQL statement per node.",
   );
+  writeFileSync(
+    join(env.WERFT_NODE_DIRECTORY, "Swatch.php"),
+    String.raw`<?php
+declare(strict_types=1);
+namespace Werft\Nodes;
+use Werft\Graph;
+final class Swatch implements Graph\NodeInterface
+{
+ public static function getSchema(): Graph\NodeSchema
+ {
+  return Graph\NodeSchema::create('swatch',controls:[
+    new Graph\UI\ColorInput('accent','#123456','Accent',true),
+    new Graph\UI\LineInput('caption','','Long label for one short line',true),
+  ],outputs:[new Graph\Output('document','string')]);
+ }
+ public function execute(Graph\ExecutionContextInterface $context):array
+ {
+  return ['document'=>$context->getString('accent')];
+ }
+}
+`,
+  );
+  await expect(q.locator("footer")).toContainText("Draft on server");
+  await q.reload();
+  await importGraph(
+    "Colors",
+    [block("s", "swatch", 0, 0), block("o", "output_text", 410, 0)],
+    [wire("s", "document", "o", "text")],
+  );
+  const swatch = q.locator(".wg-card").filter({ hasText: "Swatch" });
+  const hex = swatch.getByRole("textbox", { name: "Accent", exact: true });
+  await hex.fill("#f0a");
+  await expect(hex).toHaveAttribute("aria-invalid", "true");
+  await hex.fill("#c0ffee");
+  await expect(hex).toHaveValue("#C0FFEE");
+  await expect(swatch.getByLabel("Pick Accent")).toHaveValue("#c0ffee");
+  await swatch.getByLabel("Pick Accent").fill("#102030");
+  await expect(hex).toHaveValue("#102030");
+  const documentLabel = swatch.locator(".wg-port.out span");
+  expect(
+    await documentLabel.evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).toBe(true);
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText("#102030");
   const raise = block("raise", "raise_error", 0, 0, { message: "Test fault" });
   await importGraph("Failure", [raise], []);
   const fault = q.locator(".wg-card").filter({ hasText: "Raise Error" });

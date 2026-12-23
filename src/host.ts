@@ -3,6 +3,7 @@ import {
   graphEngine,
   route,
   maxTextLength,
+  isHexColor,
   type Layout,
 } from "@werft/graph-model";
 
@@ -76,7 +77,12 @@ const spec = z.strictObject({
       }),
       z.strictObject({
         ...field,
-        kind: z.literal("text"),
+        kind: z.literal("color"),
+        initial: z.string().refine(isHexColor),
+      }),
+      z.strictObject({
+        ...field,
+        kind: z.enum(["text", "line"]),
         initial: z.string().max(maxTextLength),
         maxLength: z.int().min(1).max(maxTextLength),
       }),

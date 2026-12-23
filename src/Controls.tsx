@@ -1,13 +1,14 @@
 import { Field } from "@werft/graph-web";
 import {
   accepts,
+  isHexColor,
   type Layout,
   type Spec,
   type Control,
   type Values,
   type Scene,
 } from "@werft/graph-model";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import "./controls.css";
 
 export type SetField = (key: string, value: number | string | boolean) => void;
@@ -53,6 +54,54 @@ export function Dial({
   );
 }
 
+function ColorField({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value: string;
+  change: (next: string) => void;
+}) {
+  const [draft, edit] = useState<string>();
+  function commit(next: string) {
+    if (isHexColor(next)) {
+      edit(undefined);
+      change(next.toUpperCase());
+    } else edit(next);
+  }
+  return (
+    <div className="wg-field color">
+      <span title={label}>{label}</span>
+      <input
+        type="text"
+        aria-label={label}
+        spellCheck={false}
+        autoComplete="off"
+        maxLength={7}
+        value={draft ?? value}
+        aria-invalid={draft !== undefined}
+        title="Use #RRGGBB"
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => commit(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            edit(undefined);
+            e.currentTarget.blur();
+          }
+          if (e.key === "Enter" && draft === undefined) e.currentTarget.blur();
+        }}
+        onBlur={() => edit(undefined)}
+      />
+      <input
+        type="color"
+        aria-label={"Pick " + label}
+        value={value}
+        onChange={(e) => commit(e.currentTarget.value)}
+      />
+    </div>
+  );
+}
 function widget(c: Control, v: Values, set: SetField) {
   const field = {
     label: c.label,
@@ -70,6 +119,14 @@ function widget(c: Control, v: Values, set: SetField) {
           value={Number(value)}
           min={c.min}
           max={c.max}
+        />
+      );
+    case "color":
+      return (
+        <ColorField
+          label={c.label}
+          value={String(value)}
+          change={field.onChange}
         />
       );
     case "line":

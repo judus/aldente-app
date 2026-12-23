@@ -170,3 +170,24 @@ test("cable styles and editable waypoints survive reload", async ({
   await waypoint.dblclick();
   await expect(waypoint).toHaveCount(0);
 });
+
+test("collapse retains sockets, resized geometry and history", async ({
+  page: p,
+}) => {
+  const c = card(p, "type");
+  await c.locator(".wg-header").click();
+  await drag(p, c.locator(".corner"), 30, 80);
+  const grown = await box(c);
+  await c.getByRole("button", { name: "Collapse Text layer" }).click();
+  await expect(c.locator(".wg-body")).toBeHidden();
+  await expect(c.locator(".react-flow__handle")).toBeVisible();
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+  expect((await box(c)).height).toBeLessThan(90);
+  await p.getByTitle("Undo").click();
+  expect((await box(c)).height).toBeCloseTo(grown.height, 0);
+  await p.getByTitle("Redo").click();
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
+  await p.reload();
+  await c.getByRole("button", { name: "Expand Text layer" }).click();
+  expect((await box(c)).height).toBeCloseTo(grown.height, 0);
+});
