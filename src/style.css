@@ -47,7 +47,7 @@
   cursor: grab;
 }
 .wg-action {
-  float: right;
+  align-items: center;
   margin-left: auto;
   display: inline-flex;
 }
@@ -61,10 +61,52 @@
 .wg-port {
   position: relative;
   line-height: 28px;
-  padding: 0 29px;
+  padding: 0 6px 0 29px;
 }
 .wg-port.out {
+  padding: 0 29px 0 6px;
   text-align: right;
+}
+.wg-port > span,
+.wg-title {
+  min-width: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wg-card:not(.custom) .wg-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wg-fold {
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: 0;
+  padding: 2px;
+  color: inherit;
+  opacity: 0.72;
+  border-radius: 4px;
+}
+.wg-fold:hover,
+.wg-fold:focus-visible {
+  opacity: 1;
+  background: #ffffff12;
+}
+.wg-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.wg-card[data-collapsed="true"] .wg-body {
+  display: none;
+}
+.wg-card[data-collapsed="true"] .wg-header {
+  border-radius: inherit;
+}
+.wg-ports > div:not(:empty) {
+  min-width: min(45%, 9em);
 }
 .wg-editor .wg-port .react-flow__handle {
   background: var(--wg-background, #10161e);
@@ -216,10 +258,6 @@
 }
 .wg-card[data-sized="true"] .wg-body:empty {
   display: none;
-}
-.wg-port:not(.exact),
-.wg-header {
-  overflow-wrap: anywhere;
 }
 .wg-ports > div {
   min-width: 0;

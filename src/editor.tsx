@@ -52,6 +52,7 @@ export type Card = {
   outputs: Port[];
   width: number;
   size?: Size | undefined;
+  collapsed?: boolean | undefined;
   minimum?: Size;
   tint?: string;
   body: ReactNode;
@@ -74,6 +75,7 @@ export type CableDrop = {
 export type EditorProps = {
   cards: Card[];
   layout?: LayoutOptions;
+  onCollapse?: (id: string, collapsed: boolean) => void;
   onResize?: (id: string, position: Point, size?: Size) => void;
   onWaypoints?: (cable: Cable, points: Point[]) => void;
   cables: Cable[];
@@ -158,7 +160,7 @@ function Socket({
         }
       }}
     >
-      {!port.at && port.label}
+      {!port.at && <span>{port.label}</span>}
       <Handle
         id={port.id}
         type={handleType}
@@ -180,6 +182,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.custom,
     c.width,
     c.size,
+    c.collapsed,
   ]);
   const lastLayout = useRef(layout);
   useLayoutEffect(() => {
@@ -204,11 +207,14 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
       className={
         "wg-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
       }
-      data-sized={!!c.size?.height}
+      data-collapsed={!!c.collapsed}
+      data-sized={!!c.size?.height && !c.collapsed}
       style={{
         width: Math.max(c.minimum?.width ?? 0, c.size?.width ?? c.width),
         height: c.custom?.height,
-        minHeight: Math.max(c.size?.height ?? 0, c.minimum?.height ?? 0),
+        minHeight: c.collapsed
+          ? 0
+          : Math.max(c.size?.height ?? 0, c.minimum?.height ?? 0),
       }}
     >
       <div
@@ -230,14 +236,44 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
             : { background: c.tint }
         }
       >
-        {!drag && c.title}
-        {!drag && c.headerAction && (
+        {!drag && (
+          <span className="wg-title" title={c.title}>
+            {c.title}
+          </span>
+        )}
+        {!drag && (c.headerAction || host.onCollapse) && (
           <span
             className="wg-action nodrag nopan"
             onClick={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
           >
             {c.headerAction}
+            {host.onCollapse && (
+              <button
+                type="button"
+                className="wg-fold"
+                aria-expanded={!c.collapsed}
+                title={c.collapsed ? "Expand node" : "Collapse node"}
+                aria-label={(c.collapsed ? "Expand " : "Collapse ") + c.title}
+                onClick={() => host.onCollapse?.(c.id, !c.collapsed)}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4 6l4 4 4-4"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -249,7 +285,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
         {c.body}
       </div>
       {c.portsBelow && ports}
-      {selected && !c.custom && host.onResize && (
+      {selected && !c.collapsed && !c.custom && host.onResize && (
         <Grips
           card={c}
           options={host.layout ?? defaultLayout}

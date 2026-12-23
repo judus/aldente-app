@@ -82,6 +82,7 @@ export function Field(p: FieldProps) {
           <input
             {...attr}
             maxLength={p.maxLength}
+            title={p.value}
             value={p.value}
             onChange={(e) => p.onChange(e.target.value)}
           />
