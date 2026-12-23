@@ -1,7 +1,13 @@
 import { test } from "node:test";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { once } from "node:events";
@@ -103,6 +109,83 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     return p;
   }
   const p = await open(true);
+  await t.test(
+    "MCP requires a scoped, revocable bearer token even from a signed-in browser",
+    async () => {
+      const endpoint = origin + "/werft/mcp";
+      const data = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+      const headers = { Accept: "application/json" };
+      const session = await p.request.post(endpoint, { data, headers });
+      expect(session.status()).toBe(401);
+      const command = (...flags) =>
+        execFileSync("php", ["artisan", "werft:mcp-key", "test", ...flags], {
+          env,
+          cwd,
+        });
+      const path = join(dir, "storage", "mcp", "test.token");
+      const request = (token, extra = {}) =>
+        p.request.post(endpoint, {
+          data,
+          headers: { ...headers, Authorization: "Bearer " + token, ...extra },
+        });
+      command();
+      expect(statSync(path).mode & 0o777).toBe(0o600);
+      const read = readFileSync(path, "utf8");
+      const restricted = await request(read);
+      expect(restricted.status()).toBe(200);
+      expect((await restricted.json()).result.tools.map((t) => t.name)).toEqual(
+        ["discover", "get_documentation", "query"],
+      );
+      expect(
+        (await request(read, { "X-Forwarded-For": "127.0.0.1" })).status(),
+      ).toBe(403);
+      command("--revoke");
+      expect((await request(read)).status()).toBe(401);
+      command("--write", "--run", "--source");
+      const developer = readFileSync(path, "utf8");
+      const permitted = (await (await request(developer)).json()).result.tools;
+      const operations = (tool) =>
+        permitted.find((t) => t.name === tool).inputSchema.properties.operation
+          .enum;
+      expect(operations("execute")).not.toContain("delete_workflow");
+      expect(operations("develop_node")).toContain("create_node");
+      expect(operations("develop_node")).not.toContain("delete_node");
+      const forbidden = await p.request.post(endpoint, {
+        headers: { ...headers, Authorization: "Bearer " + developer },
+        data: {
+          jsonrpc: "2.0",
+          method: "tools/call",
+          id: 2,
+          params: {
+            name: "develop_node",
+            arguments: {
+              operation: "delete_node",
+              arguments: { name: "MissingNode", revision: "0".repeat(64) },
+            },
+          },
+        },
+      });
+      expect((await forbidden.json()).result.isError).toBe(true);
+      command("--revoke");
+      command("--write", "--run", "--source", "--delete");
+      const full = await request(readFileSync(path, "utf8"));
+      expect(full.status()).toBe(200);
+      const tools = (await full.json()).result.tools;
+      expect(tools.map((t) => t.name)).toEqual([
+        "discover",
+        "get_documentation",
+        "query",
+        "execute",
+        "run",
+        "develop_node",
+      ]);
+      expect(
+        tools.find((t) => t.name === "develop_node").inputSchema.properties
+          .operation.enum,
+      ).toContain("delete_node");
+      command("--revoke");
+    },
+  );
   await expect(p.locator("footer")).toContainText("Unsaved");
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
