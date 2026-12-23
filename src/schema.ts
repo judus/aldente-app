@@ -17,12 +17,17 @@ export type Route = z.infer<typeof route>;
 const endpoint = z.strictObject({ node: id, port: id });
 const bindings = z.array(z.strictObject({ id, target: endpoint })).max(128);
 const coord = z.number().min(-1e6).max(1e6);
+const point = z.strictObject({ x: coord, y: coord });
+const extent = z.number().min(1).max(8192);
 const graph = z.strictObject({
   nodes: z
     .array(
       z.strictObject({
         id,
-        position: z.strictObject({ x: coord, y: coord }),
+        position: point,
+        size: z
+          .strictObject({ width: extent, height: extent.optional() })
+          .optional(),
         type: id,
         routes: z.array(route).min(1).max(32).optional(),
         asType: z.string().min(1).max(255).optional(),
@@ -34,7 +39,15 @@ const graph = z.strictObject({
       }),
     )
     .max(500),
-  cables: z.array(z.strictObject({ from: endpoint, to: endpoint })).max(1000),
+  cables: z
+    .array(
+      z.strictObject({
+        from: endpoint,
+        to: endpoint,
+        waypoints: z.array(point).min(1).max(64).optional(),
+      }),
+    )
+    .max(1000),
 });
 export const document = z.strictObject({
   format: z.literal(1),

@@ -340,3 +340,32 @@ test("text control limits follow the node schema in UTF-16 units", () => {
   assert.deepEqual(engine.parse(doc(text)), doc(text));
   assert.throws(() => engine.parse(doc(text + "!")));
 });
+
+test("geometry is optional, bounded and retained on workflow import", () => {
+  const engine = graphEngine({
+    n: {
+      title: "N",
+      category: "Test",
+      inputs: [{ id: "input", label: "In", signal: "string" }],
+      outputs: [{ id: "out", label: "Out", signal: "string" }],
+      controls: [],
+    },
+  });
+  const a = { ...node("a", "n"), size: { width: 350, height: 230 } };
+  const edge = {
+    from: { node: "a", port: "out" },
+    to: { node: "b", port: "input" },
+    waypoints: [{ x: 20, y: -150 }],
+  };
+  const input = {
+    format: 1,
+    definitions: [],
+    root: { nodes: [a, node("b", "n")], cables: [edge] },
+  };
+  assert.deepEqual(engine.parse(input).root, input.root);
+  a.size.height = 0;
+  assert.throws(() => engine.parse(input));
+  a.size.height = 230;
+  edge.waypoints[0].x = -1000001;
+  assert.throws(() => engine.parse(input));
+});
