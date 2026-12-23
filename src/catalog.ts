@@ -50,9 +50,16 @@ export const catalog: Record<string, Spec> = {
       key: "series",
       label: "Series",
       kind: "line",
+      maxLength: 120,
       initial: "Field recordings   /   01",
     },
-    { key: "title", label: "Title", kind: "text", initial: "North\nAtlantic" },
+    {
+      key: "title",
+      label: "Title",
+      kind: "text",
+      maxLength: 120,
+      initial: "North\nAtlantic",
+    },
   ]),
   palette: source("palette", "Colors", [
     {
