@@ -146,7 +146,21 @@ export function Help() {
       </h3>
       <p>
         Drag the grid to pan. Scroll to zoom. Drag a header to move a node.
-        Shift-click or Shift-drag to select several.
+        Shift-click or Shift-drag to select several. Choose Arrange selection to
+        align nodes or distribute three or more with equal gaps.
+      </p>
+      <p>
+        Drag a selected node’s edges or lower-right grip to resize. Double-click
+        the grip to reset. Use Grid and guides, Snap to grid and Cable style
+        beside the zoom controls. Hold Alt to bypass snapping.
+      </p>
+      <p>
+        Double-click a cable to add a waypoint. Drag it to reroute the cable.
+        Double-click the point to remove it.
+      </p>
+      <p>
+        Toggle the right inspector from the top bar or double-click a node
+        header. The left panel stays open.
       </p>
       <p>
         Drag between sockets or click two ends. Right-click an input to unplug.

@@ -53,7 +53,17 @@ import {
   X,
   PanelLeft,
 } from "lucide-react";
-import type { CableDrop, EditorAPI, Point } from "@werft/graph-web";
+import {
+  ArrangeTools,
+  LayoutTools,
+  useLayoutPreferences,
+} from "./LayoutTools.js";
+import {
+  snapPoint,
+  type CableDrop,
+  type EditorAPI,
+  type Point,
+} from "@werft/graph-web";
 import { demo, editor, sourceName, server, catalog } from "./host.js";
 import { definition, find } from "@werft/graph-model";
 import { NodePicker } from "./NodePicker.js";
@@ -70,7 +80,6 @@ type Panel =
   | "Workflow interface"
   | "Composition library"
   | "Node library"
-  | "Inspector"
   | "Outputs"
   | "Guide"
   | "Workflow";
@@ -84,6 +93,9 @@ type Menu = {
 export function Studio({ storage }: { storage: WorkflowStorage }) {
   const w = useWorkflows(storage);
   const s = useProject(w);
+  const [inspector, showInspector] = useState(false);
+  const preferences = useLayoutPreferences();
+  const { layout } = preferences;
   const [panel, setPanel] = useState<Panel>();
   const [menu, popup] = useState<Menu>();
   const [source, editSource] = useState<string>();
@@ -156,6 +168,10 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       n.position.x -= width / 2;
       n.position.y -= 90;
     }
+    n.position = snapPoint(n.position, layout);
+    const shift = layout.snap
+      ? Math.ceil(36 / layout.spacing) * layout.spacing
+      : 36;
     while (
       s.graph.nodes.some(
         (a) =>
@@ -163,8 +179,8 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           Math.abs(n.position.y - a.position.y) < 16,
       )
     ) {
-      n.position.x += 36;
-      n.position.y += 36;
+      n.position.x += shift;
+      n.position.y += shift;
     }
     s.edit((g, d) => {
       if (type.startsWith("shared:")) {
@@ -208,7 +224,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     popup(undefined);
   }
   function copy() {
-    s.edit((g) => duplicate(g, active));
+    s.edit((g) => duplicate(g, active, snapPoint({ x: 45, y: 55 }, layout)));
     popup(undefined);
   }
   function groupNodes() {
@@ -217,7 +233,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   }
   function inspect(id: string) {
     s.select([id]);
-    setPanel("Inspector");
+    showInspector(true);
     popup(undefined);
   }
   function exportJSON() {
@@ -314,7 +330,6 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   });
   const tools = [
     [Box, "Node library"],
-    [SlidersHorizontal, "Inspector"],
     [Images, "Outputs"],
     ...(server
       ? ([
@@ -371,6 +386,15 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               {busy ? "Running…" : "Run"}
             </button>
           )}
+          <button
+            className="inspector-toggle"
+            title="Inspector"
+            aria-label="Inspector"
+            aria-pressed={inspector}
+            onClick={() => showInspector(!inspector)}
+          >
+            <SlidersHorizontal />
+          </button>
         </div>
       </header>
       {s.path.length > 0 && (
@@ -426,9 +450,6 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 s={s}
                 add={(type) => add(type)}
               />
-            )}
-            {panel === "Inspector" && (
-              <Inspector s={s} publish={startPublish} />
             )}
             {panel === "Composition library" && (
               <CompositionLibrary
@@ -498,6 +519,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             key={w.active.id + ":" + epoch + ":" + s.key}
             session={s}
             queue={q}
+            layout={layout}
             api={setApi.current}
             view={s.views.get(s.key)}
             onView={(v) => {
@@ -523,6 +545,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 <Boxes />
                 Compose
               </button>
+              {s.ids.length > 1 && (
+                <ArrangeTools
+                  count={s.ids.length}
+                  arrange={(action) => api.current?.arrange(action)}
+                />
+              )}
               <button title="Duplicate" onClick={copy}>
                 <Copy />
               </button>
@@ -542,8 +570,23 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <button title="Fit graph" onClick={() => api.current?.fit()}>
               <Maximize />
             </button>
+            <LayoutTools {...preferences} />
           </div>
         </div>
+        {inspector && (
+          <aside className="panel inspector" aria-label="Node properties">
+            <div className="heading">
+              Inspector
+              <button
+                aria-label="Close inspector"
+                onClick={() => showInspector(false)}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <Inspector s={s} publish={startPublish} />
+          </aside>
+        )}
       </div>
       <footer>
         <b>

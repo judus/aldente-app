@@ -9,6 +9,8 @@ import { Controls, type SetField } from "./Controls.js";
 import { useMemo } from "react";
 import {
   Editor,
+  moveCable,
+  type LayoutOptions,
   type Card,
   type Viewport,
   type EditorAPI,
@@ -32,6 +34,7 @@ function port(p: Socket) {
 export const cardWidth = (type: string) => demo?.widths[type] ?? 300;
 export type CanvasProps = {
   session: Session;
+  layout: LayoutOptions;
   queue: Queue;
   api: (api: EditorAPI) => void;
   view: Viewport | undefined;
@@ -43,6 +46,7 @@ export type CanvasProps = {
 };
 export function Canvas({
   session: s,
+  layout,
   queue,
   api,
   view,
@@ -83,6 +87,8 @@ export function Canvas({
       inputs: def.inputs.map(port),
       outputs: def.outputs.map(port),
       width: cardWidth(n.type),
+      size: n.size,
+      minimum: { width: 220 },
       tint: demo?.tints[n.type] ?? "#34496a",
       body: demo?.body(n, def, v, set, outputs) ?? (
         <>
@@ -131,6 +137,24 @@ export function Canvas({
   return (
     <Editor
       cards={cards}
+      layout={layout}
+      onResize={(id, position, size) =>
+        s.edit((g) => {
+          const node = g.nodes.find((n) => n.id === id);
+          if (!node) throw Error("Missing node");
+          node.position = position;
+          if (size) node.size = size;
+          else delete node.size;
+        })
+      }
+      onWaypoints={(cable, points) =>
+        s.edit((g) => {
+          const target = g.cables.find((c) => same(c.to, cable.to));
+          if (!target) throw Error("Missing cable");
+          if (points.length) target.waypoints = points;
+          else delete target.waypoints;
+        })
+      }
       cables={graph.cables}
       selection={s.ids}
       onSelect={s.select}
@@ -143,6 +167,8 @@ export function Canvas({
       }}
       onMove={(positions) =>
         s.edit((g) => {
+          const nodes = new Map(g.nodes.map((n) => [n.id, n]));
+          g.cables = g.cables.map((c) => moveCable(c, positions, nodes));
           for (const n of g.nodes)
             n.position = positions.get(n.id) ?? n.position;
         })

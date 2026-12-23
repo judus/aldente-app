@@ -9,6 +9,7 @@ import {
   type Project,
 } from "@werft/graph-model";
 import {
+  translateCable,
   extract,
   expand,
   same,
@@ -25,7 +26,7 @@ export function remove(g: Scene, ids: string[]) {
   );
   g.nodes = g.nodes.filter((n) => !ids.includes(n.id));
 }
-export function duplicate(g: Scene, ids: string[]) {
+export function duplicate(g: Scene, ids: string[], offset = { x: 45, y: 55 }) {
   const map = new Map(ids.map((id) => [id, uid()]));
   const rename = (node: string) => {
     const key = map.get(node);
@@ -36,10 +37,11 @@ export function duplicate(g: Scene, ids: string[]) {
     g.nodes.push({
       ...structuredClone(n),
       id: rename(n.id),
-      position: { x: n.position.x + 45, y: n.position.y + 55 },
+      position: { x: n.position.x + offset.x, y: n.position.y + offset.y },
     });
   for (const c of g.cables.filter((c) => map.has(c.to.node)))
     g.cables.push({
+      ...translateCable(c, offset),
       from: map.has(c.from.node)
         ? { ...c.from, node: rename(c.from.node) }
         : c.from,

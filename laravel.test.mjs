@@ -610,24 +610,36 @@ final class Colour implements Graph\NodeInterface
   await importGraph(
     "Query",
     [
-      block("db", "database_query", 0, 0, {
-        sql: "SELECT :name AS name",
-        bindings: JSON.stringify({ name: "Studio " + "x".repeat(150) }),
-      }),
+      {
+        ...block("db", "database_query", 0, 0, {
+          sql: "SELECT :name AS name",
+          bindings: JSON.stringify({ name: "Studio " + "x".repeat(150) }),
+        }),
+        size: { width: 340, height: 450 },
+      },
       block("extract", "json_extract", 390, 0, { pointer: "/0/name" }),
       block("out", "output_text", 780, 0),
     ],
     [
-      wire("db", "rows", "extract", "document"),
+      {
+        ...wire("db", "rows", "extract", "document"),
+        waypoints: [{ x: 365, y: 25 }],
+      },
       wire("extract", "text", "out", "text"),
     ],
   );
   const database = q.locator(".wg-card").filter({ hasText: "Database Query" });
   await expect(database).toContainText("Scratch (SQLite)");
+  await expect(database).toHaveCSS("width", "340px");
+  await expect(q.locator(".wg-waypoint")).toHaveCount(1);
+  await database.locator(".wg-header").dblclick();
+  await expect(q.locator(".inspector")).toContainText("Database Query");
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText(
     "Studio " + "x".repeat(150),
   );
+  await expect(q.locator(".inspector")).toBeVisible();
+  await button(q, "Close inspector").click();
   await importGraph("Prompt", [block("ai", "ai_request", 0, 0)], []);
   const ai = q.locator(".wg-card").filter({ hasText: "AI Request" });
   await expect(ai).toContainText("OpenAI");

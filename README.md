@@ -20,9 +20,17 @@ Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT
 
 Both entry points use `@werft/graph-model` for workflow parsing, composition expansion and graph rules. The browser demo loads the North Atlantic catalog and renderer from `src/poster`. `npm run build:laravel` selects the Laravel host, requires its server catalog and checks the output chunks for poster dependencies. Run `npm run check:laravel` against the sibling standalone app for the isolated integration test.
 
+## Canvas layout
+
+Select a node and drag an edge or the lower-right handle. Double-click the handle to restore automatic sizing. Double-click a cable to insert a draggable waypoint. Double-click the point to remove it. Sizes and waypoints are undoable and travel with workflow exports and compositions.
+
+Use the controls beside zoom to show the grid, set spacing, enable snapping and choose a cable style. The browser remembers these preferences. Guides match edges, centers and opposing socket heights while dragging. Grid snapping takes priority when enabled. Hold Alt to bypass both. Shift-select two or more nodes and use Arrange selection to align them. With three or more, distribute by equal horizontal or vertical gaps. If there is too little room, the selection extends toward the right or bottom to prevent overlap.
+
+The top-right inspector button opens a separate right panel. The inspector follows selection while the left library, queue or workflow browser remains available.
+
 ## Workflows
 
-Open **Workflows** from the fourth rail button or use **+** beside the tabs. The browser lists saved workflows and open drafts. Search by name, sort by most recent save or alphabetically, and star frequent workflows to keep them at the top. Double-click a tab to rename it. Use the pencil and trash controls to manage closed workflows too.
+Open **Workflows** from the left rail or use **+** beside the tabs. The browser lists saved workflows and open drafts. Search by name, sort by most recent save or alphabetically, and star frequent workflows to keep them at the top. Double-click a tab to rename it. Use the pencil and trash controls to manage closed workflows too.
 
 - **Save** (Ctrl / ⌘ S) commits the current draft. A new or imported workflow prompts for its name on first save. Names are unique ignoring case.
 - **Save As** (Ctrl / ⌘ Shift S) saves a separate copy in a new tab. The original and its draft stay open.

@@ -48,7 +48,7 @@ test("publish, pin across tabs, update one instance, roll back and detach with o
   await header(p, "Text layer").dblclick();
   await p.locator(".public").filter({ hasText: "Title" }).click();
   await p.locator("nav").getByText("North Atlantic").click();
-  await p.getByLabel("Close panel").click();
+  await p.getByLabel("Close inspector").click();
   await publish(p, "Typography", 1);
   await button(p, "New workflow").click();
   await button(p, "Add linked").click();
@@ -81,7 +81,7 @@ test("publish, pin across tabs, update one instance, roll back and detach with o
   await p.getByTitle("Undo").click();
   await expect(links).toHaveCount(2);
   await p.getByTitle("Redo").click();
-  await p.getByLabel("Close panel").click();
+  await p.getByLabel("Close inspector").click();
   await button(p, "Edit composition").click();
   await expect(title(p)).toHaveValue("North\nAtlantic");
   await title(p).fill("Local only");
@@ -119,6 +119,7 @@ test("nested snapshots run without the publishing library and detach recursively
     await fresh.locator(".linked").click();
     await expect(fresh.locator(".release")).toContainText("bundled");
     await button(fresh, "Make local").click();
+    await fresh.getByLabel("Close inspector").click();
     await fresh.getByLabel("Close panel").click();
     const doc = parse(JSON.parse((await exported(fresh)).toString()));
     expect(doc.definitions.map((d) => d.name).sort()).toEqual([
@@ -159,7 +160,7 @@ test("cable search offers shared nodes and an incompatible version cannot break 
   await header(p, "Text layer").dblclick();
   await p.locator(".public").filter({ hasText: "outputs" }).click();
   await p.locator("nav").getByText("North Atlantic").click();
-  await p.getByLabel("Close panel").click();
+  await p.getByLabel("Close inspector").click();
   await p
     .locator(".wg-card")
     .filter({ hasText: "Edit composition" })
@@ -175,7 +176,10 @@ test("cable search offers shared nodes and an incompatible version cannot break 
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
   await expect(p.locator(".poster")).toContainText("Atlantic");
   await button(p, "Composition library").click();
-  await p.getByLabel("Composition version").selectOption({ index: 1 });
+  await p
+    .getByRole("article")
+    .getByLabel("Composition version")
+    .selectOption({ index: 1 });
   await button(p, "Add linked").click();
   await expect(p.locator(".linked")).toHaveText([/v1/, /v1/]);
 });

@@ -1,0 +1,136 @@
+.camera,
+.selected-tools {
+  max-width: calc(100% - 22px);
+  flex-wrap: wrap;
+}
+.camera .layout-tool:first-of-type,
+.selected-tools .layout-tool {
+  border-left: 1px solid var(--line);
+  padding-left: 3px;
+  margin-left: 3px;
+}
+.layout-tool {
+  position: relative;
+}
+.layout-tool > button {
+  gap: 3px;
+}
+.layout-tool > button svg:last-child {
+  width: 12px;
+}
+.layout-tool .cable-icon {
+  width: 26px;
+  height: 18px;
+}
+.layout-options {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: 228px;
+  padding: 6px;
+  max-height: min(380px, 65vh);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px #0006;
+  font-size: 13px;
+  color: #cadae7;
+}
+.layout-tool:last-of-type .layout-options {
+  right: 0;
+  left: auto;
+}
+.selected-tools .layout-options {
+  top: calc(100% + 12px);
+  bottom: auto;
+}
+.layout-options label,
+.layout-options button {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.layout-options label {
+  padding: 4px 8px;
+}
+.layout-options label:hover {
+  background: #ffffff0b;
+  border-radius: 6px;
+}
+.layout-options select {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #10161e;
+  padding: 3px;
+}
+.layout-options input {
+  margin: 0;
+}
+.layout-options button:nth-child(7),
+.layout-options small {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.layout-options small {
+  display: block;
+  padding: 8px;
+  color: #a4b8c8;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.camera [aria-pressed="true"],
+.layout-tool [aria-expanded="true"],
+.actions .inspector-toggle[aria-pressed="true"] {
+  color: var(--blue);
+  background: #204257;
+}
+.actions .inspector-toggle {
+  margin-left: 6px;
+}
+.panel.inspector {
+  width: 300px;
+  border-width: 0 0 0 1px;
+}
+@media (max-width: 900px) {
+  .panel.inspector {
+    left: auto;
+    right: 0;
+  }
+  .desk:has(.panel:not(.inspector)):has(.inspector) .panel {
+    max-width: calc((100% - 43px) / 2);
+  }
+}
+@media (max-width: 600px) {
+  .camera .layout-options {
+    left: auto;
+    right: -40px;
+  }
+}
+.wg-card[data-sized="true"]
+  .wg-body
+  > :is(.schema-stack, .node-preview, .poster),
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(> .wg-field.text),
+.wg-card[data-sized="true"] .schema-field > .wg-field.text,
+.wg-card[data-sized="true"] .wg-field.text textarea {
+  flex: 1 0 auto;
+}
+.wg-card[data-sized="true"] .node-preview {
+  max-height: none;
+  min-height: 80px;
+  flex-basis: 120px;
+}
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(> .wg-field.text),
+.wg-card[data-sized="true"] .schema-field > .wg-field.text {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.wg-card[data-sized="true"] .schema-field > .wg-field.text > span:first-child {
+  flex: 0 0 auto;
+}

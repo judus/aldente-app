@@ -43,7 +43,7 @@ test("extract, open, expose, override, duplicate and expand", async ({
   await p.locator(".wg-header").dblclick();
   await p.locator(".public").filter({ hasText: "Title" }).click();
   await p.locator("nav").getByText("North Atlantic").click();
-  await p.getByLabel("Close panel").click();
+  await p.getByLabel("Close inspector").click();
   await p.getByLabel("Title", { exact: true }).fill("Baltic");
   await expect(p.locator(".poster")).toContainText("Baltic");
   await p
