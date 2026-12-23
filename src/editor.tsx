@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   useLayoutEffect,
@@ -9,6 +10,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   ReactFlow,
   ConnectionLineType,
@@ -104,14 +106,63 @@ function useHost() {
   if (!p) throw Error("Missing editor");
   return p;
 }
+type SlotRef = (id: string, slot: HTMLDivElement | null) => void;
+const SlotContext = createContext<SlotRef | null>(null);
+
+/** Place an existing input beside arbitrary body content, without adding a second port. */
+export function InputSlot({ id }: { id: string }) {
+  const register = useContext(SlotContext);
+  const ref = useCallback(
+    (slot: HTMLDivElement | null) => {
+      if (!register) throw Error("InputSlot requires a card body");
+      register(id, slot);
+    },
+    [id, register],
+  );
+  return <div className="wg-input-slot" ref={ref} />;
+}
+
+function useInputSlots() {
+  const slots = useRef(new Map<string, HTMLDivElement>());
+  const [visible, setVisible] = useState<ReadonlyMap<string, HTMLDivElement>>(
+    () => new Map(),
+  );
+  const refresh = useCallback(() => {
+    const open = new Map<string, HTMLDivElement>();
+    for (const [id, slot] of slots.current)
+      if (!slot.closest("details:not([open])")) open.set(id, slot);
+    setVisible(open);
+  }, []);
+  const register = useCallback<SlotRef>(
+    (id, slot) => {
+      if (slot) {
+        if (slots.current.has(id)) throw Error("Duplicate input slot " + id);
+        slots.current.set(id, slot);
+      } else slots.current.delete(id);
+      refresh();
+    },
+    [refresh],
+  );
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = body.current;
+    // Native details toggles do not bubble. A fixed-height card may not resize.
+    root?.addEventListener("toggle", refresh, true);
+    return () => root?.removeEventListener("toggle", refresh, true);
+  }, [refresh]);
+  return { visible, register, body };
+}
+
 function Socket({
   node,
   port,
   input,
+  inline = false,
 }: {
   node: string;
   port: Port;
   input: boolean;
+  inline?: boolean;
 }) {
   const host = useHost();
   const start = useStore(
@@ -160,7 +211,7 @@ function Socket({
         }
       }}
     >
-      {!port.at && <span>{port.label}</span>}
+      {!inline && !port.at && <span>{port.label}</span>}
       <Handle
         id={port.id}
         type={handleType}
@@ -175,6 +226,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
   const { card: c } = data;
   const host = useHost();
   const update = useUpdateNodeInternals();
+  const { visible, register, body } = useInputSlots();
   const layout = JSON.stringify([
     c.inputs,
     c.outputs,
@@ -185,19 +237,30 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.collapsed,
     (host.layout ?? defaultLayout).density,
   ]);
-  const lastLayout = useRef(layout);
+  const lastLayout = useRef({ layout, visible });
   useLayoutEffect(() => {
-    if (lastLayout.current === layout) return;
-    lastLayout.current = layout;
+    if (
+      lastLayout.current.layout === layout &&
+      lastLayout.current.visible === visible
+    )
+      return;
+    lastLayout.current = { layout, visible };
     update(c.id);
-  }, [c.id, layout, update]);
+  }, [c.id, layout, update, visible]);
   const ports = (
     <div className="wg-ports">
       {[c.inputs, c.outputs].map((list, i) => (
         <div key={i}>
-          {list.map((p) => (
-            <Socket key={p.id} node={c.id} port={p} input={!i} />
-          ))}
+          {list.map((p) => {
+            const slot = i === 0 && !c.collapsed && !p.at && visible.get(p.id);
+            if (slot)
+              return createPortal(
+                <Socket node={c.id} port={p} input inline />,
+                slot,
+                p.id,
+              );
+            return <Socket key={p.id} node={c.id} port={p} input={!i} />;
+          })}
         </div>
       ))}
     </div>
@@ -281,9 +344,10 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
       {!c.portsBelow && ports}
       <div
         className="wg-body nodrag nopan nowheel"
+        ref={body}
         onClick={(e) => e.stopPropagation()}
       >
-        {c.body}
+        <SlotContext.Provider value={register}>{c.body}</SlotContext.Provider>
       </div>
       {c.portsBelow && ports}
       {selected && !c.collapsed && !c.custom && host.onResize && (

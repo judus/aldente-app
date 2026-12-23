@@ -1,11 +1,18 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Editor, Field, type Card, type Cable } from "@werft/graph-web";
+import {
+  Editor,
+  Field,
+  InputSlot,
+  type Card,
+  type Cable,
+} from "@werft/graph-web";
 import "@werft/graph-web/style.css";
 function Demo() {
   const [value, set] = useState(3);
   const [links, link] = useState<Cable[]>([]);
   const [selection, select] = useState<string[]>([]);
+  const [collapsed, fold] = useState(false);
   const cards: Card[] = [
     {
       id: "a",
@@ -38,8 +45,28 @@ function Demo() {
       position: { x: 430, y: 100 },
       inputs: [{ id: "in", label: "Receive", color: "orange" }],
       outputs: [],
+      size: { width: 200, height: 240 },
+      collapsed,
       portsBelow: true,
-      body: <output>{value}</output>,
+      body: (
+        <>
+          <output>{value}</output>
+          <details>
+            <summary>Parameters</summary>
+            <div style={{ position: "relative" }}>
+              <InputSlot id="in" />
+              <Field
+                kind="integer"
+                label="Level"
+                value={value}
+                onChange={set}
+                min={1}
+                max={9}
+              />
+            </div>
+          </details>
+        </>
+      ),
     },
   ];
   return (
@@ -48,6 +75,7 @@ function Demo() {
       cables={links}
       selection={selection}
       onSelect={select}
+      onCollapse={(_, closed) => fold(closed)}
       onMove={() => {}}
       onDisconnect={() => link([])}
       onConnect={(c) => link([c])}

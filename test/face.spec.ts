@@ -34,3 +34,50 @@ test("custom socket coordinates and field interaction survive zoom", async ({
   await expect.poll(dots).toEqual([false, false]);
   await expect(p.locator(".react-flow__edge")).toHaveCount(0);
 });
+
+test("one live input follows its row, closed group and folded node at zoom", async ({
+  page: p,
+}) => {
+  await p.goto("/test/fixture.html");
+  const sink = p.getByLabel("Receive");
+  const group = p.getByText("Parameters");
+  const edge = p.locator(".react-flow__edge-path");
+  const check = async (inline: boolean) => {
+    await expect(sink).toHaveCount(1);
+    await expect(sink).toBeVisible();
+    await expect(p.locator(".wg-input-slot .react-flow__handle")).toHaveCount(
+      inline ? 1 : 0,
+    );
+    await expect(sink).toHaveAttribute("data-connected", "true");
+    await expect
+      .poll(() =>
+        edge.evaluate((el) => {
+          const path = el as SVGPathElement;
+          const end = path
+            .getPointAtLength(path.getTotalLength())
+            .matrixTransform(path.getScreenCTM());
+          const rect = document
+            .querySelector(".react-flow__handle.target")
+            ?.getBoundingClientRect();
+          return rect
+            ? Math.hypot(end.x - rect.left, end.y - rect.top - rect.height / 2)
+            : Infinity;
+        }),
+      )
+      .toBeLessThan(1);
+  };
+  await group.click();
+  await expect(p.locator(".wg-input-slot .react-flow__handle")).toHaveCount(1);
+  await p.getByLabel("Signal").dragTo(sink);
+  await check(true);
+  await group.click();
+  await check(false);
+  await group.click();
+  await check(true);
+  await p.getByRole("button", { name: "Collapse Sink" }).click();
+  await check(false);
+  await p.getByRole("button", { name: "Expand Sink" }).click();
+  await check(true);
+  await sink.click({ button: "right" });
+  await expect(edge).toHaveCount(0);
+});

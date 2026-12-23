@@ -5,6 +5,8 @@
   background: var(--wg-background, #10161e);
   color: var(--wg-text, #e9f1f9);
   font: 14px/1.35 var(--wg-font, system-ui, sans-serif);
+  --wg-inset: 20px;
+  --wg-socket-x: 10px;
   --accent: var(--wg-accent, #5dcbf4);
 }
 /* The standard face uses the same comfortable metrics as standalone fields.
@@ -13,7 +15,7 @@
   --wg-header-padding: 6px 10px;
   --wg-title-size: 15px;
   --wg-port-height: 24px;
-  --wg-socket-size: 13px;
+  --wg-socket-size: 10px;
   --wg-body-padding: 4px 8px 8px;
   --wg-field-height: 26px;
   --wg-field-padding: 2px 8px;
@@ -23,7 +25,7 @@
   --wg-header-padding: 4px 8px;
   --wg-title-size: 14px;
   --wg-port-height: 21px;
-  --wg-socket-size: 11px;
+  --wg-socket-size: 9px;
   --wg-body-padding: 3px 6px 6px;
   --wg-field-height: 22px;
   --wg-field-padding: 1px 6px;
@@ -87,10 +89,10 @@
   position: relative;
   font-size: 13px;
   line-height: var(--wg-port-height, 28px);
-  padding: 0 6px 0 29px;
+  padding: 0 6px 0 var(--wg-inset);
 }
 .wg-port.out {
-  padding: 0 29px 0 6px;
+  padding: 0 var(--wg-inset) 0 6px;
   text-align: right;
 }
 .wg-port > span,
@@ -140,7 +142,7 @@
   border: none;
   width: 18px;
   height: 18px;
-  left: 14px;
+  left: var(--wg-socket-x);
   right: auto;
   transform: translate(-50%, -50%);
   display: grid;
@@ -148,7 +150,17 @@
   z-index: 4;
 }
 .wg-editor .out .react-flow__handle {
-  left: calc(100% - 14px);
+  left: calc(100% - var(--wg-socket-x));
+}
+.wg-input-slot {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--wg-inset));
+}
+.wg-input-slot > .wg-port {
+  padding: 0;
+  width: 0;
+  height: 0;
 }
 .wg-editor .custom .react-flow__handle {
   left: 0;
@@ -157,9 +169,9 @@
   content: "";
   position: absolute;
   box-sizing: border-box;
-  width: var(--wg-socket-size, 15px);
+  width: var(--wg-socket-size, 12px);
   aspect-ratio: 1;
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
   border-radius: 50%;
   background: var(--wg-background, #10161e);
   pointer-events: none;
@@ -168,7 +180,7 @@
   position: relative;
   z-index: 1;
   content: "";
-  width: min(5px, calc(var(--wg-socket-size, 15px) - 8px));
+  width: calc(var(--wg-socket-size, 12px) - 6px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: currentColor;
@@ -179,6 +191,9 @@
 .wg-body {
   padding: var(--wg-body-padding, 6px 10px 11px);
   cursor: auto;
+}
+.wg-card:not(.custom) .wg-body:has(.wg-field, .wg-input-slot) {
+  padding-inline: var(--wg-inset);
 }
 .wg-body:empty {
   display: none;
