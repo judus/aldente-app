@@ -73,7 +73,7 @@ test("resize expands text, undo and redo once, persist and reset", async ({
   await drag(p, c.locator(".left"), 34, 0);
   await expect(c).toHaveCSS("width", "286px");
 });
-test("global snapping ignores Alt, persists across tabs and allows free motion when off", async ({
+test("global snapping persists across tabs and allows free motion when off", async ({
   page: p,
 }) => {
   await p.getByTitle("Grid and guides").click();
@@ -90,9 +90,7 @@ test("global snapping ignores Alt, persists across tabs and allows free motion w
   expect((await box(c)).y - b.y).toBeCloseTo(40, 0);
   await drag(p, c.locator(".right"), 28, 0);
   await expect(c).toHaveCSS("width", "360px");
-  await p.keyboard.down("Alt");
   await drag(p, header, -19, 7);
-  await p.keyboard.up("Alt");
   expect((await box(c)).x - b.x).toBeCloseTo(0, 0);
   await p.getByTitle("Snap to grid").click();
   await drag(p, header, 11, 7);
@@ -433,4 +431,98 @@ test("auto layout previews, applies a selection and undoes in a single step", as
   expect(await box(fixed)).toEqual(other);
   await p.getByTitle("Undo").click();
   await expect.poll(() => box(a)).toEqual(before);
+});
+
+test("Alt-drag previews a copy, leaves originals fixed and commits a single edit", async ({
+  page: p,
+}) => {
+  const original = card(p, "type");
+  const header = original.locator(".wg-header");
+  const before = await box(original);
+  const preview = p.locator(".wg-copy-preview");
+  await header.click({ modifiers: ["Alt"] });
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await p.keyboard.down("Alt");
+  await drag(p, header, 100, 75, async () => {
+    await expect(preview).toHaveCount(1);
+    await expect(p.locator(".wg-card")).toHaveCount(4);
+    expect(await box(original)).toEqual(before);
+    await p.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+  });
+  await p.keyboard.up("Alt");
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.getByTitle("Undo")).toBeDisabled();
+  await p.getByTitle("Snap to grid").click();
+  await p.getByTitle("Zoom out").click();
+  await expect(p.locator(".camera")).toContainText("80%");
+  const zoomed = await box(original);
+  await p.keyboard.down("Alt");
+  let target = zoomed;
+  await drag(p, header, 105, 78, async () => {
+    await expect(preview).toHaveCount(1);
+    target = await box(preview);
+    await p.keyboard.up("Alt");
+  });
+  await expect(preview).toHaveCount(0);
+  await expect(p.locator(".wg-card")).toHaveCount(5);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+  expect(await box(original)).toEqual(zoomed);
+  const copy = await box(p.locator(".wg-card.chosen"));
+  expect(copy.x).toBeCloseTo(target.x, 0);
+  expect(copy.y).toBeCloseTo(target.y, 0);
+  expect(copy.x - zoomed.x).toBeGreaterThan(70);
+  expect((copy.x - zoomed.x) / 16).toBeCloseTo(
+    Math.round((copy.x - zoomed.x) / 16),
+    2,
+  );
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await p.getByTitle("Redo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(5);
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
+  await p.reload();
+  await expect(p.locator(".wg-card")).toHaveCount(5);
+});
+
+test("Alt-drag duplicates a box selection and a frame with its members once", async ({
+  page: p,
+}) => {
+  const colors = card(p, "colors"),
+    waves = card(p, "wave");
+  const a = await box(colors),
+    b = await box(waves);
+  await p.keyboard.down("Shift");
+  await p.mouse.move(a.x - 15, a.y - 12);
+  await p.mouse.down();
+  await p.mouse.move(b.x + 80, b.y + 60, { steps: 12 });
+  await p.mouse.up();
+  await p.keyboard.up("Shift");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  const copy = async (x: number, y: number, count: number) => {
+    await p.keyboard.down("Alt");
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 80, y + 63, { steps: 10 });
+    await expect(p.locator(".wg-copy-preview")).toHaveCount(count);
+    await p.mouse.up();
+    await p.keyboard.up("Alt");
+  };
+  await copy(a.x + 40, a.y + 14, 2);
+  await expect(p.locator(".wg-card")).toHaveCount(6);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await p.getByTitle("Undo").click();
+  await p.getByTitle("Frame selection").click();
+  await p.mouse.click(84, 150);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  const header = p.locator(".wg-backdrop .wg-header");
+  await header.hover({ position: { x: 50, y: 14 } });
+  const frame = await box(header);
+  await copy(frame.x + 50, frame.y + 14, 3);
+  await expect(p.locator(".wg-backdrop")).toHaveCount(2);
+  await expect(p.locator(".wg-card")).toHaveCount(8);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(3);
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(".wg-backdrop")).toHaveCount(1);
+  await expect(p.locator(".wg-card")).toHaveCount(5);
 });

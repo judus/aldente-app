@@ -6,7 +6,7 @@ import { SavedFile, saveExtensions } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
-import { moveItems, items, connect } from "./document.js";
+import { moveItems, items, connect, duplicate } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
 import { Controls, type SetField } from "./Controls.js";
 import { useMemo } from "react";
@@ -240,6 +240,7 @@ export function Canvas({
         else inspect(id);
       }}
       onMove={(positions) => s.edit((g) => moveItems(g, positions))}
+      onDuplicate={(ids, offset) => s.edit((g) => duplicate(g, ids, offset))}
       inspection={(c) =>
         queue.observations.size
           ? cableInspection(

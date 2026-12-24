@@ -231,3 +231,44 @@ test("frames follow members through extraction and expansion", async ({
   await expect(p.locator(".wg-backdrop")).toHaveCount(2);
   await expect(header(p, "Palette")).toHaveCount(2);
 });
+
+test("Alt-drag copies selected nodes, internal cables and incoming fan-out together", async ({
+  page: p,
+}) => {
+  const text = header(p, "Text layer"),
+    print = header(p, "Print preview");
+  await text.click();
+  await print.click({ modifiers: ["Shift"] });
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  const origin = await text.boundingBox();
+  if (!origin) throw Error("Missing header");
+  await p.keyboard.down("Alt");
+  await p.mouse.move(origin.x + 50, origin.y + 15);
+  await p.mouse.down();
+  await p.mouse.move(origin.x + 158, origin.y + 110, { steps: 10 });
+  await expect(p.locator(".wg-copy-preview")).toHaveCount(2);
+  await p.mouse.up();
+  await p.keyboard.up("Alt");
+  await expect(p.locator(".wg-card")).toHaveCount(6);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(6);
+  const { root } = parse(JSON.parse((await exported(p)).toString()));
+  const source = root.nodes.find((n) => n.type === "text" && n.id !== "type");
+  const sink = root.nodes.find((n) => n.type === "print" && n.id !== "poster");
+  if (!source || !sink) throw Error("Expected two copies");
+  expect(sink.position.x - source.position.x).toBeCloseTo(735);
+  expect(sink.position.y - source.position.y).toBeCloseTo(-26);
+  for (const [id, input] of [
+    ["poster", "type"],
+    [sink.id, source.id],
+  ]) {
+    const incoming = root.cables.filter((c) => c.to.node === id);
+    expect(
+      Object.fromEntries(incoming.map((c) => [c.to.port, c.from.node])),
+    ).toEqual({ text: input, waves: "wave", palette: "colors" });
+  }
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+});

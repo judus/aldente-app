@@ -154,8 +154,10 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         Drag the grid to pan. Shift-drag to add nodes inside a rectangle or
         Shift-click individual nodes to toggle them. Click empty space to clear
         the selection. Drag a node outside controls and sockets to move it.
-        Choose Arrange selection to align nodes or distribute three or more with
-        equal gaps.
+        Alt-drag a node or selection to duplicate it. Escape cancels the copy.
+        Copies keep incoming cables and connections within the selection. Choose
+        Arrange selection to align nodes or distribute three or more with equal
+        gaps.
       </p>
       <p>
         Drag a selected node’s edges or lower-right grip to resize. Double-click

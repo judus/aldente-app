@@ -44,6 +44,8 @@ Bindings and canvas preferences are local to this browser and apply across workf
 
 Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle individual nodes. Click empty space to clear the selection. Drag a card by the header or empty space on its body. F fits the selection or scene. Space opens search.
 
+**Alt-drag** a node or any member of a selection to place a copy. Hold Alt when starting the drag. The preview follows snapping. Drop to select the copies, or press Escape to cancel. Like Duplicate, it keeps incoming cables, copies internal connections and leaves outgoing cables on the originals. One undo removes the entire copy.
+
 **Node appearance** sets an instance title or tints the selection. Reset restores the catalog defaults. **Frame selection** creates a group you can drag by its header. Double-click it to edit membership. Removing the frame keeps its nodes. **Add note** creates a plain text annotation. Titles, tints, frames and notes travel with workflow JSON. **Camera bookmarks** stay in the current workflow tab, per scene.
 
 **Auto arrange** previews the scene, selection, upstream or downstream nodes. Choose direction and gap, then apply in one undoable edit or cancel. Frames, their members, notes and nodes outside the scope stay in place. Compositions stay closed. Existing manual cable waypoints are preserved.
