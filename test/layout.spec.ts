@@ -294,3 +294,41 @@ test("node density menu stays on screen when the toolbar wraps", async ({
     "22px",
   );
 });
+
+test("body drag, cancellation, rectangle selection and pan tool", async ({
+  page: p,
+}) => {
+  const node = card(p, "type"),
+    before = await box(node);
+  const start = async () => {
+    await p.mouse.move(before.x + 4, before.y + before.height / 2);
+    await p.mouse.down();
+    await p.mouse.move(before.x + 54, before.y + before.height / 2, {
+      steps: 6,
+    });
+  };
+  await start();
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  await expect.poll(async () => (await box(node)).x).toBeCloseTo(before.x, 0);
+  await start();
+  await p.mouse.up();
+  await expect
+    .poll(async () => (await box(node)).x)
+    .toBeGreaterThan(before.x + 30);
+  await p.getByTitle("Undo").click();
+  const select = async () => {
+    await p.mouse.move(before.x - 18, before.y - 18);
+    await p.mouse.down();
+    await p.mouse.move(before.x + 24, before.y + 30, { steps: 8 });
+    await p.mouse.up();
+  };
+  await p.mouse.click(before.x - 18, before.y - 18);
+  await select();
+  await expect(node).toHaveClass(/chosen/);
+  await p.getByTitle("Pan tool").click();
+  await select();
+  await expect
+    .poll(async () => (await box(node)).x)
+    .toBeGreaterThan(before.x + 20);
+});

@@ -16,7 +16,7 @@ export function RoutingControls({ s, node, spec }: Props) {
   return (
     <>
       {spec.typeOptions && spec.error && (
-        <label className="wg-field">
+        <label className="wg-field nodrag">
           <span>Type</span>
           <select
             aria-label="Socket type"
@@ -40,7 +40,7 @@ export function RoutingControls({ s, node, spec }: Props) {
         </label>
       )}
       {routing && (
-        <button className="route-button" onClick={() => show(true)}>
+        <button className="route-button nodrag" onClick={() => show(true)}>
           <SlidersHorizontal />
           Edit{" "}
           {

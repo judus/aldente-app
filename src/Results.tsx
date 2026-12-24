@@ -34,7 +34,7 @@ function link(file: SavedResult, sidecar = false) {
 
 export function SavedFile({ file }: { file: SavedResult }) {
   return (
-    <div className="saved-file">
+    <div className="saved-file nodrag">
       {file.bytes === null ? (
         <span>File missing</span>
       ) : (
@@ -243,8 +243,8 @@ export function TargetWarning({
     );
   return footer ? (
     <span>
-      Drag to pan　 ·　 Scroll to zoom　 ·　 Shift-drag to select　 ·　
-      Right-click an input to unplug
+      Middle-drag to pan　 ·　 F to fit　 ·　 Shift to add　 ·　 Right-click an
+      input to unplug
     </span>
   ) : null;
 }

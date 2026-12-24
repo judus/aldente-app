@@ -4,14 +4,7 @@ import type { Print } from "./poster/Gallery.js";
 import { download } from "./download.js";
 import { Box, Boxes } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
-import {
-  demo,
-  server,
-  type ScalarResult,
-  catalog,
-  describe,
-  values,
-} from "./host.js";
+import { demo, server, type ScalarResult, catalog, describe } from "./host.js";
 import { definition, find } from "@werft/graph-model";
 import { Controls } from "./Controls.js";
 import { expose } from "./document.js";
@@ -29,7 +22,8 @@ export function Inspector({
   const linked = s.doc.definitions.find(
     (x) => x.id === node.type && x.publication,
   );
-  const info = describe(s.doc).instance(s.graph, node);
+  const { values, instance } = describe(s.doc);
+  const info = instance(s.graph, node);
   const d = s.key ? definition(s.doc, s.key) : undefined;
   return (
     <>
@@ -38,7 +32,7 @@ export function Inspector({
         spec={info}
         graph={s.graph}
         id={id}
-        v={values(s.doc, node)}
+        v={values(node)}
         set={(key, value) => s.setValue(id, key, value)}
       />
       <RoutingControls s={s} node={node} spec={info} />
@@ -145,9 +139,11 @@ export function Help() {
         <Box size={18} /> Canvas shortcuts
       </h3>
       <p>
-        Drag the grid to pan. Scroll to zoom. Drag a header to move a node.
-        Shift-click or Shift-drag to select several. Choose Arrange selection to
-        align nodes or distribute three or more with equal gaps.
+        Drag the grid to select in Select mode or move the view in Pan mode.
+        Middle-drag pans in either mode. Drag a node outside controls and
+        sockets to move it. Shift adds to selection. Press F to fit the
+        selection or scene. Choose Arrange selection to align nodes or
+        distribute three or more with equal gaps.
       </p>
       <p>
         Drag a selected node’s edges or lower-right grip to resize. Double-click

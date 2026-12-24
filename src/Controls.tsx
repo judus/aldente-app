@@ -246,7 +246,7 @@ export function Controls({
           graph.cables.some((w) => w.to.node === id && w.to.port === c.key);
         return (
           <div
-            className="schema-field"
+            className="schema-field nodrag"
             key={element.key}
             title={
               connected
@@ -271,7 +271,7 @@ export function Controls({
       case "group":
         return (
           <details key={index} open={!element.collapsed}>
-            <summary>{element.label}</summary>
+            <summary className="nodrag">{element.label}</summary>
             <div className="schema-stack">{element.children.map(render)}</div>
           </details>
         );

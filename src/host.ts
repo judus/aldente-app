@@ -319,4 +319,4 @@ export function sourceName(type: string) {
 }
 const nodes = remote ?? demo?.catalog;
 if (!nodes) throw Error("Missing Studio host");
-export const { catalog, describe, values, parse } = graphEngine(nodes);
+export const { catalog, describe, parse } = graphEngine(nodes);

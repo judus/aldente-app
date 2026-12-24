@@ -1,3 +1,4 @@
+import { useCanvasKeys } from "./useCanvasKeys.js";
 import { CompositionLibrary, PublishDialog } from "./CompositionUI.js";
 import { install, ref, availableUpdate } from "./compositionLibrary.js";
 import "./compositionLibrary.css";
@@ -17,15 +18,10 @@ import { readWorkflow } from "./recovery.js";
 import { RunBar, RunPanel } from "./RunPanel.js";
 import { useQueue } from "./useQueue.js";
 import { useRuns } from "./useRuns.js";
+import { lazy, Suspense, useRef, useState, useReducer } from "react";
 import {
-  lazy,
-  Suspense,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useReducer,
-} from "react";
-import {
+  Hand,
+  MousePointer2,
   FileCode2,
   FolderOpen,
   ListOrdered,
@@ -95,6 +91,7 @@ type Menu = {
 export function Studio({ storage }: { storage: WorkflowStorage }) {
   const w = useWorkflows(storage);
   const s = useProject(w);
+  const [pan, setPan] = useState(false);
   const [inspector, showInspector] = useState(false);
   const preferences = useLayoutPreferences();
   const { layout } = preferences;
@@ -268,79 +265,25 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     setPanel(undefined);
     popup(undefined);
   }
-  useLayoutEffect(() => {
-    function shortcuts(e: KeyboardEvent) {
-      if (
-        document.querySelector("dialog[open]") ||
-        source !== undefined ||
-        publishing ||
-        group ||
-        preview !== undefined ||
-        w.prompt ||
-        menu?.centered
-      )
-        return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        popup(undefined);
-        w.request(e.shiftKey ? "Save As" : "Save");
-        return;
-      }
-      if (e.key === "Escape") {
-        popup(undefined);
-        s.report("");
-        return;
-      }
-      if (
-        e.target instanceof Element &&
-        e.target.closest("input,textarea,select,[contenteditable=true]")
-      )
-        return;
-
-      const mod = e.ctrlKey || e.metaKey;
-      if (
-        (mod && e.key.toLowerCase() === "k") ||
-        (!mod &&
-          !e.altKey &&
-          e.code === "Space" &&
-          !(e.target instanceof Element && e.target.closest("button,a")))
-      ) {
-        e.preventDefault();
-        if (!e.repeat) searchNodes();
-        return;
-      }
-      switch (e.key.toLowerCase()) {
-        case "z":
-          if (mod) {
-            e.preventDefault();
-            popup(undefined);
-            s.history(e.shiftKey);
-          }
-          break;
-
-        case "d":
-          if (mod && active.length) {
-            e.preventDefault();
-            copy();
-          }
-          break;
-        case "g":
-          if (mod && active.length) {
-            e.preventDefault();
-            groupNodes();
-          }
-          break;
-        case "delete":
-        case "backspace":
-          if (active.length) {
-            e.preventDefault();
-            removeNodes();
-          }
-          break;
-      }
-    }
-    window.addEventListener("keydown", shortcuts);
-    return () => window.removeEventListener("keydown", shortcuts);
+  useCanvasKeys({
+    disabled: !!(
+      source !== undefined ||
+      publishing ||
+      group ||
+      preview !== undefined ||
+      w.prompt ||
+      menu?.centered
+    ),
+    close: () => popup(undefined),
+    save: (as) => w.request(as ? "Save As" : "Save"),
+    session: s,
+    searchNodes,
+    fit: () => api.current?.fitSelection(),
+    copy,
+    groupNodes,
+    removeNodes,
+    hasSelection: !!active.length,
+    canCompose: !!active.length,
   });
   const tools = [
     [Box, "Node library"],
@@ -530,6 +473,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           }}
         >
           <Canvas
+            pan={pan}
             key={w.active.id + ":" + epoch + ":" + s.key}
             session={s}
             queue={q}
@@ -574,6 +518,20 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             </div>
           )}
           <div className="floating camera">
+            <button
+              title="Select tool"
+              aria-pressed={!pan}
+              onClick={() => setPan(false)}
+            >
+              <MousePointer2 />
+            </button>
+            <button
+              title="Pan tool"
+              aria-pressed={pan}
+              onClick={() => setPan(true)}
+            >
+              <Hand />
+            </button>
             <button title="Zoom out" onClick={() => api.current?.zoom(0.8)}>
               <Minus />
             </button>

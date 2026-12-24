@@ -18,7 +18,7 @@ import {
   type Point,
 } from "@werft/graph-web";
 import { same } from "@werft/graph-web/compositions";
-import { demo, server, catalog, describe, values } from "./host.js";
+import { demo, server, catalog, describe } from "./host.js";
 import { type Socket, type Block } from "@werft/graph-model";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "./useProject.js";
@@ -36,6 +36,7 @@ export const cardWidth = (type: string) =>
   demo?.widths[type] ?? (type === "preview_pdf_v1" ? 420 : 300);
 export type CanvasProps = {
   session: Session;
+  pan: boolean;
   layout: LayoutOptions;
   queue: Queue;
   api: (api: EditorAPI) => void;
@@ -48,6 +49,7 @@ export type CanvasProps = {
 };
 export function Canvas({
   session: s,
+  pan,
   layout,
   queue,
   api,
@@ -59,7 +61,7 @@ export function Canvas({
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
-  const { instance, compatible, port: socket } = describe(doc);
+  const { values, instance, compatible, port: socket } = describe(doc);
   const outputs = useMemo(
     () => demo?.execute({ ...doc, root: graph }) ?? [],
     [doc, graph],
@@ -70,7 +72,7 @@ export function Canvas({
   }
   const cards: Card[] = graph.nodes.map((n) => {
     const def = instance(graph, n);
-    const v = values(doc, n);
+    const v = values(n);
     const set: SetField = (field, value) => s.setValue(n.id, field, value);
     const builtin = Object.hasOwn(catalog, n.type);
     const link = doc.definitions.find((d) => d.id === n.type)?.publication;
@@ -111,7 +113,7 @@ export function Canvas({
       body: demo?.body(n, def, v, set, outputs) ?? (
         <>
           {link ? (
-            <button className="inside linked" onClick={() => open(n)}>
+            <button className="inside linked nodrag" onClick={() => open(n)}>
               <Link2 size={16} />
               Linked · v{link.version}
               {newer && <small>v{newer.version} available</small>}
@@ -119,7 +121,7 @@ export function Canvas({
             </button>
           ) : (
             !builtin && (
-              <button className="inside" onClick={() => open(n)}>
+              <button className="inside nodrag" onClick={() => open(n)}>
                 <Boxes size={16} />
                 Edit composition
                 <ChevronRight size={16} />
@@ -141,7 +143,7 @@ export function Canvas({
             />
           )}
           {n.type === "preview_text_v1" && (
-            <pre className="node-preview">
+            <pre className="node-preview nodrag">
               {String(
                 queue.here?.outputs.findLast(
                   (o) => o.preview && o.id === s.address(n.id) + "/result",
@@ -175,6 +177,7 @@ export function Canvas({
   });
   return (
     <Editor
+      pan={pan}
       cards={cards}
       layout={layout}
       onCollapse={(id, collapsed) =>

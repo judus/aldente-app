@@ -137,3 +137,8 @@
 .wg-card[data-sized="true"] .schema-field .wg-field.text > span:first-child {
   flex: 0 0 auto;
 }
+
+.camera button[aria-pressed="true"] {
+  background: #21445c;
+  color: #83dcff;
+}

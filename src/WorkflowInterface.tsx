@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Plus, X, KeyRound, Copy, Plug } from "lucide-react";
 import { same } from "@werft/graph-web/compositions";
 import { find, type Values } from "@werft/graph-model";
-import { server, describe, values } from "./host.js";
+import { server, describe } from "./host.js";
 import { Modal } from "./Modal.js";
 import type { Session } from "./useProject.js";
 import type { Manager } from "./useWorkflows.js";
@@ -13,10 +13,10 @@ import type { Queue } from "./useQueue.js";
 type Side = "parameters" | "inputs" | "outputs";
 const sides = ["parameters", "inputs", "outputs"] as const;
 function fields(s: Session) {
-  const { instance } = describe(s.doc);
+  const { instance, values } = describe(s.doc);
   return s.doc.root.nodes.flatMap((node, index) => {
     const info = instance(s.doc.root, node);
-    const defaults = values(s.doc, node);
+    const defaults = values(node);
     const options = info.controls.map((c) => ({
       side: "parameters" as Side,
       port: c.key,

@@ -56,7 +56,7 @@ function Waves({
       <svg viewBox="0 0 360 94" className="scope">
         <Lines v={v} stroke="#58e2d2" small />
       </svg>
-      <div className="switcher">
+      <div className="switcher nodrag">
         {["Knobs", "Faders"].map((label, i) => (
           <button
             key={i}
@@ -67,7 +67,7 @@ function Waves({
           </button>
         ))}
       </div>
-      <div className="meters">
+      <div className="meters nodrag">
         {list.map((c) => {
           if (c.kind !== "integer") return null;
           const value = Number(v[c.key]);
@@ -85,7 +85,7 @@ function Waves({
               />
             );
           return (
-            <label className="fader" key={c.key}>
+            <label className="fader nodrag" key={c.key}>
               <span>{c.label}</span>
               <input
                 aria-label={c.label}
