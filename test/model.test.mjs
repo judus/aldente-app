@@ -554,3 +554,56 @@ test("one description resolves a scene without enumerating the catalog per card"
   }
   assert.equal(reads, 1);
 });
+
+test("validate portable presentation independently of type controls", () => {
+  const engine = graphEngine({
+    source: {
+      title: "Source",
+      category: "Test",
+      inputs: [],
+      outputs: [],
+      controls: [],
+    },
+  });
+  const a = { ...node("a", "source"), title: "Local", tint: "#ffaa88" };
+  const frame = {
+    id: "frame",
+    kind: "frame",
+    members: ["a"],
+    tint: "#456abc",
+    text: "Group",
+    position: { x: 0, y: 0 },
+  };
+  const doc = {
+    format: 1,
+    definitions: [],
+    root: { nodes: [a], cables: [], annotations: [frame] },
+  };
+  const parsed = engine.parse(doc);
+  assert.deepEqual(parsed.root, doc.root);
+  assert.equal(engine.describe(parsed).spec("source").title, "Source");
+  for (const invalid of [
+    { tint: "red" },
+    { title: "  " },
+    { title: "two\nlines" },
+  ]) {
+    assert.throws(() =>
+      engine.parse({
+        ...doc,
+        root: { ...doc.root, nodes: [{ ...a, ...invalid }] },
+      }),
+    );
+  }
+  for (const invalid of [
+    { members: ["missing"] },
+    { members: ["a", "a"] },
+    { id: "a" },
+  ]) {
+    assert.throws(() =>
+      engine.parse({
+        ...doc,
+        root: { ...doc.root, annotations: [{ ...frame, ...invalid }] },
+      }),
+    );
+  }
+});

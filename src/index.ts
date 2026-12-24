@@ -28,6 +28,16 @@ export {
   type Values,
   type Definition,
 } from "./schema.js";
+/** A loop's per-item path and its completion are distinct dependency vertices. */
+export function loopLink({ from, to }: Cable, loops: ReadonlySet<string>) {
+  return {
+    feedback: loops.has(to.node) && to.port === "return",
+    completion:
+      loops.has(from.node) && ["results", "resultCount"].includes(from.port),
+    perItem:
+      loops.has(from.node) && ["send", "index", "count"].includes(from.port),
+  };
+}
 function need<T>(v: T | undefined, message: string): T {
   if (v === undefined) throw Error(message);
   return v;
@@ -347,13 +357,10 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
         if (used.has(key)) throw Error("Input already connected");
         used.add(key);
         const { from, to } = c;
+        const link = loopLink(c, loops);
         connect(
-          loops.has(from.node) && ["results", "resultCount"].includes(from.port)
-            ? from.node + "#done"
-            : from.node,
-          loops.has(to.node) && to.port === "return"
-            ? to.node + "#done"
-            : to.node,
+          link.completion ? from.node + "#done" : from.node,
+          link.feedback ? to.node + "#done" : to.node,
         );
       }
       // Composition boundaries are opaque to editing, so reject cycles at this level too.
