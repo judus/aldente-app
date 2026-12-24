@@ -28,3 +28,32 @@ test("run examples offline without a workflow API", async ({ page }) => {
   }
   expect(requests).toEqual([]);
 });
+test("CV proof pauses before download and supports cancellation offline", async ({
+  page,
+}) => {
+  page.on("pageerror", (e) => {
+    throw e;
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Example workflows" }).click();
+  await page.context().setOffline(true);
+  await page.getByText("CV Review", { exact: true }).click();
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await run.click();
+  const next = page.getByRole("button", { name: "Continue", exact: true });
+  await expect(next).toBeVisible();
+  await expect(page.locator('canvas[aria-label="PDF page 1"]')).toBeVisible();
+  await page.getByLabel("Next PDF page").click();
+  await expect(page.locator('canvas[aria-label="PDF page 2"]')).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByLabel("Outputs", { exact: true }).click();
+  await expect(page.getByText("Download PDF")).toHaveCount(0);
+  await run.click();
+  await next.click();
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF", exact: true }).click();
+  expect((await downloaded).suggestedFilename()).toMatch(
+    /^Mira-Linden-.*\.pdf$/,
+  );
+  await expect(page.getByText("Download workflow JSON")).toBeVisible();
+});

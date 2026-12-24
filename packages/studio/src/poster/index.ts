@@ -1,36 +1,71 @@
 import "./poster.css";
-import type { Project } from "@maduser/aldente/graph";
-import type { Result } from "../results/Output.js";
+import { graphEngine, type Project } from "@maduser/aldente/graph";
+import { catalog as poster, execute as preview } from "@aldente-example/poster";
+import { cvCatalog } from "@aldente-example/cv-studio";
+import { builtins, type Effect } from "@maduser/aldente/runtime";
 import BrowserWorker from "./worker.ts?worker&inline";
-export { catalog, execute } from "@aldente-example/poster";
 export { initial } from "./sample.js";
 export { Gallery } from "./Gallery.js";
 export { Examples } from "./Examples.js";
-export { body, swatches, tints, inks, widths } from "./cards.js";
+export { body, swatches, tints, inks, widths, ImportYaml } from "./cards.js";
+export const catalog = { ...poster, ...builtins, ...cvCatalog };
+const engine = graphEngine(catalog);
+export const execute = (doc: Project): ReturnType<typeof preview> =>
+  preview(doc, engine);
 
-export async function run(doc: Project): Promise<Result[]> {
+export function run(doc: Project, receive: (event: Effect) => void) {
   const worker = new BrowserWorker();
-  let timer: number | undefined;
-  try {
-    return await new Promise<Result[]>((resolve, reject) => {
-      timer = window.setTimeout(
-        () => reject(new Error("This run exceeded 15 seconds.")),
-        15000,
-      );
-      worker.onerror = () =>
-        reject(new Error("Could not start the browser worker."));
-      worker.onmessageerror = () =>
-        reject(new Error("Could not read worker output."));
-      worker.onmessage = ({
-        data,
-      }: MessageEvent<{ results: Result[] } | { error: string }>) => {
-        if ("error" in data) reject(new Error(data.error));
-        else resolve(data.results);
-      };
-      worker.postMessage(doc);
-    });
-  } finally {
+  let timer: number,
+    finished = false,
+    paused = false;
+  let cancel: () => void, timedOut: () => void;
+  let deadline = performance.now() + 15000;
+  let remaining = 0;
+  const done = new Promise<void>((resolve, reject) => {
+    timedOut = () => reject(Error("This run exceeded 15 seconds."));
+    function arm() {
+      timer = window.setTimeout(timedOut, deadline - performance.now());
+    }
+    cancel = () => reject(new DOMException("Cancelled", "AbortError"));
+    worker.onerror = () => reject(Error("Could not start the browser worker."));
+    worker.onmessageerror = () =>
+      reject(Error("Could not read worker output."));
+    worker.onmessage = ({
+      data,
+    }: MessageEvent<
+      { event: Effect } | { error: string } | { done: true }
+    >) => {
+      if ("error" in data) {
+        reject(Error(data.error));
+        return;
+      }
+      if ("done" in data) {
+        resolve();
+        return;
+      }
+      if (data.event.kind === "review") {
+        window.clearTimeout(timer);
+        paused = true;
+        remaining = deadline - performance.now();
+      }
+      receive(data.event);
+    };
+    arm();
+    worker.postMessage(doc);
+  }).finally(() => {
+    finished = true;
     window.clearTimeout(timer);
     worker.terminate();
-  }
+  });
+  return {
+    done,
+    cancel: () => cancel(),
+    resume() {
+      if (!paused || finished) return;
+      paused = false;
+      deadline = performance.now() + remaining;
+      timer = window.setTimeout(timedOut, remaining);
+      worker.postMessage("resume");
+    },
+  };
 }

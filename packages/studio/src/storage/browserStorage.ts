@@ -26,17 +26,53 @@ function firstWorkspace() {
 }
 
 export async function openBrowserStorage(blocked: () => void) {
-  const db = await openDB<Database>("aldente.graph.studio", 2, {
+  const db = await openDB<Database>("aldente.graph.studio", 3, {
     blocked,
     blocking() {
       db.close();
     },
-    upgrade(db, oldVersion) {
+    upgrade(db, oldVersion, _, tx) {
       if (oldVersion < 1) {
         db.createObjectStore("session");
         db.createObjectStore("workflows", { keyPath: "id" });
       }
-      db.createObjectStore("releases", { keyPath: "entry" });
+      if (oldVersion < 2)
+        db.createObjectStore("releases", { keyPath: "entry" });
+      if (oldVersion === 2) {
+        const migrate = (raw: unknown) => {
+          if (raw === null) return;
+          const doc = raw as import("@maduser/aldente/graph").Project;
+          for (const scene of [
+            doc.root,
+            ...doc.definitions.map((d) => d.graph),
+          ]) {
+            for (const n of scene.nodes) {
+              if (n.type === "output_text" || n.type === "length")
+                n.type += "_v1";
+              if (n.type === "message") {
+                n.type = "text_v1";
+                n.values.text ??= "North Atlantic";
+              }
+            }
+          }
+          parse(doc);
+        };
+        const files = tx.objectStore("workflows"),
+          versions = tx.objectStore("releases");
+        void Promise.all([files.getAll(), versions.getAll()])
+          .then(([rows, releases]) => {
+            for (const row of rows) {
+              migrate(row.saved);
+              migrate(row.draft);
+              void files.put(row);
+            }
+            for (const release of releases) {
+              migrate(release.bundle);
+              void versions.put(release);
+            }
+          })
+          .catch(() => tx.abort());
+      }
     },
   });
   const tx = db.transaction(["session", "workflows", "releases"], "readwrite");

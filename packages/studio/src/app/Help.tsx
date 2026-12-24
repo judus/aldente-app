@@ -127,7 +127,9 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
           Use Examples to open a fresh workflow. In Sea to Sand, connect Send to
           your per-item logic and return one result to For Each. Run executes a
           snapshot in a browser worker. Use Print preview or Output text to
-          collect results. Download any you want to keep before closing the tab.
+          collect results. In CV Review, run the graph, inspect the PDF, then
+          choose Continue to prepare the downloads or Cancel to discard the run.
+          Workflow JSON includes the YAML you imported.
         </p>
       )}
     </>

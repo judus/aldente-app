@@ -85,7 +85,7 @@ export function CanvasMenu({
               <Boxes /> Collapse loop into composition
             </button>
           )}
-          {single && server && !instance && (
+          {single && catalog[single.type]?.error && !instance && (
             <button
               onClick={() => {
                 s.edit((g) => {

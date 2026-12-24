@@ -1,6 +1,9 @@
+import { cvReview } from "@aldente-example/cv-studio";
+import yaml from "@aldente-example/cv-studio/assets/mira.yaml?raw";
 import { useState } from "react";
 import {
   BookOpen,
+  FileText,
   ChevronRight,
   GalleryHorizontalEnd,
   PanelsTopLeft,
@@ -32,6 +35,13 @@ const examples = [
       "Price a poster order and offer free shipping above a threshold.",
     icon: Split,
     create: printShop,
+  },
+  {
+    name: "CV Review",
+    icon: FileText,
+    description:
+      "Edit Mira Linden’s YAML, review five PDF pages and approve the download.",
+    create: () => cvReview(yaml),
   },
 ];
 export function Examples({ workflows }: { workflows: Manager }) {

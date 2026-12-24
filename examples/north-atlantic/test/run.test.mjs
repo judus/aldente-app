@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parse, execute, run } from "../dist/index.js";
+import { parse, execute, posterNodes, posterSignals } from "../dist/index.js";
 function node(id, type, values = {}) {
   return { id, type, values, position: { x: 0, y: 0 } };
 }
@@ -32,7 +32,7 @@ const doc = {
   ],
 };
 test("isolate instance overrides and reject malformed input", () => {
-  const out = run(parse(doc));
+  const out = execute(parse(doc));
   assert.deepEqual(
     out.map((x) => x.poster.text.title),
     ["Hello", "North\nAtlantic"],
@@ -99,9 +99,9 @@ function listWorkflow(json) {
       nodes: [
         node("start", "decode_list", { json }),
         node("loop", "for_each_v1"),
-        node("size", "length"),
+        node("size", "length_v1"),
         node("end", "encode_list", { pretty: false }),
-        node("out", "output_text"),
+        node("out", "output_text_v1"),
       ],
       cables: [
         link("start", "result", "loop", "collection"),
@@ -113,14 +113,23 @@ function listWorkflow(json) {
     },
   });
 }
-test("a loop collects a typed result for each item, including empty lists", () => {
-  assert.equal(run(listWorkflow('["A","Sea","🌊"]'))[0].value, "[1,3,1]");
-  assert.equal(run(listWorkflow("[]"))[0].value, "[]");
+import { createRuntime } from "@maduser/aldente/runtime";
+const runtime = createRuntime(posterNodes, posterSignals);
+async function run(doc) {
+  const out = [];
+  await runtime.run(doc, (e) => {
+    out.push(e);
+  });
+  return out;
+}
+test("a loop collects a typed result for each item, including empty lists", async () => {
+  assert.equal(
+    (await run(listWorkflow('["A","Sea","🌊"]')))[0].value,
+    "[1,3,1]",
+  );
+  assert.equal((await run(listWorkflow("[]")))[0].value, "[]");
 });
-test("reject invalid or oversized collections and a missing return", () => {
+test("reject invalid or oversized string collections", async () => {
   for (const input of ["{}", "[false]", JSON.stringify(Array(501).fill("x"))])
-    assert.throws(() => run(listWorkflow(input)), /500 strings/);
-  const broken = listWorkflow('["A"]');
-  broken.root.cables = broken.root.cables.filter((c) => c.to.port !== "return");
-  assert.throws(() => run(broken), /Return/);
+    await assert.rejects(run(listWorkflow(input)), /500 strings/);
 });

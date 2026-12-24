@@ -4,7 +4,8 @@
   "type": "module",
   "license": "UNLICENSED",
   "workspaces": [
-    "examples/north-atlantic"
+    "examples/north-atlantic",
+    "examples/cv-studio"
   ],
   "exports": {
     "./editor": "./packages/editor/dist/index.js",
@@ -26,7 +27,7 @@
     "packages/runtime/dist"
   ],
   "scripts": {
-    "build:core": "tsc -p packages/editor && tsc -p packages/graph && tsc -p packages/runtime && npm run build -w examples/north-atlantic",
+    "build:core": "tsc -p packages/editor && tsc -p packages/graph && tsc -p packages/runtime && npm run build -w examples/north-atlantic && tsc -p examples/cv-studio",
     "build:studio": "cd packages/studio && tsc --noEmit && vite build --base ./ --manifest && node release.mjs",
     "build:example": "cd packages/studio && vite build --mode poster --outDir dist-demo --base ./",
     "build": "npm run build:core && npm run build:studio",
@@ -50,14 +51,11 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
     "@lezer/highlight": "^1.2.5",
-    "@pdf-lib/fontkit": "^1.1.1",
     "@xyflow/react": "12.12.1",
     "codemirror": "^6.0.2",
     "idb": "^8.0.4",
     "lucide-react": "^0.577.0",
-    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "6.5.438",
-    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

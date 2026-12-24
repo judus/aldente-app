@@ -41,7 +41,7 @@ export function tides(): Project {
         block("equals", { x: 50, y: 300 }, "match"),
         block("select", { x: 470, y: 330 }, "pick"),
         block("encode_list", { x: 770, y: 0 }, "encode"),
-        block("output_text", { x: 1150, y: 0 }, "out"),
+        block("output_text_v1", { x: 1150, y: 0 }, "out"),
       ],
       cables: [
         wire("json", "result", "loop", "collection"),
@@ -82,7 +82,7 @@ export function printShop(): Project {
           ...block("join_text", { x: 1080, y: 300 }, "report"),
           values: { separator: " CHF · " },
         },
-        block("output_text", { x: 1440, y: 300 }, "out"),
+        block("output_text_v1", { x: 1440, y: 300 }, "out"),
       ],
       cables: [
         wire("quantity", "result", "price", "a"),

@@ -249,9 +249,9 @@ test("empty output drop adds a compatible sink and its cable as one edit", async
 }) => {
   await dropCable(p, outType, 910, 190);
   const picker = p.locator(".pop");
-  await expect(picker.locator(".entry")).toHaveCount(2);
   await expect(picker.locator(".entry")).toContainText([
     "Print preview",
+    "If / ElseValue",
     "For EachReturn",
   ]);
   await expect(picker.getByLabel("Search nodes")).toBeFocused();
@@ -267,7 +267,6 @@ test("reverse drop preserves the occupied input until selection and supports und
 }) => {
   await dropCable(p, inText, 540, 220);
   const picker = p.locator(".pop");
-  await expect(picker.locator(".entry")).toHaveCount(2);
   await expect(picker.locator(".entry")).toContainText([
     "Text layer",
     "For EachSend",

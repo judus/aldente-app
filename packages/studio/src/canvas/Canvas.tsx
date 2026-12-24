@@ -9,7 +9,8 @@ import { duplicate } from "../graph/selection.js";
 import { moveItems, items, connect } from "../graph/document.js";
 import type { CableDrop } from "@maduser/aldente/editor";
 import { Controls, type SetField } from "../nodes/Controls.js";
-import { useMemo } from "react";
+import { LocalPreviews } from "../execution/useBrowserRuns.js";
+import { useMemo, useContext } from "react";
 import {
   Editor,
   type LayoutOptions,
@@ -23,10 +24,7 @@ import { demo, server, catalog, describe } from "../host/host.js";
 import { type Socket, type Block } from "@maduser/aldente/graph";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "../graph/useProject.js";
-const PdfPreview =
-  import.meta.env.MODE === "poster"
-    ? undefined
-    : (await import("../results/PdfPreview.js")).PdfPreview;
+import { PdfPreview } from "../results/PdfPreview.js";
 const inks: Record<string, string> = {
   "Maduser\\Aldente\\Graph\\NodeError": "#ff827f",
   string: "#c6a2ff",
@@ -64,6 +62,7 @@ export function Canvas({
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
+  const local = useContext(LocalPreviews);
   const { values, instance, compatible, port: socket } = describe(doc);
   const outputs = useMemo(
     () => demo?.execute({ ...doc, root: graph }) ?? [],
@@ -76,6 +75,7 @@ export function Canvas({
   const loops = loopIds(graph);
   const cards: Card[] = graph.nodes.map((n) => {
     const def = instance(graph, n);
+    const value = local.get(s.address(n.id));
     const v = values(n);
     const set: SetField = (field, value) => s.setValue(n.id, field, value);
     const builtin = Object.hasOwn(catalog, n.type);
@@ -137,9 +137,10 @@ export function Canvas({
               </button>
             )
           )}
-          {PdfPreview && n.type === "preview_pdf_v1" && !n.collapsed && (
+          {n.type === "preview_pdf_v1" && !n.collapsed && (
             <PdfPreview
               key={preview?.id}
+              bytes={value instanceof Uint8Array ? value : undefined}
               url={
                 server && queue.here && preview
                   ? server.base +
@@ -154,14 +155,25 @@ export function Canvas({
           {n.type === "preview_text_v1" && (
             <pre className="node-preview nodrag">
               {String(
-                queue.here?.capture
-                  ? (queue.observations.get(s.address(n.id))?.outputs.result ??
-                      "Unavailable")
-                  : (queue.here?.outputs.findLast(
-                      (o) => o.preview && o.id === s.address(n.id) + "/result",
-                    )?.value ?? "Run to preview"),
+                typeof value === "string"
+                  ? value
+                  : queue.here?.capture
+                    ? (queue.observations.get(s.address(n.id))?.outputs
+                        .result ?? "Unavailable")
+                    : (queue.here?.outputs.findLast(
+                        (o) =>
+                          o.preview && o.id === s.address(n.id) + "/result",
+                      )?.value ?? "Run to preview"),
               )}
             </pre>
+          )}
+          {demo && n.type === "yaml_document_v1" && (
+            <demo.ImportYaml
+              set={set}
+              connected={graph.cables.some(
+                (c) => c.to.node === n.id && c.to.port === "yaml",
+              )}
+            />
           )}
           <Controls
             inlineInputs

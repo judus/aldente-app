@@ -120,3 +120,27 @@ dialog:has(.examples) {
     display: none;
   }
 }
+.demo-yaml {
+  background: #161e28;
+  padding: 10px;
+  border-radius: 6px;
+  color: #bed3e6;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.demo-yaml input {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+}
+.demo-yaml input::file-selector-button {
+  border: 0;
+  color: #06212c;
+  background: #67d3fc;
+  border-radius: 4px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.examples button:nth-of-type(4) svg:first-child {
+  color: #c4a0ff;
+}

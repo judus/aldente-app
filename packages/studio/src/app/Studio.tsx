@@ -25,7 +25,7 @@ import { Results, TargetWarning } from "../results/Results.js";
 import { readWorkflow } from "../results/recovery.js";
 import { RunBar, RunPanel } from "../execution/RunPanel.js";
 import { useQueue } from "../execution/useQueue.js";
-import { usePosterRuns } from "../execution/usePosterRuns.js";
+import { LocalPreviews, useBrowserRuns } from "../execution/useBrowserRuns.js";
 import { lazy, Suspense, useRef, useState } from "react";
 import {
   Settings2,
@@ -80,9 +80,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const { layout } = preferences;
   const [panel, setPanel] = useState<Panel>();
   const q = useQueue(w, s.report, () => setPanel("Run queue"));
-  const poster = usePosterRuns(w, s.report, () => setPanel("Outputs"));
-  const { outputs, clear } = server ? q : poster;
-  const { run, busy } = poster;
+  const browser = useBrowserRuns(w, s.report, () => setPanel("Outputs"));
+  const { outputs, clear } = server ? q : browser;
+  const { run, running, review } = browser;
   const [preview, view] = useState<number>();
 
   const [epoch, reset] = useState(0);
@@ -212,10 +212,28 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           </button>
           {server ? (
             <RunBar q={q} w={w} />
+          ) : running ? (
+            <>
+              {review ? (
+                <button
+                  className="run"
+                  onClick={browser.resume}
+                  title="Approve this run and continue"
+                >
+                  <Play size={15} />
+                  Continue{browser.doc !== w.active.doc ? " original run" : ""}
+                </button>
+              ) : (
+                <span>Running…</span>
+              )}
+              <button onClick={running.cancel} title="Cancel this run">
+                Cancel
+              </button>
+            </>
           ) : (
-            <button className="run" disabled={busy} onClick={run}>
+            <button className="run" onClick={run}>
               <Play size={15} fill="currentColor" />
-              {busy ? "Running…" : "Run"}
+              Run
             </button>
           )}
           <button
@@ -309,7 +327,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             {panel === "Outputs" &&
               (outputs.length ? (
                 <>
-                  <button onClick={clear}>Clear outputs</button>
+                  <button disabled={!server && !!running} onClick={clear}>
+                    Clear outputs
+                  </button>
                   {outputs.map((item, i) => (
                     <Output
                       key={i}
@@ -336,16 +356,18 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             )}
           </aside>
         )}
-        <CanvasWorkspace
-          s={s}
-          q={q}
-          actions={actions}
-          preferences={preferences}
-          bindings={shortcuts.map}
-          openLibrary={() => toggle("Node library")}
-          showInspector={showInspector}
-          epoch={epoch}
-        />
+        <LocalPreviews.Provider value={browser.previews}>
+          <CanvasWorkspace
+            s={s}
+            q={q}
+            actions={actions}
+            preferences={preferences}
+            bindings={shortcuts.map}
+            openLibrary={() => toggle("Node library")}
+            showInspector={showInspector}
+            epoch={epoch}
+          />
+        </LocalPreviews.Provider>
         {inspector && (
           <aside className="panel inspector" aria-label="Node properties">
             <div className="heading">

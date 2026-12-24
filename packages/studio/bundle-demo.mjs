@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const target = new URL("dist-demo/", import.meta.url);
 const { version } = JSON.parse(
-  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+  readFileSync(new URL("./demo.json", import.meta.url), "utf8"),
 );
 writeFileSync(
   new URL("package.json", target),
@@ -11,11 +11,22 @@ writeFileSync(
       name: "@aldente-example/browser",
       private: true,
       version,
-      files: ["index.html", "assets"],
+      files: ["index.html", "assets", "font-licenses.txt"],
     },
     null,
     2,
   ),
+);
+writeFileSync(
+  new URL("font-licenses.txt", target),
+  ["FONT-LICENSE.txt", "LIBERATION-LICENSE.txt"]
+    .map((file) =>
+      readFileSync(
+        new URL("../../examples/cv-studio/assets/" + file, import.meta.url),
+        "utf8",
+      ),
+    )
+    .join("\n"),
 );
 execFileSync(
   "npm",

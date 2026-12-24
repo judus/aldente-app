@@ -4,13 +4,41 @@ import type { PDFDocumentProxy, getDocument } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 import "./pdf.css";
 
-export function PdfPreview({ url }: { url: string | undefined }) {
+const local =
+  import.meta.env.MODE === "poster" ? await import("./localPdf.js") : undefined;
+export function PdfPreview({
+  url,
+  bytes,
+}: {
+  url: string | undefined;
+  bytes: Uint8Array | undefined;
+}) {
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [issue, setIssue] = useState("");
   const [page, turn] = useState(1);
   const [zoom, scale] = useState(1);
   const view = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    setPdf(undefined);
+    setIssue("");
+    turn(1);
+    scale(1);
+    if (bytes && local) {
+      let active = true;
+      const session = local.openLocalPdf(bytes);
+      void session.promise.then(
+        (doc) => {
+          if (active) setPdf(doc);
+        },
+        (e) => {
+          if (active) setIssue("Cannot open PDF. " + String(e));
+        },
+      );
+      return () => {
+        active = false;
+        void session.destroy();
+      };
+    }
     if (!url) return;
     const abort = new AbortController();
     let task: ReturnType<typeof getDocument> | undefined;
@@ -40,7 +68,7 @@ export function PdfPreview({ url }: { url: string | undefined }) {
       abort.abort();
       void task?.destroy();
     };
-  }, [url]);
+  }, [url, bytes]);
 
   useEffect(() => {
     const box = view.current;
@@ -137,7 +165,12 @@ export function PdfPreview({ url }: { url: string | undefined }) {
         <div className="pdf-page" tabIndex={0} ref={view} />
       ) : (
         <div className="pdf-empty" role={issue ? "alert" : "status"}>
-          {issue || (url ? "Opening PDF…" : "Queue to preview")}
+          {issue ||
+            (url || bytes
+              ? "Opening PDF…"
+              : local
+                ? "Run to preview"
+                : "Queue to preview")}
         </div>
       )}
     </div>
