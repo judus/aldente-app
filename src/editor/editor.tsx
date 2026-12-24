@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
   type MouseEvent,
 } from "react";
 
@@ -17,114 +16,21 @@ import {
   useStoreApi,
   useReactFlow,
   ReactFlowProvider,
-  type Viewport,
 } from "@xyflow/react";
-import type { Point, Endpoint, Cable } from "./compositions.js";
-import { translateCable } from "./compositions.js";
+import type { Point } from "../compositions.js";
+
 import {
   arrange,
   defaultLayout,
   guideMove,
-  type Arrangement,
-  type LayoutOptions,
-  type Size,
   type Bounds,
   type Guide,
-} from "./layout.js";
-import { type Resize } from "./resize.js";
-import { Wire, type WireEdge } from "./wire.js";
-export type { Viewport };
-export type Port = {
-  id: string;
-  label: string;
-  color: string;
-  at?: Point;
-};
-export type Card = {
-  id: string;
-  position: Point;
-  title: string;
-  backdrop?: boolean;
-  fixedOpen?: boolean;
-  members?: readonly string[];
-  headerAction?: ReactNode;
-  inputs: Port[];
-  outputs: Port[];
-  bottomPorts?: readonly string[] | undefined;
-  width: number;
-  size?: Size | undefined;
-  collapsed?: boolean | undefined;
-  minimum?: Size;
-  tint?: string;
-  body: ReactNode;
-  portsBelow?: boolean;
-  custom?: { height: number; drag: Point & { width: number; height: number } };
-};
-export type EditorAPI = {
-  bounds: () => Bounds[];
-  viewport: () => Viewport;
-  restore: (v: Viewport) => void;
-  arrange: (action: Arrangement) => void;
-  fitSelection: () => void;
-  fit: () => void;
-  zoom: (factor: number) => void;
-  toGraph: (screen: Point) => Point;
-};
-/** A drag released on an empty area. Only the consumer may create or wire a node. */
-export type CableDrop = {
-  origin: Endpoint;
-  direction: "input" | "output";
-  screen: Point;
-  position: Point;
-};
-export type EditorProps = {
-  cards: Card[];
-  layout?: LayoutOptions;
-  onCollapse?: (id: string, collapsed: boolean) => void;
-  onResize?: (id: string, position: Point, size?: Size) => void;
-  onWaypoints?: (cable: Cable, points: Point[]) => void;
-  cables: Cable[];
-  selection: string[];
-  onSelect: (ids: string[]) => void;
-  onMove: (changes: Map<string, Point>) => void;
-  /** Alt-drag commits once, with source IDs and one snapped graph-space translation. */
-  onDuplicate?: (ids: string[], offset: Point) => void;
-  onConnect: (c: Cable) => void;
-  onDisconnect: (input: Endpoint) => void;
-  inspection?: (
-    c: Cable,
-  ) => { label: string; state: "active" | "inactive" | "unknown" } | undefined;
-  hint?: (c: Cable) => boolean;
-  onOpen?: (id: string) => void;
-  onMenu?: (screen: Point, node?: string) => void;
-  onAdd?: (position: Point, screen: Point) => void;
-  onCableDrop?: (drop: CableDrop) => void;
-  initialView?: Viewport | undefined;
-  onView?: (view: Viewport) => void;
-  api?: (api: EditorAPI) => void;
-  cull?: boolean;
-};
-import { Face, Host, type FlowNode } from "./face.js";
-export { InputSlot } from "./face.js";
-export function moveCable(
-  cable: Cable,
-  positions: Map<string, Point>,
-  cards: Map<string, { position: Point }>,
-) {
-  if (!cable.waypoints) return cable;
-  function shift(id: string) {
-    const start = cards.get(id)?.position,
-      end = positions.get(id);
-    return start && end
-      ? { x: end.x - start.x, y: end.y - start.y }
-      : undefined;
-  }
-  const a = shift(cable.from.node),
-    b = shift(cable.to.node);
-  return a && b && Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6
-    ? translateCable(cable, a)
-    : cable;
-}
+} from "../layout/layout.js";
+import { type Resize } from "../nodes/resize.js";
+import { Wire, type WireEdge } from "../cables/wire.js";
+import { Face, Host, type FlowNode } from "../nodes/face.js";
+import type { EditorProps, EditorAPI } from "./contracts.js";
+import { moveCable } from "../cables/moveCable.js";
 const types = { card: Face };
 const edgeTypes = { wire: Wire };
 const lines = {

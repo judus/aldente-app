@@ -1,4 +1,4 @@
-import type { Point } from "./compositions.js";
+import type { Point } from "../compositions.js";
 export type Size = { width: number; height?: number | undefined };
 export type Bounds = Point & {
   id: string;

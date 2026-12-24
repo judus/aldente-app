@@ -5,7 +5,7 @@ import {
   guideMove,
   defaultLayout,
   resizeAxis,
-} from "../dist/layout.js";
+} from "../dist/layout/layout.js";
 import { extract, expand } from "../dist/compositions.js";
 const box = (id, x, width) => ({
   id,
@@ -93,7 +93,7 @@ test("snap either edge to grid coordinates and respect the minimum size", () => 
   });
 });
 
-import { layered } from "../dist/layered.js";
+import { layered } from "../dist/layout/layered.js";
 test("layered geometry reserves nested bands, preserves obstacles and repeats exactly", () => {
   const boxes = [
     "source",

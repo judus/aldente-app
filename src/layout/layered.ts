@@ -1,4 +1,4 @@
-import type { Point } from "./compositions.js";
+import type { Point } from "../compositions.js";
 import type { Bounds } from "./layout.js";
 
 export type Link = { from: string; to: string; branch: boolean; order: number };

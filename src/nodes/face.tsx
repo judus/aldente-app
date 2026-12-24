@@ -17,8 +17,8 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import type { EditorProps, Card, Port } from "./editor.js";
-import { defaultLayout } from "./layout.js";
+import type { EditorProps, Card, Port } from "../editor/contracts.js";
+import { defaultLayout } from "../layout/layout.js";
 import { Grips, type Resize } from "./resize.js";
 export type FlowNode = Node<
   { card: Card; preview: (resize: Resize | undefined) => void },

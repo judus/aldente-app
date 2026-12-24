@@ -9,9 +9,9 @@ import {
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
-import type { Point, Cable } from "./compositions.js";
-import { snapPoint, type LayoutOptions } from "./layout.js";
-import { useGesture } from "./gesture.js";
+import type { Point, Cable } from "../compositions.js";
+import { snapPoint, type LayoutOptions } from "../layout/layout.js";
+import { useGesture } from "../editor/gesture.js";
 
 type Data = {
   label: string | undefined;

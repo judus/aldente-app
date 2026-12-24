@@ -1,5 +1,8 @@
-export * from "./editor.js";
-export * from "./fields.js";
+export { Editor } from "./editor/editor.js";
+export type * from "./editor/contracts.js";
+export { InputSlot } from "./nodes/face.js";
+export { moveCable } from "./cables/moveCable.js";
+export * from "./nodes/fields.js";
 export {
   defaultLayout,
   nodeDensities,
@@ -9,6 +12,6 @@ export {
   type LayoutOptions,
   type Size,
   type Bounds,
-} from "./layout.js";
+} from "./layout/layout.js";
 export type { Point, Endpoint, Cable } from "./compositions.js";
-export { layered, type Link } from "./layered.js";
+export { layered, type Link } from "./layout/layered.js";

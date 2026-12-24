@@ -2,6 +2,10 @@
 
 A controlled React 19 graph editor with a DOM face for each node. The application owns documents, domain rules, history, storage and execution. No network requests or application shell are built in.
 
+## Source map
+
+[The public exports](src/index.ts) lead to the [editor contract](src/editor/contracts.ts) and [React Flow surface](src/editor/editor.tsx). [Node faces, controls and resize handles](src/nodes) and [cables](src/cables) render the graph. [Layout](src/layout) computes alignment, guides and automatic placement. [Composition transforms](src/compositions.ts) have their own DOM-free package entry for graph model consumers.
+
 ## Consume
 
 Use Node 24 and npm. Run `npm ci` and `npm run check` in this directory. Browser tests use installed Chrome by default. To use Playwright Chromium, install it and set `PW_CHANNEL=chromium`. Run `npm pack` for a local tarball to install in an application with React and React DOM 19. This package is private.

@@ -1,13 +1,13 @@
 import { useReactFlow } from "@xyflow/react";
-import { useGesture } from "./gesture.js";
-import type { Point } from "./compositions.js";
+import { useGesture } from "../editor/gesture.js";
+import type { Point } from "../compositions.js";
 import {
   gridStep,
   resizeAxis,
   type LayoutOptions,
   type Size,
-} from "./layout.js";
-import type { Card } from "./editor.js";
+} from "../layout/layout.js";
+import type { Card } from "../editor/contracts.js";
 
 export type Resize = { id: string; position: Point; size: Size };
 type Props = {
