@@ -37,6 +37,7 @@ export type Socket = {
   group?: string | null;
 };
 export type Spec = {
+  bottomPorts?: string[];
   error?: Socket;
   routing?: { kind: "inputs" | "cases" | "map"; rows: Route[] } | null;
   typeOptions?: string[];
