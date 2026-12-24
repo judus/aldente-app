@@ -951,9 +951,29 @@ final class PdfFixture implements Graph\NodeInterface
   await expect(q.locator(".wg-card")).toHaveCount(1);
   const send = q.locator('.out [aria-label="Send"]');
   const back = q.locator('.in [aria-label="Return"]');
-  await expect(back).toHaveClass(/react-flow__handle-right/);
+  const bottom = q.locator(".wg-bottom-ports .react-flow__handle");
+  await expect(bottom).toHaveCount(4);
+  expect(
+    await bottom.evaluateAll((ports) =>
+      ports.map((p) => p.getAttribute("aria-label")),
+    ),
+  ).toEqual(["Send", "Index", "Count", "Return"]);
+  for (const handle of await bottom.all())
+    await expect(handle).toHaveClass(/react-flow__handle-bottom/);
+  await expect(q.getByLabel("Collection", { exact: true })).toHaveClass(
+    /react-flow__handle-left/,
+  );
+  await expect(q.getByLabel("Results", { exact: true })).toHaveClass(
+    /react-flow__handle-right/,
+  );
   await send.dragTo(back);
   await expect(q.locator(".react-flow__edge")).toHaveCount(1);
+  await expect
+    .poll(
+      async () =>
+        (await q.locator(".react-flow__edge-path").boundingBox())?.height,
+    )
+    .toBeGreaterThan(20);
   const header = (text) => q.locator(".wg-header").filter({ hasText: text });
   const collapse = async () => {
     await header("For Each").click({
@@ -975,10 +995,10 @@ final class PdfFixture implements Graph\NodeInterface
       block("db", "database_query", 0, 0, {
         sql: "SELECT 'North' AS name UNION ALL SELECT 'Sea'",
       }),
-      block("send", "for_each", 340, 0),
-      block("pick", "json_extract", 760, -120, { pointer: "/name" }),
-      block("encode", "json_encode", 760, 200),
-      block("out", "output_text", 1120, 200),
+      block("send", "for_each", 400, 0),
+      block("pick", "json_extract", 400, 240, { pointer: "/name" }),
+      block("encode", "json_encode", 800, 0),
+      block("out", "output_text", 1200, 0),
     ],
     [
       wire("db", "rows", "send", "collection"),
@@ -1023,10 +1043,10 @@ final class PdfFixture implements Graph\NodeInterface
     [
       block("groups", "json_decode", 0, 0, { json: "[[1,2],[],[3]]" }),
       block("outer", "for_each", 360, 0),
-      block("inner", "for_each", 800, -180),
-      block("flat", "flatten", 800, 180),
-      block("encode", "json_encode", 1180, 180),
-      block("out", "output_text", 1540, 180),
+      block("inner", "for_each", 360, 240),
+      block("flat", "flatten", 800, 0),
+      block("encode", "json_encode", 1180, 0),
+      block("out", "output_text", 1540, 0),
     ],
     [
       wire("groups", "document", "outer", "collection"),

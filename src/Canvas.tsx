@@ -89,6 +89,7 @@ export function Canvas({
         server && s.placed ? (
           <DebugButton q={queue} title={def.title} id={s.address(n.id)} />
         ) : null,
+      bottomPorts: def.bottomPorts,
       inputs: def.inputs.map((p) => {
         if (p.signal !== "$R") return port(p);
         const cable = graph.cables.find(
@@ -97,7 +98,7 @@ export function Canvas({
         const signal = cable
           ? socket(graph, cable.from, "outputs").signal
           : p.signal;
-        return { ...port({ ...p, signal }), rightAfter: "send" };
+        return port({ ...p, signal });
       }),
       outputs: def.outputs.map(port),
       width: cardWidth(n.type),

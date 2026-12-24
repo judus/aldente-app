@@ -175,12 +175,12 @@ export function Help() {
       </p>
       {catalog.for_each_v1 && (
         <p>
-          Feed For Each a collection or JSON array. Wire Send to your processing
-          nodes and connect their output back to Return. Results collects one
-          value per active return. Leave Return open for side effects only.
-          Flatten removes one level from nested collections. Continue skips the
-          current item and Break stops the loop. Right-click For Each to
-          collapse the loop into a reusable composition.
+          Feed For Each a collection or JSON array. Place the body below the
+          loop. Wire Send to your processing nodes and connect their output back
+          to Return. Results collects one value per active return. Leave Return
+          open for side effects only. Flatten removes one level from nested
+          collections. Continue skips the current item and Break stops the loop.
+          Right-click For Each to collapse the loop into a reusable composition.
         </p>
       )}
       <p>

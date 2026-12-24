@@ -42,6 +42,7 @@ const spec = z.strictObject({
   title: name,
   category: name,
   inputs: z.array(socket),
+  bottomPorts: z.array(name),
   routing: z
     .strictObject({
       kind: z.enum(["inputs", "cases", "map"]),
