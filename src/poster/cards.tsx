@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Dial, type SetField } from "../Controls.js";
+import { Dial, type SetField } from "../nodes/Controls.js";
 import type { Control, Values, Block, Spec } from "@werft/graph-model";
 import type { Print } from "./Gallery.js";
 import { colors, Lines, Poster } from "./Poster.js";

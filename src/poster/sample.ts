@@ -1,5 +1,5 @@
 import type { Project } from "@werft/graph-model";
-import { block } from "../blocks.js";
+import { block } from "../graph/blocks.js";
 export function initial(): Project {
   return {
     format: 1,

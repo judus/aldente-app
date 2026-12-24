@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Download } from "lucide-react";
-import { download } from "../download.js";
+import { download } from "../shared/download.js";
 import { Poster } from "./Poster.js";
 import type { Poster as Artwork } from "@werft/poster-engine";
 

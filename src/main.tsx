@@ -1,13 +1,13 @@
 import { createRoot } from "react-dom/client";
 import { StrictMode } from "react";
 import "@werft/graph-web/style.css";
-import "./studio.css";
-import "./workflows.css";
+import "./app/studio.css";
+import "./workflows/workflows.css";
 
 const root = document.getElementById("root");
 if (!root) throw Error("Missing root");
 const app = createRoot(root);
-import("./load.js")
+import("./app/load.js")
   .then(async ({ openStorage, Studio }) => {
     const storage = await openStorage(() =>
       app.render(

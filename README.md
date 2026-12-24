@@ -1,6 +1,32 @@
-# Werft Graph Web · North Atlantic
+# Studio frontend and North Atlantic demo
 
-This is a consumer of the sibling library. Keep the four Git checkouts next to each other as library, graph-model, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
+This repository contains the Studio browser application. The Laravel build uses the server catalog, workspace and run queue. The North Atlantic build uses the poster catalog and IndexedDB.
+
+## Reading the source
+
+Start at [main.tsx](src/main.tsx). [The host](src/host/host.ts) chooses a catalog and configures the graph model. [Studio](src/app/Studio.tsx) connects the active workflow, canvas, panels, shortcuts and dialogs.
+
+| To follow                                          | Start here                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Browser startup, shell and help                    | [app](src/app)                                                                     |
+| Laravel API requests and response validation       | [StudioClient](src/host/StudioClient.ts) and [API schemas](src/host/apiSchemas.ts) |
+| Tabs, named workflows and public inputs            | [workflows](src/workflows)                                                         |
+| Saving, loading and revision checks                | [storage](src/storage)                                                             |
+| Document edits, undo and clipboard                 | [graph](src/graph)                                                                 |
+| Pointer actions, layout, menus and selection tools | [canvas](src/canvas)                                                               |
+| Node picker, fields, inspector and routing         | [nodes](src/nodes)                                                                 |
+| PHP source editor and templates                    | [source](src/source)                                                               |
+| Publishing, version updates and local copies       | [compositions](src/compositions)                                                   |
+| Run queue, breakpoints and traces                  | [execution](src/execution)                                                         |
+| Output previews, saved files and workflow recovery | [results](src/results)                                                             |
+| Configurable shortcuts and preferences             | [settings](src/settings)                                                           |
+| North Atlantic sample and renderer                 | [poster](src/poster)                                                               |
+
+For example, follow a paste from [shortcut matching](src/settings/useCanvasKeys.ts) through [canvas actions](src/canvas/useCanvasActions.ts) and [selection transforms](src/graph/selection.ts). [useProject](src/graph/useProject.ts) validates the edited document and records history. [useWorkflows](src/workflows/useWorkflows.ts) schedules persistence through [the active storage adapter](src/storage/workflowStorage.ts).
+
+## Development
+
+Keep the four Git checkouts next to each other as library, graph-model, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
 
 ## Start
 
