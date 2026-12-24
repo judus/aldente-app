@@ -1,18 +1,10 @@
 import { z } from "zod";
-import { workflowBytes, type Values } from "@maduser/aldente/graph";
+import { crc32, workflowBytes, type Values } from "@maduser/aldente/graph";
 
 // tEXt stores an ASCII JSON document with escaped Unicode. No image decoding is needed.
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
 const keyword = new TextEncoder().encode("aldente.workflow\0");
 const maxSnapshot = 4 * 1024 * 1024;
-function crc32(bytes: Uint8Array) {
-  let crc = 0xffffffff;
-  for (const byte of bytes) {
-    crc ^= byte;
-    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
 async function extractPng(file: Blob) {
   const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
   if (!signature.every((v, i) => head[i] === v))

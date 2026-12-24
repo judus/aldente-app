@@ -1,5 +1,12 @@
 export { graphEngine } from "./engine.js";
-export { definition, find, instantiate, loopLink, rebind } from "./document.js";
+export {
+  definition,
+  find,
+  need,
+  instantiate,
+  loopLink,
+  rebind,
+} from "./document.js";
 export { isHexColor, accepts } from "./validation.js";
 export * from "./catalog.js";
 export {
@@ -14,3 +21,4 @@ export {
   type Values,
   type Definition,
 } from "./schema.js";
+export { crc32 } from "./crc32.js";
