@@ -262,7 +262,24 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       const source = port(g, origin, "outputs");
       return node.inputs.filter((input) => matches(source, input));
     }
-    return { spec, instance: displayed, port, compatible, candidates };
+    function values(n: Block): Values {
+      function value(item: Block, key: string): string | number | boolean {
+        const explicit = item.values[key];
+        if (explicit !== undefined) return explicit;
+        const d = doc.definitions.find((x) => x.id === item.type);
+        if (!d)
+          return need(
+            spec(item.type).controls.find((c) => c.key === key),
+            "Missing default",
+          ).initial;
+        const e = target(d.parameters, key);
+        return value(find(d.graph, e.node), e.port);
+      }
+      return Object.fromEntries(
+        spec(n.type).controls.map((c) => [c.key, value(n, c.key)]),
+      );
+    }
+    return { values, spec, instance: displayed, port, compatible, candidates };
   }
   function check(doc: Project) {
     unique(doc.definitions);
@@ -401,24 +418,6 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       throw Error("Workflow exceeds 256 KiB");
     return check(result.data);
   }
-  function values(doc: Project, n: Block): Values {
-    const { spec } = describe(doc);
-    function value(item: Block, key: string): string | number | boolean {
-      const explicit = item.values[key];
-      if (explicit !== undefined) return explicit;
-      const d = doc.definitions.find((x) => x.id === item.type);
-      if (!d)
-        return need(
-          spec(item.type).controls.find((c) => c.key === key),
-          "Missing default",
-        ).initial;
-      const e = target(d.parameters, key);
-      return value(find(d.graph, e.node), e.port);
-    }
-    return Object.fromEntries(
-      spec(n.type).controls.map((c) => [c.key, value(n, c.key)]),
-    );
-  }
   function compile(doc: Project) {
     check(doc);
     let g = doc.root;
@@ -437,7 +436,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     return g;
   }
 
-  return { catalog, describe, check, parse, values, compile };
+  return { catalog, describe, check, parse, compile };
 }
 export function rebind(list: Binding[], change: (e: Endpoint) => Endpoint) {
   return list.map((b) => ({ ...b, target: change(b.target) }));

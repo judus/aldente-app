@@ -28,7 +28,7 @@ test("independent catalogs resolve their own ports, defaults and type IDs", () =
     root: { nodes: [node("node", "custom_v1")], cables: [] },
   };
   const parsed = engine.parse(input);
-  assert.deepEqual(engine.values(parsed, parsed.root.nodes[0]), {
+  assert.deepEqual(engine.describe(parsed).values(parsed.root.nodes[0]), {
     value: "hello",
   });
   const other = graphEngine({});
@@ -155,7 +155,7 @@ test("instances inherit control defaults and expand to isolated addresses", () =
   const doc = engine.parse(raw);
   const scene = engine.compile(doc);
   assert.deepEqual(
-    scene.nodes.map((n) => [n.id, engine.values(doc, n).suffix]),
+    scene.nodes.map((n) => [n.id, engine.describe(doc).values(n).suffix]),
     [
       ["a/inner", "!"],
       ["b/inner", "."],
@@ -517,4 +517,40 @@ test("collections preserve the element hierarchy through inline and composed loo
   );
   composed.root.nodes[0].type = "text";
   assert.throws(() => engine.parse(composed), /Incompatible/);
+});
+
+test("one description resolves a scene without enumerating the catalog per card", () => {
+  let reads = 0;
+  const catalog = new Proxy(
+    {
+      source: {
+        title: "Source",
+        category: "Data",
+        inputs: [],
+        outputs: [],
+        controls: [],
+      },
+    },
+    {
+      ownKeys(obj) {
+        reads++;
+        return Reflect.ownKeys(obj);
+      },
+    },
+  );
+  const engine = graphEngine(catalog);
+  const doc = {
+    format: 1,
+    definitions: [],
+    root: {
+      nodes: Array.from({ length: 100 }, (_, i) => node("n" + i, "source")),
+      cables: [],
+    },
+  };
+  const view = engine.describe(doc);
+  for (const n of doc.root.nodes) {
+    view.instance(doc.root, n);
+    assert.deepEqual(view.values(n), {});
+  }
+  assert.equal(reads, 1);
 });
