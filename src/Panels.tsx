@@ -219,6 +219,13 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         Use the inspector inside a composition to expose controls. Change their
         values on an instance to override defaults.
       </p>
+      <h3>Copy between workflows</h3>
+      <p>
+        Copy a selection, switch workflow tabs and paste at the pointer.
+        Internal cables and nested compositions travel together. Incoming cables
+        reconnect only in the original graph. The Studio clipboard clears on
+        reload.
+      </p>
       <h3>Keyboard shortcuts</h3>
       <p>Change keys in Settings → Shortcuts.</p>
       <dl className="shortcut-guide">

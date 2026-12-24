@@ -41,6 +41,8 @@ import {
   ChevronRight,
   CircleHelp,
   Copy,
+  ClipboardCopy,
+  ClipboardPaste,
   Images,
   Maximize,
   Minus,
@@ -60,7 +62,6 @@ import {
   useLayoutPreferences,
 } from "./LayoutTools.js";
 import {
-  gridStep,
   snapPoint,
   type CableDrop,
   type EditorAPI,
@@ -70,7 +71,14 @@ import { demo, editor, sourceName, server, catalog } from "./host.js";
 import { definition, find } from "@werft/graph-model";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
-import { connect, compose, duplicate, remove, unpack } from "./document.js";
+import {
+  copySelection,
+  duplicate,
+  pasteSelection,
+  placement,
+  type SelectionClip,
+} from "./selection.js";
+import { connect, compose, remove, unpack } from "./document.js";
 import { loopMembers, loopType, isLoop } from "./loops.js";
 import { block } from "./blocks.js";
 import { download } from "./download.js";
@@ -121,6 +129,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const [epoch, reset] = useState(0);
   const api = useRef<EditorAPI | null>(null);
 
+  const [clip, setClip] = useState<SelectionClip>();
+  const pointer = useRef<Point | null>(null);
+  const sceneId = w.active.id + ":" + s.key;
   const canvas = useRef<HTMLDivElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const setApi = useRef((v: EditorAPI) => {
@@ -178,20 +189,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       n.position.x -= width / 2;
       n.position.y -= 90;
     }
-    n.position = snapPoint(n.position, layout);
-    const shift = gridStep(layout)
-      ? Math.ceil(36 / layout.spacing) * layout.spacing
-      : 36;
-    while (
-      s.graph.nodes.some(
-        (a) =>
-          Math.abs(n.position.x - a.position.x) < 16 &&
-          Math.abs(n.position.y - a.position.y) < 16,
-      )
-    ) {
-      n.position.x += shift;
-      n.position.y += shift;
-    }
+    n.position = placement(s.graph, n.position, layout);
     s.edit((g, d) => {
       if (type.startsWith("shared:")) {
         const release = s.library.find((r) => ref(r) === type);
@@ -234,6 +232,25 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     popup(undefined);
   }
   function copy() {
+    popup(undefined);
+    try {
+      const bounds = api.current?.bounds() ?? [];
+      setClip(copySelection(s.doc, s.graph, active, sceneId, bounds));
+      s.report("");
+    } catch (error) {
+      s.report(message(error));
+    }
+  }
+  function paste() {
+    const at =
+      menu?.at ?? api.current?.toGraph(pointer.current ?? screenCenter());
+    if (!clip || !at) return;
+    popup(undefined);
+    s.edit((g, d) => pasteSelection(d, g, clip, sceneId, at, layout), {
+      failure: "Could not paste selection. ",
+    });
+  }
+  function duplicateSelection() {
     s.edit((g) => duplicate(g, active, snapPoint({ x: 45, y: 55 }, layout)));
     popup(undefined);
   }
@@ -304,7 +321,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       grid: () => preferences.update({ grid: !layout.grid }),
       guides: () => preferences.update({ guides: !layout.guides }),
       inspector: toggleInspector,
-      duplicate: active.length ? copy : undefined,
+      copy: active.length ? copy : undefined,
+      paste: clip ? paste : undefined,
+      duplicate: active.length ? duplicateSelection : undefined,
       compose: selectedNodes.length ? groupNodes : undefined,
       remove: active.length ? removeNodes : undefined,
     },
@@ -488,6 +507,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         <div
           className="canvas"
           ref={canvas}
+          onPointerMoveCapture={(e) => {
+            pointer.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerLeave={() => {
+            pointer.current = null;
+          }}
           onDragOver={(e) => {
             if (e.dataTransfer.types.includes("application/werft"))
               e.preventDefault();
@@ -562,7 +587,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   Edit
                 </button>
               )}
-              <button title="Duplicate" onClick={copy}>
+              <button title="Duplicate" onClick={duplicateSelection}>
                 <Copy />
               </button>
               <button title="Remove" onClick={removeNodes}>
@@ -630,6 +655,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           {s.graph.cables.length}{" "}
           {s.graph.cables.length === 1 ? "cable" : "cables"}
         </b>
+        {clip && (
+          <span role="status" title="Studio clipboard">
+            {clip.source.nodes.length + clip.source.annotations.length} copied
+          </span>
+        )}
         <TargetWarning
           doc={s.doc}
           footer
@@ -791,7 +821,13 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 <Boxes />
                 Create composition
               </button>
-              <button onClick={copy}>
+              <button
+                onClick={copy}
+                title={hint(shortcuts.map, "copy", "Copy selection")}
+              >
+                <ClipboardCopy /> Copy
+              </button>
+              <button onClick={duplicateSelection}>
                 <Copy />
                 Duplicate
               </button>
@@ -801,7 +837,17 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               </button>
             </>
           ) : (
-            <NodePicker s={s} add={add} drop={menu.drop} />
+            <>
+              {clip && !menu.drop && (
+                <button
+                  onClick={paste}
+                  title={hint(shortcuts.map, "paste", "Paste selection")}
+                >
+                  <ClipboardPaste /> Paste here
+                </button>
+              )}
+              <NodePicker s={s} add={add} drop={menu.drop} />
+            </>
           )}
         </div>
       )}

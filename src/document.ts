@@ -11,7 +11,6 @@ import {
   type Project,
 } from "@werft/graph-model";
 import {
-  translateCable,
   extract,
   expand,
   same,
@@ -44,43 +43,6 @@ export function remove(g: Scene, ids: string[]) {
     (c) => !ids.includes(c.from.node) && !ids.includes(c.to.node),
   );
   g.nodes = g.nodes.filter((n) => !ids.includes(n.id));
-}
-export function duplicate(g: Scene, ids: string[], offset = { x: 45, y: 55 }) {
-  const members =
-    g.annotations?.flatMap((a) =>
-      a.kind === "frame" && ids.includes(a.id) ? a.members : [],
-    ) ?? [];
-  const map = new Map(
-    [...new Set([...ids, ...members])].map((id) => [id, uid()]),
-  );
-  const rename = (node: string) => {
-    const key = map.get(node);
-    if (!key) throw Error("Missing copy");
-    return key;
-  };
-  for (const n of g.nodes.filter((n) => map.has(n.id)))
-    g.nodes.push({
-      ...structuredClone(n),
-      id: rename(n.id),
-      position: { x: n.position.x + offset.x, y: n.position.y + offset.y },
-    });
-  for (const a of g.annotations?.filter((a) => map.has(a.id)) ?? []) {
-    const copy = structuredClone(a);
-    copy.id = rename(a.id);
-    copy.position.x += offset.x;
-    copy.position.y += offset.y;
-    if (copy.kind === "frame") copy.members = copy.members.map(rename);
-    g.annotations?.push(copy);
-  }
-  for (const c of g.cables.filter((c) => map.has(c.to.node)))
-    g.cables.push({
-      ...translateCable(c, offset),
-      from: map.has(c.from.node)
-        ? { ...c.from, node: rename(c.from.node) }
-        : c.from,
-      to: { ...c.to, node: rename(c.to.node) },
-    });
-  return [...map.values()];
 }
 export function compose(
   doc: Project,

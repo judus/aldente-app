@@ -46,6 +46,8 @@ Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle indiv
 
 **Alt-drag** a node or any member of a selection to place a copy. Hold Alt when starting the drag. The preview follows snapping. Drop to select the copies, or press Escape to cancel. Like Duplicate, it keeps incoming cables, copies internal connections and leaves outgoing cables on the originals. One undo removes the entire copy.
 
+**Copy and paste** with Ctrl+C and Ctrl+V (⌘ on Mac), or right-click a selection and choose Copy, then right-click the canvas and choose Paste here. Switch workflow tabs before pasting to transfer nodes, frames, notes and nested compositions. The group is centered at the pointer or in the viewport when the pointer is outside the canvas. Each paste is one undoable edit. Internal cables travel with the group. Only the original scene can reconnect incoming cables. The clipboard lives in this Studio page, separate from the system clipboard, and clears on reload.
+
 **Node appearance** sets an instance title or tints the selection. Reset restores the catalog defaults. **Frame selection** creates a group you can drag by its header. Double-click it to edit membership. Removing the frame keeps its nodes. **Add note** creates a plain text annotation. Titles, tints, frames and notes travel with workflow JSON. **Camera bookmarks** stay in the current workflow tab, per scene.
 
 **Auto arrange** previews the scene, selection, upstream or downstream nodes. Choose direction and gap, then apply in one undoable edit or cancel. Frames, their members, notes and nodes outside the scope stay in place. Compositions stay closed. Existing manual cable waypoints are preserved.

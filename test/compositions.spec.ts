@@ -272,3 +272,130 @@ test("Alt-drag copies selected nodes, internal cables and incoming fan-out toget
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
   await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
 });
+
+test("copy is a snapshot and only reconnects external inputs in the original scene", async ({
+  page: p,
+}) => {
+  await header(p, "Text layer").click();
+  await header(p, "Print preview").click({ modifiers: ["Shift"] });
+  await p.keyboard.press("Control+c");
+  await expect(p.getByTitle("Studio clipboard")).toContainText("2 copied");
+  await expect(p.getByTitle("Undo")).toBeDisabled();
+  await title(p).fill("Changed after copying");
+  await p.keyboard.press("Control+Shift+s");
+  await p.getByLabel("Workflow name").fill("Same IDs");
+  await button(p, "Save copy").click();
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(4);
+  await expect(title(p).last()).toHaveValue("North\nAtlantic");
+  const { root } = parse(JSON.parse((await exported(p)).toString()));
+  const sink = root.nodes.find((n) => n.type === "print" && n.id !== "poster");
+  const source = root.nodes.find((n) => n.type === "text" && n.id !== "type");
+  expect(
+    root.cables.filter((c) => c.to.node === sink?.id).map((c) => c.from.node),
+  ).toEqual([source?.id]);
+  await p.keyboard.press("Control+z");
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(title(p)).toHaveValue("Changed after copying");
+  await p.getByRole("tab").first().click();
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".react-flow__edge")).toHaveCount(6);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+});
+
+test("paste installs nested compositions once and rejects a recursive paste atomically", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await group(p, "Inner");
+  await group(p, "Outer");
+  await p.keyboard.press("Control+c");
+  await button(p, "Edit composition").click();
+  await p.keyboard.press("Control+v");
+  await expect(p.getByRole("alert")).toContainText("Recursive composition");
+  await expect(p.locator(".wg-card")).toHaveCount(1);
+  await p.keyboard.press("Escape");
+  await button(p, "New workflow").click();
+  await p.keyboard.press("Control+v");
+  await expect(header(p, "Outer")).toHaveCount(1);
+  await p.keyboard.press("Control+v");
+  await expect(header(p, "Outer")).toHaveCount(2);
+  const doc = parse(JSON.parse((await exported(p)).toString()));
+  expect(doc.definitions.map((d) => d.name).sort()).toEqual(["Inner", "Outer"]);
+  expect(doc.root.nodes[0]?.type).toEqual(doc.root.nodes[1]?.type);
+  expect(doc.root.nodes[0]?.position).not.toEqual(doc.root.nodes[1]?.position);
+  await p.getByTitle("Undo").click();
+  await p.getByTitle("Undo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(0);
+  await p.getByTitle("Redo").click();
+  await expect(header(p, "Outer")).toHaveCount(1);
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
+  await p.reload();
+  await expect(p.getByTitle("Studio clipboard")).toHaveCount(0);
+  await expect(header(p, "Outer")).toHaveCount(1);
+});
+
+test("context menu copies a frame with its members and pastes at the pointer", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await p.getByTitle("Frame selection").click();
+  await button(p, "Fit graph").click();
+  await p.locator(".wg-backdrop .wg-header").click({ button: "right" });
+  await button(p, "Copy").click();
+  await button(p, "New workflow").click();
+  await p.mouse.click(550, 380, { button: "right" });
+  await button(p, "Paste here").click();
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  const frame = await p.locator(".wg-backdrop .wg-card").boundingBox();
+  if (!frame) throw Error("Missing frame");
+  expect(frame.x + frame.width / 2).toBeCloseTo(550, 0);
+  expect(frame.y + frame.height / 2).toBeCloseTo(380, 0);
+  const { root } = parse(JSON.parse((await exported(p)).toString()));
+  expect(root.annotations?.[0]).toMatchObject({
+    kind: "frame",
+    members: [root.nodes[0]?.id],
+  });
+  expect(root.nodes[0]?.id).not.toBe("colors");
+});
+
+test("text editing leaves graph shortcuts alone and a pinned version travels across tabs", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await group(p, "Swatches");
+  await publish(p, "Swatches", 1);
+  await button(p, "Add linked").click();
+  await p.getByLabel("Close panel").click();
+  await p.keyboard.press("Control+c");
+  await expect(p.getByTitle("Studio clipboard")).toContainText("1 copied");
+  await header(p, "Text layer").click();
+  await title(p).focus();
+  for (const key of ["c", "v"]) {
+    const handledByBrowser = await title(p).evaluate(
+      (el, key) =>
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      key,
+    );
+    expect(handledByBrowser).toBe(true);
+  }
+  await button(p, "New workflow").click();
+  await p.mouse.move(610, 415);
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".linked")).toHaveText(/v1/);
+  const b = await p.locator(".wg-card").boundingBox();
+  if (!b) throw Error("Missing copy");
+  expect(b.x + b.width / 2).toBeCloseTo(610, 0);
+  expect(b.y + b.height / 2).toBeCloseTo(415, 0);
+  const doc = parse(JSON.parse((await exported(p)).toString()));
+  expect(doc.definitions).toHaveLength(1);
+  expect(doc.definitions[0]?.publication?.version).toBe(1);
+});

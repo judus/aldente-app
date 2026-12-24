@@ -14,6 +14,8 @@ export const commands = {
   inspector: action("Canvas", "Toggle inspector"),
   undo: action("Editing", "Undo", "Mod+Z"),
   redo: action("Editing", "Redo", "Mod+Shift+Z"),
+  copy: action("Editing", "Copy selection", "Mod+C"),
+  paste: action("Editing", "Paste selection", "Mod+V"),
   duplicate: action("Editing", "Duplicate selection", "Mod+D"),
   compose: action("Editing", "Create composition", "Mod+G"),
   remove: action("Editing", "Remove selection", "Delete", "Backspace"),

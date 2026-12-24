@@ -183,13 +183,23 @@ export function publish(
 export function ref(r: Release) {
   return "shared:" + r.entry;
 }
-export function install(doc: Project, r: Release) {
-  for (const item of r.bundle.definitions) {
+export function selectedDefinitions(doc: Project, nodes: Block[]) {
+  const used = dependencies(
+    doc,
+    nodes.map((n) => n.type),
+  );
+  return doc.definitions.filter((d) => used.has(d.id));
+}
+export function installDefinitions(doc: Project, definitions: Definition[]) {
+  for (const item of definitions) {
     const existing = doc.definitions.find((d) => d.id === item.id);
     if (!existing) doc.definitions.push(structuredClone(item));
     else if (JSON.stringify(existing) !== JSON.stringify(item))
       throw Error("Conflicting embedded composition. No changes applied.");
   }
+}
+export function install(doc: Project, r: Release) {
+  installDefinitions(doc, r.bundle.definitions);
   return r.entry;
 }
 export function localize(doc: Project, node: Block) {

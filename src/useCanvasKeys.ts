@@ -38,6 +38,7 @@ export function useCanvasKeys(
           return;
         if (e.key === " " && e.target.closest("button,a,summary")) return;
       }
+      if (id === "copy" && window.getSelection()?.isCollapsed === false) return;
       const command = commands[id];
       if (!command) return;
       e.preventDefault();
