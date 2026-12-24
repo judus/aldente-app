@@ -142,3 +142,36 @@
   background: #21445c;
   color: #83dcff;
 }
+
+.appearance {
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+  min-width: min(320px, 75vw);
+}
+.appearance label,
+.appearance > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.appearance input,
+.appearance textarea {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #101820;
+  color: inherit;
+  padding: 6px;
+}
+.appearance input[type="color"] {
+  padding: 1px;
+  height: 28px;
+}
+.tint-row button {
+  width: 30px;
+  height: 30px;
+}
+.tint-row button[aria-pressed="true"] {
+  outline: 2px solid white;
+}

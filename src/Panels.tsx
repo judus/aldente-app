@@ -27,7 +27,8 @@ export function Inspector({
   const d = s.key ? definition(s.doc, s.key) : undefined;
   return (
     <>
-      <h3>{info.title}</h3>
+      <h3>{node.title ?? info.title}</h3>
+      {node.title && <small>{info.title}</small>}
       <Controls
         spec={info}
         graph={s.graph}

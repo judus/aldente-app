@@ -332,3 +332,22 @@ test("body drag, cancellation, rectangle selection and pan tool", async ({
     .poll(async () => (await box(node)).x)
     .toBeGreaterThan(before.x + 20);
 });
+
+test("instance title and tint survive reload as one edit", async ({
+  page: p,
+}) => {
+  const a = card(p, "type"),
+    h = a.locator(".wg-header");
+  await h.click();
+  await p.getByTitle("Node appearance").click();
+  await p.getByLabel("Instance title").fill("Headline");
+  await p.getByTitle("Tint #245961").click();
+  await p.getByRole("button", { name: "Apply" }).click();
+  await expect(h).toContainText("Headline");
+  await p.getByTitle("Undo").click();
+  await expect(h).toContainText("Text layer");
+  await p.getByTitle("Redo").click();
+  await expect(h).toHaveCSS("background-color", "rgb(36, 89, 97)");
+  await p.reload();
+  await expect(h).toContainText("Headline");
+});

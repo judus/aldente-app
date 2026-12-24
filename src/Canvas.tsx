@@ -86,7 +86,7 @@ export function Canvas({
     return {
       id: n.id,
       position: n.position,
-      title: def.title,
+      title: n.title ?? def.title,
       headerAction:
         server && s.placed ? (
           <DebugButton q={queue} title={def.title} id={s.address(n.id)} />
@@ -108,6 +108,7 @@ export function Canvas({
       collapsed: n.collapsed,
       minimum: { width: 220 },
       tint:
+        n.tint ??
         demo?.tints[n.type] ??
         (def.category === "Loops" ? "#255455" : "#34496a"),
       body: demo?.body(n, def, v, set, outputs) ?? (

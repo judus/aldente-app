@@ -1,3 +1,4 @@
+import { Appearance } from "./Appearance.js";
 import { useCanvasKeys } from "./useCanvasKeys.js";
 import { CompositionLibrary, PublishDialog } from "./CompositionUI.js";
 import { install, ref, availableUpdate } from "./compositionLibrary.js";
@@ -509,6 +510,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   arrange={(action) => api.current?.arrange(action)}
                 />
               )}
+              <Appearance s={s} />
               <button title="Duplicate" onClick={copy}>
                 <Copy />
               </button>
