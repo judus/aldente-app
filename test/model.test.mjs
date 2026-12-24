@@ -406,11 +406,21 @@ test("collections preserve the element hierarchy through inline and composed loo
       ],
     ),
     send: spec(
-      [socket("collection", "sequence<$T>", { alternatives: ["Json"] })],
-      [socket("item", "$T")],
+      [
+        socket("collection", "sequence<$T>", { alternatives: ["Json"] }),
+        socket("return", "$R"),
+      ],
+      [
+        socket("send", "$T"),
+        socket("results", "list<$R>"),
+        socket("resultCount", "int"),
+      ],
     ),
-    emit: spec([socket("value", "$T")], [socket("batch", "list<$T>")]),
-    end: spec([socket("batch", "list<$T>")], [socket("results", "list<$T>")]),
+    flat: spec(
+      [socket("collection", "list<list<$T>>")],
+      [socket("results", "list<$T>")],
+    ),
+    convert: spec([socket("user", "User")], [socket("names", "list<string>")]),
     users: spec([socket("items", "list<User>")], []),
     raw: spec([], [socket("items", "Json")]),
     text: spec([], [socket("items", "string")]),
@@ -420,14 +430,11 @@ test("collections preserve the element hierarchy through inline and composed loo
     to: { node: b, port: q },
   });
   const graph = {
-    nodes: ["send", "emit", "end"].map((id) => node(id, id)),
-    cables: [
-      wire("send", "item", "emit", "value"),
-      wire("emit", "batch", "end", "batch"),
-    ],
+    nodes: [node("send", "send")],
+    cables: [wire("send", "send", "send", "return")],
   };
   const input = wire("input", "items", "send", "collection");
-  const output = wire("end", "results", "users", "items");
+  const output = wire("send", "results", "users", "items");
   const root = {
     nodes: [node("input", "people"), ...graph.nodes, node("users", "users")],
     cables: [input, ...graph.cables, output],
@@ -440,6 +447,37 @@ test("collections preserve the element hierarchy through inline and composed loo
   assert.equal(
     engine.describe(doc).port(doc.root, output.from, "outputs").signal,
     "list<Person>",
+  );
+  for (const key of ["results", "resultCount"]) {
+    const cyclic = structuredClone(doc);
+    cyclic.root.cables.pop();
+    cyclic.root.cables[1] = wire("send", key, "send", "return");
+    assert.throws(() => engine.parse(cyclic), /Circular/);
+  }
+  const nested = structuredClone(doc);
+  nested.root.nodes.pop();
+  nested.root.nodes.push(node("flat", "flat"), node("convert", "convert"));
+  nested.root.cables = [
+    input,
+    wire("send", "results", "flat", "collection"),
+    graph.cables[0],
+  ];
+  assert.throws(() => engine.parse(nested), /Incompatible/);
+  nested.root.cables.pop();
+  nested.root.cables.push(
+    wire("send", "send", "convert", "user"),
+    wire("convert", "names", "send", "return"),
+  );
+  const mapped = engine.parse(nested);
+  assert.equal(
+    engine.describe(mapped).port(mapped.root, output.from, "outputs").signal,
+    "list<list<string>>",
+  );
+  assert.equal(
+    engine
+      .describe(mapped)
+      .port(mapped.root, { node: "flat", port: "results" }, "outputs").signal,
+    "list<string>",
   );
   const definition = {
     id: "process",

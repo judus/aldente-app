@@ -1,4 +1,4 @@
-import { configured, specialize, matches } from "./instance.js";
+import { configured, specialize, matches, resultType } from "./instance.js";
 export { route, maxTextLength, type Route } from "./schema.js";
 import {
   expand,
@@ -102,7 +102,12 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     const specs = new Map(Object.entries(catalog));
     const visiting = new Set<string>();
     function ports(d: Definition, g: Scene, side: "inputs" | "outputs") {
-      return d[side].map((b) => ({ ...port(g, b.target, side), id: b.id }));
+      return d[side].map((b) => {
+        const socket = port(g, b.target, side);
+        if (socket.signal === "$R")
+          throw Error("Return belongs inside the loop");
+        return { ...socket, id: b.id };
+      });
     }
     function spec(type: string): Spec {
       const known = specs.get(type);
@@ -183,11 +188,44 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       instances.set(n, result);
       return result;
     }
-    function port(g: Scene, e: Endpoint, side: "inputs" | "outputs") {
-      return need(
-        instance(g, find(g, e.node))[side].find((s) => s.id === e.port),
+    // Send is available while resolving the body. Only Results depends on Return.
+    const finished = new WeakMap<Block, Socket>();
+    const finishing = new Set<Block>();
+    function port(g: Scene, e: Endpoint, side: "inputs" | "outputs"): Socket {
+      const n = find(g, e.node);
+      const info = instance(g, n);
+      const socket = need(
+        info[side].find((s) => s.id === e.port),
         "Missing " + side + " port",
       );
+      if (socket.signal !== "list<$R>") return socket;
+      const known = finished.get(n);
+      if (known) return known;
+      if (finishing.has(n)) throw Error("Circular connection");
+      finishing.add(n);
+      const wire = g.cables.find(
+        (c) => c.to.node === n.id && c.to.port === "return",
+      );
+      const item = wire
+        ? port(g, wire.from, "outputs")
+        : need(
+            info.outputs.find((p) => p.id === "send"),
+            "Missing Send",
+          );
+      const result = resultType(socket, item);
+      finishing.delete(n);
+      finished.set(n, result);
+      return result;
+    }
+    function displayed(g: Scene, n: Block): Spec {
+      const info = instance(g, n);
+      if (!info.inputs.some((p) => p.signal === "$R")) return info;
+      return {
+        ...info,
+        outputs: info.outputs.map((p) =>
+          port(g, { node: n.id, port: p.id }, "outputs"),
+        ),
+      };
     }
     function available(g: Scene, input: Endpoint) {
       if (
@@ -224,7 +262,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
       const source = port(g, origin, "outputs");
       return node.inputs.filter((input) => matches(source, input));
     }
-    return { spec, instance, port, compatible, candidates };
+    return { spec, instance: displayed, port, compatible, candidates };
   }
   function check(doc: Project) {
     unique(doc.definitions);
@@ -253,8 +291,19 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     for (const d of doc.definitions)
       if (!counts.has(d.id)) counts.set(d.id, sizeOf(d.graph));
     function validate(g: Scene) {
+      const loops = new Set<string>();
+      const edges = new Map<string, string[]>();
+      function connect(a: string, b: string) {
+        const next = edges.get(a) ?? [];
+        next.push(b);
+        edges.set(a, next);
+      }
       for (const n of g.nodes) {
         const s = instance(g, n);
+        if (s.inputs.some((p) => p.signal === "$R")) {
+          loops.add(n.id);
+          connect(n.id, n.id + "#done");
+        }
         for (const [k, v] of Object.entries(n.values)) {
           const field = need(
             s.controls.find((c) => c.key === k),
@@ -269,6 +318,15 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
         const key = c.to.node + "." + c.to.port;
         if (used.has(key)) throw Error("Input already connected");
         used.add(key);
+        const { from, to } = c;
+        connect(
+          loops.has(from.node) && ["results", "resultCount"].includes(from.port)
+            ? from.node + "#done"
+            : from.node,
+          loops.has(to.node) && to.port === "return"
+            ? to.node + "#done"
+            : to.node,
+        );
       }
       // Composition boundaries are opaque to editing, so reject cycles at this level too.
       const seen = new Set<string>(),
@@ -277,7 +335,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
         if (stack.has(k)) throw Error("Circular connection");
         if (seen.has(k)) return;
         stack.add(k);
-        for (const c of g.cables) if (c.from.node === k) visit(c.to.node);
+        for (const child of edges.get(k) ?? []) visit(child);
         stack.delete(k);
         seen.add(k);
       }
@@ -314,6 +372,11 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
             throw Error(
               "Route onError through a handler before publishing a result",
             );
+          if (
+            side === "inputs" &&
+            s.inputs.some((p) => p.id === b.target.port && p.signal === "$R")
+          )
+            throw Error("Return belongs inside the loop");
           const exists =
             side === "parameters"
               ? s.controls.some((c) => c.key === b.target.port)

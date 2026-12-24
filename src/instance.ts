@@ -52,20 +52,34 @@ const list = (signal: string) =>
   signal.startsWith("list<") && signal.endsWith(">");
 const genericList = (signal: string) =>
   signal === "sequence<$T>" || signal === "list<$T>";
-function mapTypes(socket: Socket, wrap: (t: string) => string): Socket {
+function mapTypes(socket: Socket, wrap: (t: string) => string) {
   return {
     ...socket,
     signal: wrap(socket.signal),
     assignableTo: targets(socket).map(wrap),
-    ancestors: (socket.ancestors ?? []).map(([head, ...rest]) => [
-      wrap(head),
-      ...rest.map(wrap),
-    ]),
+    ancestors: (socket.ancestors ?? []).map(
+      ([head, ...rest]): [string, ...string[]] => [
+        wrap(head),
+        ...rest.map(wrap),
+      ],
+    ),
   };
+}
+
+export function resultType(port: Socket, item: Socket): Socket {
+  const { signal, assignableTo, ancestors } = mapTypes(
+    item,
+    (t) => "list<" + t + ">",
+  );
+  return { ...port, signal, assignableTo, ancestors, variable: true };
 }
 
 export function matches(output: Socket, input: Socket) {
   return (
+    input.signal === "$R" ||
+    (input.signal === "list<list<$T>>" &&
+      output.signal.startsWith("list<list<")) ||
+    (output.signal === "list<$R>" && list(input.signal)) ||
     (genericList(input.signal) && list(output.signal)) ||
     (output.signal === "list<$T>" && list(input.signal)) ||
     output.signal === "$T" ||
@@ -76,7 +90,7 @@ export function matches(output: Socket, input: Socket) {
   );
 }
 
-// One type variable per executable node. Composition inputs are resolved
+// Resolve $T on entry. A loop resolves $R separately after its body. Composition inputs are resolved
 // against their own graph instance before reaching this function.
 export function specialize(
   spec: Spec,
@@ -92,7 +106,11 @@ export function specialize(
   for (const input of generic) {
     const ref = source(input.id);
     if (!ref || ref.signal.includes("$T")) continue;
-    if (genericList(input.signal) && list(ref.signal)) {
+    if (input.signal === "list<list<$T>>") {
+      if (!ref.signal.startsWith("list<list<"))
+        throw Error("Incompatible nested collection");
+      sources.push(mapTypes(ref, (name) => name.slice(10, -2)));
+    } else if (genericList(input.signal) && list(ref.signal)) {
       sources.push(mapTypes(ref, (name) => name.slice(5, -1)));
     } else sources.push(ref);
   }
@@ -131,6 +149,8 @@ export function specialize(
         ([name]) => name !== signal && assignableTo.includes(name),
       ),
     };
+    if (port.signal === "list<list<$T>>")
+      return mapTypes(resolved, (t) => "list<list<" + t + ">>");
     return port.signal === "list<$T>"
       ? mapTypes(resolved, (t) => `list<${t}>`)
       : resolved;
