@@ -31,6 +31,27 @@ test.beforeEach(async ({ page: p }) => {
   await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
 });
+test("switching sidebar tools keeps the panel and canvas edges fixed", async ({
+  page: p,
+}) => {
+  const panel = p.locator(".panel:not(.inspector)");
+  const tools = p.locator(".rail button[aria-pressed]");
+  for (const width of [1440, 360]) {
+    await p.setViewportSize({ width, height: 780 });
+    const rail = await box(p.locator(".rail"));
+    const expected = Math.min(320, width - rail.width);
+    let canvas: number | undefined;
+    for (const tool of await tools.all()) {
+      await tool.click();
+      const bounds = await box(panel);
+      expect(bounds.x).toBe(rail.width);
+      expect(bounds.width).toBe(expected);
+      const x = (await box(p.locator(".canvas"))).x;
+      canvas ??= x;
+      expect(x).toBe(canvas);
+    }
+  }
+});
 test("the node library scrolls under the wheel and keeps search in reach", async ({
   page: p,
 }) => {

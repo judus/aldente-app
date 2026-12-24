@@ -79,9 +79,6 @@
   border-bottom: 1px solid var(--line);
   flex: none;
 }
-.panel:has(.browser) {
-  width: min(312px, calc(100vw - 44px));
-}
 .file-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

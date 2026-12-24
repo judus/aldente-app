@@ -1,6 +1,3 @@
-.panel:has(.result-files) {
-  width: 345px;
-}
 .result-files > div,
 .result-files article > div,
 .result-files a,

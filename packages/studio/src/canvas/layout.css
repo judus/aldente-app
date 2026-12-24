@@ -104,7 +104,7 @@
     right: 0;
   }
   .desk:has(.panel:not(.inspector)):has(.inspector) .panel {
-    max-width: calc((100% - 43px) / 2);
+    max-width: calc((100% - var(--rail-width)) / 2);
   }
 }
 @media (max-width: 600px) {

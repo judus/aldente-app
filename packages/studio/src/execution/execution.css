@@ -99,9 +99,6 @@ small[data-state="paused"] {
   background: #09121b;
   border-radius: 6px;
 }
-.panel:has(.execution, .contract) {
-  width: 310px;
-}
 .job {
   width: 100%;
   justify-content: space-between;
