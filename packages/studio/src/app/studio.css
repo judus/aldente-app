@@ -435,7 +435,16 @@ footer small {
   overflow: auto;
   overscroll-behavior: contain;
 }
-.panel .results {
+/* Only the results scroll. The heading and search stay above the list. */
+.panel:has(> .picker),
+.panel > .picker {
+  display: flex;
+  flex-direction: column;
+}
+.panel > .picker {
+  min-height: 0;
+}
+.panel .picker .results {
   max-height: none;
 }
 .pop .results {

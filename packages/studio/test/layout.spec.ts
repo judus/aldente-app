@@ -31,6 +31,24 @@ test.beforeEach(async ({ page: p }) => {
   await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
 });
+test("the node library scrolls under the wheel and keeps search in reach", async ({
+  page: p,
+}) => {
+  await p.getByTitle("Node library", { exact: true }).click();
+  const search = p.getByLabel("Search nodes");
+  const rows = p.locator(".panel .entry");
+  const first = rows.first();
+  await first.hover();
+  await p.mouse.wheel(0, 500);
+  await expect(first).not.toBeInViewport();
+  await expect(search).toBeInViewport();
+  await p.mouse.wheel(0, -500);
+  await expect(first).toBeInViewport();
+  await p.mouse.wheel(0, 10000);
+  await expect(rows.last()).toBeInViewport();
+  await search.fill("e");
+  await expect(first).toBeInViewport();
+});
 test("right inspector remains open independently of the left panel", async ({
   page: p,
 }) => {

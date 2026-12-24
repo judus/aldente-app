@@ -144,6 +144,7 @@ export function NodePicker({
           aria-controls={id}
           aria-activedescendant={selected ? id + "-" + cursor : undefined}
           onChange={(e) => {
+            list.current?.scrollTo(0, 0);
             search(e.target.value);
             highlight(0);
           }}
