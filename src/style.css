@@ -426,3 +426,15 @@
 .wg-segment:hover .react-flow__edge-path {
   filter: brightness(1.28);
 }
+
+.wg-editor .react-flow__node.wg-backdrop {
+  pointer-events: none !important;
+}
+.wg-backdrop .wg-card {
+  background: #799ac012;
+  box-shadow: 0 0 0 1px #a0c8fb60;
+}
+.wg-backdrop .wg-header,
+.wg-backdrop .wg-grip {
+  pointer-events: auto;
+}

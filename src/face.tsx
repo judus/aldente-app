@@ -272,14 +272,14 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
             {c.title}
           </span>
         )}
-        {!drag && (c.headerAction || host.onCollapse) && (
+        {!drag && (c.headerAction || (!c.fixedOpen && host.onCollapse)) && (
           <span
             className="wg-action nodrag nopan"
             onClick={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
           >
             {c.headerAction}
-            {host.onCollapse && (
+            {!c.fixedOpen && host.onCollapse && (
               <button
                 type="button"
                 className="wg-fold"

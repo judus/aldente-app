@@ -44,6 +44,9 @@ export type Card = {
   id: string;
   position: Point;
   title: string;
+  backdrop?: boolean;
+  fixedOpen?: boolean;
+  members?: readonly string[];
   headerAction?: ReactNode;
   inputs: Port[];
   outputs: Port[];
@@ -58,6 +61,9 @@ export type Card = {
   custom?: { height: number; drag: Point & { width: number; height: number } };
 };
 export type EditorAPI = {
+  bounds: () => Bounds[];
+  viewport: () => Viewport;
+  restore: (v: Viewport) => void;
   arrange: (action: Arrangement) => void;
   fitSelection: () => void;
   fit: () => void;
@@ -227,6 +233,11 @@ function Surface(p: EditorProps) {
   );
   const api = useMemo<EditorAPI>(
     () => ({
+      bounds: boxes,
+      viewport: flow.getViewport,
+      restore: (v) => {
+        void flow.setViewport(v);
+      },
       arrange(action) {
         const host = current.current;
         const selection = new Set(host.selection);
@@ -266,6 +277,7 @@ function Surface(p: EditorProps) {
         : (drag.get(card.id) ?? card.position),
     selected: p.selection.includes(card.id),
     ...(card.custom ? { dragHandle: ".wg-header" } : {}),
+    ...(card.backdrop ? { className: "wg-backdrop", zIndex: -1 } : {}),
     ariaLabel: card.title,
   }));
   const byId = new Map(p.cards.map((c) => [c.id, c]));
@@ -326,6 +338,7 @@ function Surface(p: EditorProps) {
             abortedMove.current = false;
             anchor.current = n.id;
           }}
+          elevateNodesOnSelect={false}
           nodes={nodes}
           edges={edges}
           nodeTypes={types}
@@ -377,6 +390,18 @@ function Surface(p: EditorProps) {
                   abortedMove.current = false;
                 }
                 return;
+              }
+              for (const [id, point] of moved) {
+                const parent = byId.get(id);
+                if (!parent?.members) continue;
+                for (const member of parent.members) {
+                  const child = byId.get(member);
+                  if (child)
+                    moved.set(member, {
+                      x: child.position.x + point.x - parent.position.x,
+                      y: child.position.y + point.y - parent.position.y,
+                    });
+                }
               }
               const first = moved.keys().next().value;
               if (!first) return;

@@ -7,5 +7,6 @@ export {
   type Arrangement,
   type LayoutOptions,
   type Size,
+  type Bounds,
 } from "./layout.js";
 export type { Point, Endpoint, Cable } from "./compositions.js";

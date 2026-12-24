@@ -111,10 +111,13 @@ export function expand<T extends Item>(
       },
     });
   }
-  function rename(e: Endpoint) {
-    const node = names.get(e.node);
+  function renameNode(id: string) {
+    const node = names.get(id);
     if (!node) throw Error("Missing internal endpoint");
-    return { node, port: e.port };
+    return node;
+  }
+  function rename(e: Endpoint) {
+    return { node: renameNode(e.node), port: e.port };
   }
   const resolve = (e: Endpoint, list: Binding[]) =>
     e.node === id ? rename(target(list, e.port)) : e;
@@ -130,5 +133,5 @@ export function expand<T extends Item>(
       to: rename(c.to),
     })),
   );
-  return { graph: { nodes, cables }, resolve, rename };
+  return { graph: { nodes, cables }, resolve, rename, renameNode };
 }
