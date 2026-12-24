@@ -11,7 +11,7 @@ function studioClient() {
 }
 const connected = import.meta.env.MODE !== "poster";
 export const server = connected ? await studioClient() : undefined;
-export const demo = connected ? undefined : await import("../poster/index.js");
+export const demo = connected ? undefined : await import("../browser/index.js");
 export const editor = document
   .getElementById("root")
   ?.hasAttribute("data-source-editor")

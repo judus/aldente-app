@@ -168,11 +168,21 @@ export function Canvas({
             </pre>
           )}
           {demo && n.type === "yaml_document_v1" && (
-            <demo.ImportYaml
+            <demo.ImportFile
+              kind="YAML"
+              loaded={!!v.yaml}
               set={set}
               connected={graph.cables.some(
                 (c) => c.to.node === n.id && c.to.port === "yaml",
               )}
+            />
+          )}
+          {demo && n.type === "browser_png" && (
+            <demo.ImportFile
+              kind="PNG"
+              connected={false}
+              set={set}
+              loaded={!!v.base64}
             />
           )}
           <Controls

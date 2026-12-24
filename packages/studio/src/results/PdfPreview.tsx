@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Minus, Plus, Scan } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Scan,
+  Maximize2,
+} from "lucide-react";
 import type { PDFDocumentProxy, getDocument } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 import "./pdf.css";
+import { Modal } from "../shared/Modal.js";
 
 const local =
   import.meta.env.MODE === "poster" ? await import("./localPdf.js") : undefined;
@@ -13,6 +21,7 @@ export function PdfPreview({
   url: string | undefined;
   bytes: Uint8Array | undefined;
 }) {
+  const [expanded, expand] = useState(false);
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [issue, setIssue] = useState("");
   const [page, turn] = useState(1);
@@ -117,11 +126,21 @@ export function PdfPreview({
       resize.disconnect();
       cancel?.();
     };
-  }, [pdf, page, zoom]);
+  }, [pdf, page, zoom, expanded]);
 
-  return (
+  const content = (
     <div className="pdf-preview nowheel nodrag nopan">
       <div className="pdf-toolbar">
+        {!expanded && (
+          <button
+            aria-label="Expand PDF preview"
+            title="Expand PDF preview"
+            disabled={!pdf}
+            onClick={() => expand(true)}
+          >
+            <Maximize2 />
+          </button>
+        )}
         <button
           aria-label="Previous PDF page"
           disabled={!pdf || page <= 1}
@@ -174,5 +193,14 @@ export function PdfPreview({
         </div>
       )}
     </div>
+  );
+  return expanded ? (
+    <div className="pdf-preview nodrag">
+      <Modal title="Review PDF" close={() => expand(false)}>
+        {content}
+      </Modal>
+    </div>
+  ) : (
+    content
   );
 }

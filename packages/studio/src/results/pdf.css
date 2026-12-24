@@ -69,3 +69,12 @@
   padding: 12px;
   text-align: center;
 }
+dialog[aria-label="Review PDF"] {
+  width: min(90vw, 900px);
+  max-height: 96vh;
+}
+dialog[aria-label="Review PDF"] .pdf-preview {
+  height: calc(92vh - 64px);
+  margin: 0;
+  flex: none;
+}

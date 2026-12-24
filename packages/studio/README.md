@@ -1,6 +1,6 @@
-# Studio frontend and North Atlantic demo
+# Studio frontend and browser demo
 
-This repository contains the Studio browser application. The Laravel build uses the server catalog, workspace and run queue. The North Atlantic build uses the poster catalog and IndexedDB.
+This repository contains the Studio browser application. The Laravel build uses the server catalog, workspace and run queue. The browser demo uses the TypeScript runtime, local examples and IndexedDB.
 
 ## Reading the source
 
@@ -50,7 +50,7 @@ Start serves the browser demo with Vite on loopback. The release contains only s
 
 In a Laravel Studio host with Scratch SQLite enabled, import [Select-SQLite.aldente.json](examples/Select-SQLite.aldente.json) and queue it. Compare checks each name against `Sea`. Select returns `Sand` for the matching row and passes the other name through. The output is `["North","Sand"]`.
 
-The example uses `src/poster`. The connected build uses the server catalog and rejects poster dependencies.
+The [browser host](src/browser) combines the standard catalog with the examples. The connected build uses the server catalog and rejects browser example dependencies.
 
 ## PDF review in Studio
 
@@ -130,12 +130,12 @@ The library lives in this browser profile on this origin. Workflow JSON includes
 ## Boundaries
 
 - The npm library supplies editor gestures, fields and optional structural composition operations.
-- The poster engine owns node types, validation, compilation and execution.
+- The graph package owns validation and compilation. The TypeScript runtime executes browser workflows. North Atlantic supplies artwork and CV Review supplies document rendering.
 - workflows and useWorkflows manage named documents, tabs and draft transitions. workflowStorage owns the browser database, migration and atomic revision checks.
 - compositionLibrary owns snapshots, release history, installation and detachment. CompositionUI supplies the browser, publishing dialog and version inspector.
 - document and useProject own graph editing commands, composition navigation and history.
 - Canvas adapts the document to cards. Poster and Controls supply consumer content.
-- Studio and Panels own rails, dialogs, outputs and menus. useRuns communicates with the detached endpoint. These can be replaced independently of the editor.
+- Studio and Panels own rails, dialogs, outputs and menus. useBrowserRuns owns the demo worker lifecycle and useQueue communicates with Laravel. These can be replaced independently of the editor.
 
 ## Laravel host
 

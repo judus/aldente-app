@@ -520,11 +520,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         type="file"
         ref={upload}
         hidden
-        accept={
-          server
-            ? "application/json,.json,image/png,.png"
-            : "application/json,.json"
-        }
+        accept="application/json,.json,image/png,.png"
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
@@ -532,7 +528,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             try {
               const { data, inputs } = await readWorkflow(
                 file,
-                !!server && /\.png$/i.test(file.name),
+                /\.png$/i.test(file.name),
               );
               w.importFile(
                 file.name

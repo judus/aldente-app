@@ -120,7 +120,7 @@ dialog:has(.examples) {
     display: none;
   }
 }
-.demo-yaml {
+.demo-file {
   background: #161e28;
   padding: 10px;
   border-radius: 6px;
@@ -128,12 +128,12 @@ dialog:has(.examples) {
   font-size: 13px;
   margin-bottom: 6px;
 }
-.demo-yaml input {
+.demo-file input {
   width: 100%;
   display: block;
   margin: 8px 0;
 }
-.demo-yaml input::file-selector-button {
+.demo-file input::file-selector-button {
   border: 0;
   color: #06212c;
   background: #67d3fc;

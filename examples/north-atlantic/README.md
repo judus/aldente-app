@@ -4,4 +4,4 @@ This private example provides the node catalog and execution for the browser bui
 
 The graph package validates imports and expands compositions. The canvas uses execute for a live SVG preview. The Run action passes a snapshot to a dedicated worker that validates it, evaluates the graph and returns poster and text results. There is no HTTP runner.
 
-[Catalog](src/catalog.ts) defines the artwork nodes. [Data nodes](src/data.ts) demonstrate text, arithmetic, conditions and typed collection processing. Evaluation follows output dependencies, visits only the selected branch and caches values per iteration. JSON decode accepts an array of up to 500 strings. Every run has limits on steps, intermediate data and duration.
+[Catalog](src/catalog.ts) defines the artwork nodes. [Data nodes](src/data.ts) demonstrate text, arithmetic, conditions and typed collection processing. The shared runtime evaluates active nodes in dependency order. Select chooses between two active values. If / Else activates one branch. JSON decode accepts an array of up to 500 strings. Every run has limits on steps, intermediate data and duration.

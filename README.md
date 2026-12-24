@@ -1,13 +1,15 @@
 # AlDente Web
 
-One npm package, `@maduser/aldente`. Use the editor in your own React 19 application or mount the complete connected Studio on a dedicated page.
+One npm package, `@maduser/aldente`. Use the editor in React 19, execute workflows with the TypeScript runtime or mount connected Studio on a dedicated page.
 
-| Entry point                                         | Responsibility                                                  |
-| --------------------------------------------------- | --------------------------------------------------------------- |
-| [editor](packages/editor/README.md)                 | Controlled React canvas, interaction, layout, ports and cables  |
-| [graph](packages/graph/README.md)                   | DOM-free documents, validation, types and composition expansion |
-| [studio](packages/studio/README.md)                 | Workflow tabs, history, storage, execution and node UI          |
-| [North Atlantic](examples/north-atlantic/README.md) | Private npm workspace for the poster example                    |
+| Entry point                                         | Responsibility                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| [editor](packages/editor/README.md)                 | Controlled React canvas, interaction, layout, ports and cables          |
+| [graph](packages/graph/README.md)                   | DOM-free documents, validation, types and composition expansion         |
+| [studio](packages/studio/README.md)                 | Workflow tabs, history, storage, execution and node UI                  |
+| [runtime](packages/runtime/README.md)               | TypeScript execution, validation, loop scheduling and 30 built-in nodes |
+| [CV Review](examples/cv-studio/README.md)           | YAML input, document styling and in-browser PDF generation              |
+| [North Atlantic](examples/north-atlantic/README.md) | Private npm workspace for the poster example                            |
 
 ```ts
 import { Editor } from "@maduser/aldente/editor";

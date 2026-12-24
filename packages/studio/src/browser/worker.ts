@@ -1,3 +1,5 @@
+import { pngSource } from "./pngSource.js";
+import { ContractError } from "@maduser/aldente/runtime";
 import { createRuntime } from "@maduser/aldente/runtime";
 import { posterNodes, posterSignals } from "@aldente-example/poster";
 import { cvNodes, cvSignals } from "@aldente-example/cv-studio";
@@ -9,6 +11,7 @@ const fonts = import.meta.glob<string>(
 const runtime = createRuntime(
   {
     ...posterNodes,
+    browser_png: pngSource,
     ...cvNodes((name) => {
       const asset = Object.entries(fonts).find(([path]) =>
         path.endsWith("/" + name),
@@ -30,7 +33,16 @@ self.onmessage = async ({ data }: MessageEvent<unknown>) => {
     return;
   }
   try {
+    let budget = 32 * 1024 * 1024,
+      events = 512;
     const results = await runtime.run(data, async (event) => {
+      if (event.kind === "file")
+        budget -= event.data.size + (event.sidecar?.length ?? 0);
+      if (event.kind === "preview") budget -= event.value.length;
+      if (--events < 0 || budget < 0)
+        throw new ContractError(
+          "Demo output limit reached. Reduce the number or size of outputs.",
+        );
       self.postMessage({ event });
       if (event.kind === "review")
         await new Promise<void>((resolve) => {

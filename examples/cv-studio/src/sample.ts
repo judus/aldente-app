@@ -26,7 +26,7 @@ export function cvReview(yaml: string): Project {
         node("render", "cv_render", 1060, 0),
         {
           ...node("proof", "preview_pdf", 1410, 0, { pause: true }),
-          size: { width: 500 },
+          size: { width: 500, height: 796 },
         },
         node("download", "save_pdf", 1970, 0, {
           filename: "Mira-Linden-<YYYY-MM-DD>.pdf",
@@ -37,8 +37,20 @@ export function cvReview(yaml: string): Project {
         wire("source", "document", "contents", "document"),
         wire("contents", "cv", "personal", "cv"),
         wire("personal", "edition", "render", "edition"),
-        wire("palette", "palette", "render", "palette"),
-        wire("type", "typography", "render", "typography"),
+        {
+          ...wire("palette", "palette", "render", "palette"),
+          waypoints: [
+            { x: 330, y: 316 },
+            { x: 990, y: 316 },
+          ],
+        },
+        {
+          ...wire("type", "typography", "render", "typography"),
+          waypoints: [
+            { x: 680, y: 350 },
+            { x: 1010, y: 350 },
+          ],
+        },
         wire("page", "page", "render", "page"),
         wire("render", "pdf", "proof", "document"),
         wire("proof", "pdf", "download", "pdf"),

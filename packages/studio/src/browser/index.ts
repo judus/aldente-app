@@ -1,14 +1,21 @@
-import "./poster.css";
+import "../poster/poster.css";
 import { graphEngine, type Project } from "@maduser/aldente/graph";
 import { catalog as poster, execute as preview } from "@aldente-example/poster";
 import { cvCatalog } from "@aldente-example/cv-studio";
 import { builtins, type Effect } from "@maduser/aldente/runtime";
 import BrowserWorker from "./worker.ts?worker&inline";
 export { initial } from "./sample.js";
-export { Gallery } from "./Gallery.js";
+export { Gallery } from "../poster/Gallery.js";
 export { Examples } from "./Examples.js";
-export { body, swatches, tints, inks, widths, ImportYaml } from "./cards.js";
-export const catalog = { ...poster, ...builtins, ...cvCatalog };
+export { body, swatches, tints, inks, widths } from "../poster/cards.js";
+export { ImportFile } from "./ImportFile.js";
+import { pngSource } from "./pngSource.js";
+export const catalog = {
+  ...poster,
+  ...builtins,
+  ...cvCatalog,
+  browser_png: pngSource.schema,
+};
 const engine = graphEngine(catalog);
 export const execute = (doc: Project): ReturnType<typeof preview> =>
   preview(doc, engine);

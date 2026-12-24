@@ -149,7 +149,7 @@ export function WorkflowBrowser({
         </button>
         <button onClick={upload}>
           <FolderOpen />
-          {server ? "Import JSON or PNG" : "Import JSON"}
+          Import JSON or PNG
         </button>
         <button onClick={() => w.request("Save")}>
           <Save />

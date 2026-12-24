@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
           if (file.type !== "chunk") continue;
           for (const id of file.moduleIds) {
             if (
-              /\/(src\/poster|north-atlantic\/dist|@aldente-example\/poster)\//.test(
+              /\/(src\/(poster|browser)|(?:cv-studio|north-atlantic)\/dist|@aldente-example\/(?:poster|cv-studio))\//.test(
                 id,
               )
             )
