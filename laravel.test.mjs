@@ -948,8 +948,12 @@ final class PdfFixture implements Graph\NodeInterface
   await button(q, "Add node").click();
   await q.getByLabel("Search nodes").fill("For Each");
   await q.getByLabel("Search nodes").press("Enter");
-  await expect(q.locator(".wg-card")).toHaveCount(3);
-  await expect(q.locator(".react-flow__edge")).toHaveCount(2);
+  await expect(q.locator(".wg-card")).toHaveCount(1);
+  const send = q.locator('.out [aria-label="Send"]');
+  const back = q.locator('.in [aria-label="Return"]');
+  await expect(back).toHaveClass(/react-flow__handle-right/);
+  await send.dragTo(back);
+  await expect(q.locator(".react-flow__edge")).toHaveCount(1);
   const header = (text) => q.locator(".wg-header").filter({ hasText: text });
   const collapse = async () => {
     await header("For Each").click({
@@ -971,19 +975,16 @@ final class PdfFixture implements Graph\NodeInterface
       block("db", "database_query", 0, 0, {
         sql: "SELECT 'North' AS name UNION ALL SELECT 'Sea'",
       }),
-      block("send", "loop_send", 340, 0),
-      block("pick", "json_extract", 680, 0, { pointer: "/name" }),
-      block("yield", "loop_yield", 1020, 0),
-      block("end", "loop_return", 1360, 0),
-      block("encode", "json_encode", 1700, 0),
-      block("out", "output_text", 2040, 0),
+      block("send", "for_each", 340, 0),
+      block("pick", "json_extract", 760, -120, { pointer: "/name" }),
+      block("encode", "json_encode", 760, 200),
+      block("out", "output_text", 1120, 200),
     ],
     [
       wire("db", "rows", "send", "collection"),
-      wire("send", "item", "pick", "document"),
-      wire("pick", "text", "yield", "value"),
-      wire("yield", "batch", "end", "batch"),
-      wire("end", "results", "encode", "value"),
+      wire("send", "send", "pick", "document"),
+      wire("pick", "text", "send", "return"),
+      wire("send", "results", "encode", "value"),
       wire("encode", "json", "out", "text"),
     ],
   );
@@ -1000,7 +1001,7 @@ final class PdfFixture implements Graph\NodeInterface
     await expect(q.locator(".monitor .release pre")).toHaveText(
       '["North","Sea"]',
     );
-    await expect(q.locator(".monitor")).toContainText("completed · 7/7");
+    await expect(q.locator(".monitor")).toContainText("completed · 5/5");
     if (pause) await button(q, "Remove breakpoint JSON Extract").click();
     await button(q, "Close panel").click();
     await button(q, "Fit graph").click();
@@ -1015,6 +1016,28 @@ final class PdfFixture implements Graph\NodeInterface
     position: { x: 42, y: 12 },
   });
   await button(q, "Expand loop").click();
-  await expect(q.locator(".wg-card")).toHaveCount(7);
+  await expect(q.locator(".wg-card")).toHaveCount(5);
   await checkRows();
+  await importGraph(
+    "Flatten groups",
+    [
+      block("groups", "json_decode", 0, 0, { json: "[[1,2],[],[3]]" }),
+      block("outer", "for_each", 360, 0),
+      block("inner", "for_each", 800, -180),
+      block("flat", "flatten", 800, 180),
+      block("encode", "json_encode", 1180, 180),
+      block("out", "output_text", 1540, 180),
+    ],
+    [
+      wire("groups", "document", "outer", "collection"),
+      wire("outer", "send", "inner", "collection"),
+      wire("inner", "send", "inner", "return"),
+      wire("inner", "results", "outer", "return"),
+      wire("outer", "results", "flat", "collection"),
+      wire("flat", "results", "encode", "value"),
+      wire("encode", "json", "out", "text"),
+    ],
+  );
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText("[1,2,3]");
 });

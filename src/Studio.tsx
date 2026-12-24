@@ -69,14 +69,7 @@ import { definition, find } from "@werft/graph-model";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
 import { connect, compose, duplicate, remove, unpack } from "./document.js";
-import {
-  addLoop,
-  loopMembers,
-  sendType,
-  returnType,
-  yieldType,
-  isLoop,
-} from "./loops.js";
+import { loopMembers, loopType, isLoop } from "./loops.js";
 import { block } from "./blocks.js";
 import { download } from "./download.js";
 import { Output, Inspector, Help } from "./Panels.js";
@@ -160,16 +153,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     if (!flow) return;
     const center = flow.toGraph(screenCenter());
     const drop = menu?.drop;
-    const scaffold =
-      type === sendType &&
-      catalog[yieldType] &&
-      catalog[returnType] &&
-      drop?.direction !== "input";
-    const spacing = cardWidth(type) + 56;
-    const gap = layout.snap
-      ? Math.ceil(spacing / layout.spacing) * layout.spacing
-      : spacing;
-    const width = cardWidth(type) + (scaffold && !drop ? gap * 2 : 0);
+    const width = cardWidth(type);
     const position = at ??
       menu?.at ?? { x: center.x - width / 2, y: center.y - 90 };
     const n = block(type, { ...position });
@@ -220,7 +204,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             : { from: drop.origin, to: end },
         );
       }
-      return scaffold ? addLoop(g, n, gap) : [n.id];
+      return [n.id];
     });
     popup(undefined);
   }
@@ -672,7 +656,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   Inspect
                 </button>
               )}
-              {target && target.type === sendType && (
+              {target && target.type === loopType && (
                 <button onClick={() => collapseLoop(target.id)}>
                   <Boxes /> Collapse loop into composition
                 </button>

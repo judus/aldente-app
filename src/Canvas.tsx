@@ -59,7 +59,7 @@ export function Canvas({
   inspect,
 }: CanvasProps) {
   const { graph, doc } = s;
-  const { instance, compatible } = describe(doc);
+  const { instance, compatible, port: socket } = describe(doc);
   const outputs = useMemo(
     () => demo?.execute({ ...doc, root: graph }) ?? [],
     [doc, graph],
@@ -89,7 +89,16 @@ export function Canvas({
         server && s.placed ? (
           <DebugButton q={queue} title={def.title} id={s.address(n.id)} />
         ) : null,
-      inputs: def.inputs.map(port),
+      inputs: def.inputs.map((p) => {
+        if (p.signal !== "$R") return port(p);
+        const cable = graph.cables.find(
+          (c) => c.to.node === n.id && c.to.port === p.id,
+        );
+        const signal = cable
+          ? socket(graph, cable.from, "outputs").signal
+          : p.signal;
+        return { ...port({ ...p, signal }), rightAfter: "send" };
+      }),
       outputs: def.outputs.map(port),
       width: cardWidth(n.type),
       size: n.size,

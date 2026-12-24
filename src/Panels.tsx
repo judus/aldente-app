@@ -79,7 +79,7 @@ export function Inspector({
             const list =
               side === "parameters"
                 ? info.controls.map((c) => ({ id: c.key, label: c.label }))
-                : info[side];
+                : info[side].filter((p) => p.signal !== "$R");
             return list.map((p) => {
               const e = { node: id, port: p.id };
               const exposed = d[side].some((b) => same(b.target, e));
@@ -173,13 +173,14 @@ export function Help() {
         selection to compose it. Double-click a local composition header to edit
         its definition.
       </p>
-      {catalog.loop_send_v1 && (
+      {catalog.for_each_v1 && (
         <p>
-          Add For Each to create Send → Yield → Return. Connect a collection or
-          JSON array to Send. Insert your processing nodes between Item and
-          Yield. Route an active branch into Continue to skip an item or Break
-          to stop. For side effects only, connect No yield directly to Return.
-          Right-click Send to collapse the loop into a reusable composition.
+          Feed For Each a collection or JSON array. Wire Send to your processing
+          nodes and connect their output back to Return. Results collects one
+          value per active return. Leave Return open for side effects only.
+          Flatten removes one level from nested collections. Continue skips the
+          current item and Break stops the loop. Right-click For Each to
+          collapse the loop into a reusable composition.
         </p>
       )}
       <p>
