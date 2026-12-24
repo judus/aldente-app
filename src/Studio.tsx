@@ -2,7 +2,6 @@ import { Settings } from "./Settings.js";
 import { useShortcuts, hint, keys, formatKey } from "./shortcuts.js";
 import { AutoArrange } from "./AutoArrange.js";
 import { SceneTools, createFrame } from "./Annotations.js";
-import { empty } from "./document.js";
 import { Appearance } from "./Appearance.js";
 import { useCanvasKeys } from "./useCanvasKeys.js";
 import { CompositionLibrary, PublishDialog } from "./CompositionUI.js";
@@ -41,6 +40,7 @@ import {
   ChevronRight,
   CircleHelp,
   Copy,
+  Scissors,
   ClipboardCopy,
   ClipboardPaste,
   Images,
@@ -78,7 +78,7 @@ import {
   placement,
   type SelectionClip,
 } from "./selection.js";
-import { connect, compose, remove, unpack } from "./document.js";
+import { connect, compose, empty, items, remove, unpack } from "./document.js";
 import { loopMembers, loopType, isLoop } from "./loops.js";
 import { block } from "./blocks.js";
 import { download } from "./download.js";
@@ -94,6 +94,7 @@ type Panel =
   | "Outputs"
   | "Guide"
   | "Workflow";
+type ClipboardAction = "cut" | "copy";
 type Menu = {
   screen: Point;
   at: Point;
@@ -129,7 +130,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const [epoch, reset] = useState(0);
   const api = useRef<EditorAPI | null>(null);
 
-  const [clip, setClip] = useState<SelectionClip>();
+  const [clip, setClip] = useState<
+    SelectionClip & { action: ClipboardAction }
+  >();
   const pointer = useRef<Point | null>(null);
   const sceneId = w.active.id + ":" + s.key;
   const canvas = useRef<HTMLDivElement>(null);
@@ -225,17 +228,26 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     popup({ screen: point, at, ids, ...(id ? { target: id } : {}) });
   }
   function removeNodes() {
-    s.edit((g) => {
-      remove(g, active);
-      return [];
-    });
+    s.edit((_, d) => remove(d, s.key, active));
     popup(undefined);
   }
-  function copy() {
+  function capture(action: ClipboardAction) {
     popup(undefined);
     try {
       const bounds = api.current?.bounds() ?? [];
-      setClip(copySelection(s.doc, s.graph, active, sceneId, bounds));
+      const next = copySelection(s.doc, s.graph, active, sceneId, bounds);
+      if (action === "cut") {
+        // Remove exactly what will be pasted, including a frame's members.
+        // Keep the previous clipboard if the document rejects the edit.
+        const ids = items(next.source).map((item) => item.id);
+        if (
+          !s.edit((_, d) => remove(d, s.key, ids), {
+            failure: "Could not cut selection. ",
+          })
+        )
+          return;
+      }
+      setClip({ ...next, action });
       s.report("");
     } catch (error) {
       s.report(message(error));
@@ -321,7 +333,8 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       grid: () => preferences.update({ grid: !layout.grid }),
       guides: () => preferences.update({ guides: !layout.guides }),
       inspector: toggleInspector,
-      copy: active.length ? copy : undefined,
+      cut: active.length ? () => capture("cut") : undefined,
+      copy: active.length ? () => capture("copy") : undefined,
       paste: clip ? paste : undefined,
       duplicate: active.length ? duplicateSelection : undefined,
       compose: selectedNodes.length ? groupNodes : undefined,
@@ -657,7 +670,8 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         </b>
         {clip && (
           <span role="status" title="Studio clipboard">
-            {clip.source.nodes.length + clip.source.annotations.length} copied
+            {clip.source.nodes.length + clip.source.annotations.length}{" "}
+            {clip.action === "cut" ? "cut" : "copied"}
           </span>
         )}
         <TargetWarning
@@ -822,7 +836,13 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 Create composition
               </button>
               <button
-                onClick={copy}
+                onClick={() => capture("cut")}
+                title={hint(shortcuts.map, "cut", "Cut selection")}
+              >
+                <Scissors /> Cut
+              </button>
+              <button
+                onClick={() => capture("copy")}
                 title={hint(shortcuts.map, "copy", "Copy selection")}
               >
                 <ClipboardCopy /> Copy

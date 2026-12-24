@@ -32,7 +32,22 @@ export function moveItems(g: Scene, positions: Map<string, Point>) {
   g.cables = g.cables.map((c) => moveCable(c, positions, nodes));
   for (const n of items(g)) n.position = positions.get(n.id) ?? n.position;
 }
-export function remove(g: Scene, ids: string[]) {
+export function remove(doc: Project, key: string, ids: string[]) {
+  const g = scene(doc, key);
+  const parent = key ? definition(doc, key) : doc.interface;
+  if (key && g.nodes.every((n) => ids.includes(n.id)))
+    throw Error("Keep at least one node in the composition.");
+  if (
+    parent &&
+    [...parent.inputs, ...parent.outputs, ...parent.parameters].some((b) =>
+      ids.includes(b.target.node),
+    )
+  )
+    throw Error(
+      "Remove the selected nodes’ bindings from the " +
+        (key ? "composition" : "workflow") +
+        " interface first.",
+    );
   if (g.annotations) {
     g.annotations = g.annotations.filter((a) => !ids.includes(a.id));
     for (const a of g.annotations)

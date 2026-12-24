@@ -310,7 +310,9 @@ test("paste installs nested compositions once and rejects a recursive paste atom
   await header(p, "Palette").click();
   await group(p, "Inner");
   await group(p, "Outer");
+  await expect(header(p, "Outer")).toBeVisible();
   await p.keyboard.press("Control+c");
+  await expect(p.getByTitle("Studio clipboard")).toHaveText("1 copied");
   await button(p, "Edit composition").click();
   await p.keyboard.press("Control+v");
   await expect(p.getByRole("alert")).toContainText("Recursive composition");
@@ -372,7 +374,7 @@ test("text editing leaves graph shortcuts alone and a pinned version travels acr
   await expect(p.getByTitle("Studio clipboard")).toContainText("1 copied");
   await header(p, "Text layer").click();
   await title(p).focus();
-  for (const key of ["c", "v"]) {
+  for (const key of ["x", "c", "v"]) {
     const handledByBrowser = await title(p).evaluate(
       (el, key) =>
         el.dispatchEvent(
@@ -398,4 +400,76 @@ test("text editing leaves graph shortcuts alone and a pinned version travels acr
   const doc = parse(JSON.parse((await exported(p)).toString()));
   expect(doc.definitions).toHaveLength(1);
   expect(doc.definitions[0]?.publication?.version).toBe(1);
+});
+
+test("Ctrl+X moves a wired selection across workflows with independent undo", async ({
+  page: p,
+}) => {
+  await header(p, "Text layer").click();
+  await header(p, "Print preview").click({ modifiers: ["Shift"] });
+  await p.keyboard.press("Control+x");
+  await expect(p.getByTitle("Studio clipboard")).toHaveText("2 cut");
+  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(0);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  await button(p, "New workflow").click();
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(1);
+  await p.keyboard.press("Control+z");
+  await expect(p.locator(".wg-card")).toHaveCount(0);
+  await p.getByRole("tab").first().click();
+  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await p.keyboard.press("Control+z");
+  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+  await p.getByTitle("Redo").click();
+  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+});
+
+test("context menu Cut takes a frame and its members together", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await p.getByTitle("Frame selection").click();
+  await button(p, "Fit graph").click();
+  await p.locator(".wg-backdrop .wg-header").click({ button: "right" });
+  await button(p, "Cut").click();
+  await expect(p.locator(".wg-backdrop")).toHaveCount(0);
+  await expect(header(p, "Palette")).toHaveCount(0);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(2);
+  await p.keyboard.press("Control+v");
+  await expect(header(p, "Palette")).toHaveCount(1);
+  await expect(p.locator(".wg-backdrop")).toHaveCount(1);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(2);
+});
+
+test("a rejected cut preserves the graph and previous clipboard", async ({
+  page: p,
+}) => {
+  await header(p, "Text layer").click();
+  await p.keyboard.press("Control+c");
+  await header(p, "Palette").click();
+  await header(p, "Wave field").click({ modifiers: ["Shift"] });
+  await group(p, "Background");
+  await button(p, "Edit composition").click();
+  await header(p, "Palette").click();
+  await p.keyboard.press("Control+x");
+  await expect(p.getByRole("alert")).toContainText("composition interface");
+  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await p.keyboard.press("Escape");
+  await header(p, "Palette").click();
+  await header(p, "Wave field").click({ modifiers: ["Shift"] });
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await p.keyboard.press("Control+x");
+  await expect(p.getByRole("alert")).toContainText("at least one node");
+  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.getByTitle("Studio clipboard")).toHaveText("1 copied");
+  await button(p, "New workflow").click();
+  await p.keyboard.press("Control+v");
+  await expect(header(p, "Text layer")).toHaveCount(1);
 });
