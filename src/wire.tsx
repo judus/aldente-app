@@ -6,7 +6,6 @@ import {
   getSmoothStepPath,
   Position,
   useReactFlow,
-  useStore,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
@@ -25,9 +24,8 @@ function segment(
   a: Point,
   b: Point,
   style: LayoutOptions["cables"],
-  first: boolean,
-  last: boolean,
-  targetPosition: Position,
+  sourcePosition: Position | undefined,
+  targetPosition: Position | undefined,
 ) {
   const backwards = a.x > b.x;
   const ends = {
@@ -35,13 +33,34 @@ function segment(
     sourceY: a.y,
     targetX: b.x,
     targetY: b.y,
-    sourcePosition: !first && backwards ? Position.Left : Position.Right,
-    targetPosition: last
-      ? targetPosition
-      : backwards
-        ? Position.Right
-        : Position.Left,
+    sourcePosition:
+      sourcePosition ?? (backwards ? Position.Left : Position.Right),
+    targetPosition:
+      targetPosition ?? (backwards ? Position.Right : Position.Left),
   };
+  const fromBottom = sourcePosition === Position.Bottom;
+  const toBottom = targetPosition === Position.Bottom;
+  if (fromBottom && toBottom && style === "bezier") {
+    const depth = Math.max(a.y, b.y) + 54;
+    return `M ${a.x} ${a.y} C ${a.x} ${depth} ${b.x} ${depth} ${b.x} ${b.y}`;
+  }
+  // A line directly across the face hides the connection. Lead away from
+  // the bottom row first when the other socket is facing away from it.
+  if (
+    (fromBottom && toBottom) ||
+    (fromBottom &&
+      targetPosition === Position.Left &&
+      (a.x >= b.x || a.y >= b.y)) ||
+    (toBottom &&
+      sourcePosition === Position.Right &&
+      (a.x >= b.x || a.y <= b.y))
+  ) {
+    return getSmoothStepPath({
+      ...ends,
+      offset: 36,
+      borderRadius: style === "bezier" ? 24 : style === "smoothstep" ? 10 : 0,
+    })[0];
+  }
   switch (style) {
     case "straight":
       return getStraightPath(ends)[0];
@@ -55,43 +74,6 @@ function segment(
   }
 }
 
-// With two right-hand sockets a direct line would disappear behind the source.
-// Hand-placed waypoints always take precedence over this automatic route.
-function returnPath(
-  a: Point,
-  b: Point,
-  bottom: number,
-  style: LayoutOptions["cables"],
-  local: boolean,
-) {
-  const start = `M ${a.x} ${a.y}`;
-  const round = style === "bezier" || style === "smoothstep";
-  if (local) {
-    const dy = b.y - a.y;
-    if (round) return `${start} c 52 0 52 ${dy} 0 ${dy}`;
-    return `${start} h 36 V ${b.y} H ${b.x}`;
-  }
-  const left = b.x + 36;
-  const right = a.x + 36;
-  const y = Math.max(bottom + 24, b.y + 26);
-  const r = round
-    ? Math.min(
-        style === "bezier" ? 20 : 10,
-        (right - left) / 2,
-        (y - a.y) / 2,
-        (y - b.y) / 2,
-      )
-    : 0;
-  return [
-    start,
-    `H ${right - r} Q ${right} ${a.y} ${right} ${a.y + r}`,
-    `V ${y - r} Q ${right} ${y} ${right - r} ${y}`,
-    `H ${left + r} Q ${left} ${y} ${left} ${y - r}`,
-    `V ${b.y + r} Q ${left} ${b.y} ${left - r} ${b.y}`,
-    `H ${b.x}`,
-  ].join(" ");
-}
-
 export function Wire({
   data,
   style,
@@ -99,9 +81,8 @@ export function Wire({
   sourceY,
   targetX,
   targetY,
+  sourcePosition,
   targetPosition,
-  source,
-  target,
 }: EdgeProps<WireEdge>) {
   const [preview, setPreview] = useState<Point[]>();
   const gesture = useGesture();
@@ -119,15 +100,6 @@ export function Wire({
     const p = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
     return event.altKey ? p : snapPoint(p, layout);
   };
-  const automatic =
-    targetPosition === Position.Right && !points.length && sourceX >= targetX;
-  const bottom = useStore((state) => {
-    if (!automatic) return 0;
-    const n = state.nodeLookup.get(source);
-    return n
-      ? n.internals.positionAbsolute.y + (n.measured.height ?? 0)
-      : sourceY;
-  });
   return (
     <>
       {[...points, end].map((point, i) => (
@@ -143,24 +115,13 @@ export function Wire({
           }}
         >
           <BaseEdge
-            path={
-              automatic
-                ? returnPath(
-                    start,
-                    end,
-                    bottom,
-                    layout.cables,
-                    source === target,
-                  )
-                : segment(
-                    points[i - 1] ?? start,
-                    point,
-                    layout.cables,
-                    i === 0,
-                    i === points.length,
-                    targetPosition,
-                  )
-            }
+            path={segment(
+              points[i - 1] ?? start,
+              point,
+              layout.cables,
+              i === 0 ? sourcePosition : undefined,
+              i === points.length ? targetPosition : undefined,
+            )}
             style={style}
             interactionWidth={16}
           />

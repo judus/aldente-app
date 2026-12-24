@@ -91,10 +91,7 @@
   line-height: var(--wg-port-height, 28px);
   padding: 0 6px 0 var(--wg-inset);
 }
-.wg-port.in.wg-right-port > span::before {
-  content: "← ";
-}
-.wg-port.wg-right-port {
+.wg-ports .wg-port.out {
   padding: 0 var(--wg-inset) 0 6px;
   text-align: right;
 }
@@ -152,8 +149,41 @@
   place-items: center;
   z-index: 4;
 }
-.wg-editor .wg-right-port .react-flow__handle {
+.wg-editor .wg-ports .out .react-flow__handle {
   left: calc(100% - var(--wg-socket-x));
+}
+.wg-bottom-ports {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: auto;
+  border-top: 1px solid #ffffff16;
+  border-radius: 0 0 var(--wg-radius, 10px) var(--wg-radius, 10px);
+  background: var(--wg-port-strip, #64dedc0b);
+}
+.wg-bottom-ports .wg-port {
+  padding: 2px 2px 23px;
+  text-align: center;
+}
+.wg-bottom-ports .wg-port::after {
+  content: "";
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0.85;
+}
+.wg-bottom-ports .in::after {
+  transform: translateX(-50%) rotate(225deg);
+}
+.wg-editor .wg-bottom-ports .react-flow__handle {
+  left: 50%;
+  top: calc(100% - var(--wg-socket-x));
+  bottom: auto;
 }
 .wg-input-slot {
   position: absolute;

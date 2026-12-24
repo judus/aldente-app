@@ -76,6 +76,19 @@ function Demo() {
       ),
     },
   ];
+  if (location.search === "?bottom")
+    cards.push({
+      id: "row",
+      title: "Processor",
+      width: 220,
+      position: { x: 100, y: 310 },
+      inputs: [{ id: "back", label: "Back", color: "orange" }],
+      outputs: [{ id: "next", label: "Next", color: "cyan" }],
+      bottomPorts: ["next", "back"],
+      size: { width: 220, height: 170 },
+      collapsed,
+      body: null,
+    });
   return (
     <Editor
       cards={cards}

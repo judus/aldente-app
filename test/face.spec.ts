@@ -118,3 +118,51 @@ test("socket and switch stay centered at fractional scale", async ({
     );
   }
 });
+
+test("ordered bottom sockets stay on the lower edge when resized and folded", async ({
+  page,
+}) => {
+  await page.goto("/test/fixture.html?bottom");
+  const next = page.getByLabel("Next", { exact: true });
+  const back = page.getByLabel("Back", { exact: true });
+  const card = page.locator(".wg-card").filter({ has: back });
+  const edge = page.locator(".react-flow__edge-path");
+  await next.dragTo(back);
+  for (const state of ["Collapse Processor", "Expand Processor"]) {
+    const box = await card.boundingBox();
+    const a = await next.boundingBox();
+    const b = await back.boundingBox();
+    if (!box || !a || !b) throw Error("Missing bottom sockets");
+    expect(a.x + a.width / 2).toBeCloseTo(box.x + box.width / 4, 0);
+    expect(b.x + b.width / 2).toBeCloseTo(box.x + (box.width * 3) / 4, 0);
+    expect(b.y).toBeCloseTo(a.y);
+    expect(box.y + box.height - a.y - a.height / 2).toBeCloseTo(10 * 1.25, 0);
+    await expect
+      .poll(() =>
+        edge.evaluate((el) => {
+          const path = el as SVGPathElement;
+          const matrix = path.getScreenCTM();
+          const start = path.getPointAtLength(0).matrixTransform(matrix);
+          const end = path
+            .getPointAtLength(path.getTotalLength())
+            .matrixTransform(matrix);
+          const sockets = document.querySelectorAll(
+            ".wg-bottom-ports .react-flow__handle",
+          );
+          return Math.max(
+            ...[start, end].map((point, i) => {
+              const rect = sockets.item(i).getBoundingClientRect();
+              return Math.hypot(
+                point.x - rect.x - rect.width / 2,
+                point.y - rect.bottom,
+              );
+            }),
+          );
+        }),
+      )
+      .toBeLessThan(1);
+    await page.getByRole("button", { name: state }).click();
+  }
+  await back.click({ button: "right" });
+  await expect(edge).toHaveCount(0);
+});

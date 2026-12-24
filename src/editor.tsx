@@ -49,7 +49,6 @@ export type Port = {
   label: string;
   color: string;
   at?: Point;
-  rightAfter?: string;
 };
 export type Card = {
   id: string;
@@ -58,6 +57,7 @@ export type Card = {
   headerAction?: ReactNode;
   inputs: Port[];
   outputs: Port[];
+  bottomPorts?: readonly string[] | undefined;
   width: number;
   size?: Size | undefined;
   collapsed?: boolean | undefined;
@@ -164,17 +164,19 @@ function Socket({
   port,
   input,
   inline = false,
+  bottom = false,
 }: {
   node: string;
   port: Port;
   input: boolean;
   inline?: boolean;
+  bottom?: boolean;
 }) {
   const host = useHost();
   const start = useStore(
     (s) => s.connection.fromHandle ?? s.connectionClickStartHandle,
   );
-  const right = !input || port.rightAfter !== undefined;
+
   const handleType = input ? "target" : "source";
   const connections = useNodeConnections({ handleType, handleId: port.id });
   const end = { node, port: port.id };
@@ -206,10 +208,7 @@ function Socket({
   return (
     <div
       className={
-        "wg-port " +
-        (input ? "in" : "out") +
-        (right ? " wg-right-port" : "") +
-        (port.at ? " exact" : "")
+        "wg-port " + (input ? "in" : "out") + (port.at ? " exact" : "")
       }
       style={style}
       title={port.label}
@@ -226,7 +225,9 @@ function Socket({
         id={port.id}
         type={handleType}
         data-connected={connections.length > 0}
-        position={right ? Position.Right : Position.Left}
+        position={
+          bottom ? Position.Bottom : input ? Position.Left : Position.Right
+        }
         aria-label={port.label}
       >
         <svg className="wg-socket" viewBox="-9 -9 18 18" aria-hidden="true">
@@ -247,6 +248,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     c.inputs,
     c.outputs,
     c.portsBelow,
+    c.bottomPorts,
     c.custom,
     c.width,
     c.size,
@@ -263,13 +265,26 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     lastLayout.current = { layout, visible };
     update(c.id);
   }, [c.id, layout, update, visible]);
-  const left = c.inputs.filter((p) => p.rightAfter === undefined);
-  const right = c.outputs.flatMap((out) => [
-    out,
-    ...c.inputs.filter((p) => p.rightAfter === out.id),
-  ]);
-  if (left.length + right.length !== c.inputs.length + c.outputs.length)
-    throw Error("Place each right-hand input after an existing output.");
+  const ids = c.bottomPorts ?? [];
+  const bottom = new Set(ids);
+  const left = c.inputs.filter((p) => !bottom.has(p.id));
+  const right = c.outputs.filter((p) => !bottom.has(p.id));
+  const row = ids.map((id) => {
+    const input = c.inputs.find((p) => p.id === id);
+    const output = c.outputs.find((p) => p.id === id);
+    const port = input ?? output;
+    if (
+      !port ||
+      (input && output) ||
+      bottom.size !== ids.length ||
+      port.at ||
+      c.custom
+    )
+      throw Error(
+        "Each bottom port must name one distinct socket on a standard card.",
+      );
+    return <Socket key={id} node={c.id} port={port} input={!!input} bottom />;
+  });
   const ports = (
     <div className="wg-ports">
       {[left, right].map((list, i) => (
@@ -282,15 +297,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
                 slot,
                 p.id,
               );
-            const input = i === 0 || p.rightAfter !== undefined;
-            return (
-              <Socket
-                key={(input ? "in:" : "out:") + p.id}
-                node={c.id}
-                port={p}
-                input={input}
-              />
-            );
+            return <Socket key={p.id} node={c.id} port={p} input={i === 0} />;
           })}
         </div>
       ))}
@@ -381,6 +388,7 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
         <SlotContext.Provider value={register}>{c.body}</SlotContext.Provider>
       </div>
       {c.portsBelow && ports}
+      {row.length > 0 && <div className="wg-bottom-ports">{row}</div>}
       {selected && !c.collapsed && !c.custom && host.onResize && (
         <Grips
           card={c}
@@ -493,8 +501,14 @@ function Surface(p: EditorProps) {
             ...c.position,
             width: node.measured.width,
             height: node.measured.height,
-            inputs: bounds?.target?.map((h) => h.y + h.height / 2) ?? [],
-            outputs: bounds?.source?.map((h) => h.y + h.height / 2) ?? [],
+            inputs:
+              bounds?.target
+                ?.filter((h) => h.position === Position.Left)
+                .map((h) => h.y + h.height / 2) ?? [],
+            outputs:
+              bounds?.source
+                ?.filter((h) => h.position === Position.Right)
+                .map((h) => h.y + h.height / 2) ?? [],
           },
         ];
       });
