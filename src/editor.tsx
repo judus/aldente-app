@@ -139,6 +139,9 @@ function Surface(p: EditorProps) {
   const surface = useRef<HTMLDivElement>(null);
   const cancelled = useRef(false);
   const options = p.layout ?? defaultLayout;
+  // An empty initial scene has nothing to fit. A queued fit would recenter
+  // the camera on the first insertion, overriding its pointer placement.
+  const [fitOnMount] = useState(!p.initialView && p.cards.length > 0);
   const [resize, preview] = useState<Resize>();
   const [motion, setMotion] = useState<{
     positions: Map<string, Point>;
@@ -371,7 +374,7 @@ function Surface(p: EditorProps) {
           selectionKeyCode="Shift"
           selectionMode={SelectionMode.Partial}
           onlyRenderVisibleElements={p.cull ?? false}
-          fitView={!p.initialView}
+          fitView={fitOnMount}
           fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
           defaultViewport={p.initialView ?? { x: 0, y: 0, zoom: 1 }}
           onMoveEnd={(_, v) => p.onView?.(v)}
