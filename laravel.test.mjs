@@ -1060,4 +1060,22 @@ final class PdfFixture implements Graph\NodeInterface
   );
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText("[1,2,3]");
+
+  await q
+    .locator("input[type=file]")
+    .setInputFiles(resolve("examples/Select-SQLite.json"));
+  await expect(q.getByRole("tab", { selected: true })).toContainText(
+    "Select-SQLite",
+  );
+  const selectCard = q
+    .locator(".wg-card")
+    .filter({ has: q.getByText("Select", { exact: true }) });
+  await expect(selectCard.getByLabel("Socket type")).toContainText(
+    "Auto · string",
+  );
+  await expect(selectCard.getByRole("switch")).toBeDisabled();
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText(
+    '["North","Sand"]',
+  );
 });

@@ -1,0 +1,199 @@
+{
+  "format": 1,
+  "definitions": [],
+  "root": {
+    "nodes": [
+      {
+        "id": "query",
+        "type": "database_query_v1",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "values": {
+          "sql": "SELECT 'North' AS name UNION ALL SELECT 'Sea'"
+        }
+      },
+      {
+        "id": "loop",
+        "type": "for_each_v1",
+        "position": {
+          "x": 400,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "encode",
+        "type": "json_encode_v1",
+        "position": {
+          "x": 800,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "output",
+        "type": "output_text_v1",
+        "position": {
+          "x": 1200,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "extract",
+        "type": "json_extract_v1",
+        "position": {
+          "x": 400,
+          "y": 440
+        },
+        "values": {
+          "pointer": "/name"
+        }
+      },
+      {
+        "id": "match",
+        "type": "text_v1",
+        "position": {
+          "x": 400,
+          "y": 674
+        },
+        "values": {
+          "text": "Sea"
+        }
+      },
+      {
+        "id": "compare",
+        "type": "compare_v1",
+        "position": {
+          "x": 800,
+          "y": 650
+        },
+        "values": {}
+      },
+      {
+        "id": "replacement",
+        "type": "text_v1",
+        "position": {
+          "x": 800,
+          "y": 240
+        },
+        "values": {
+          "text": "Sand"
+        }
+      },
+      {
+        "id": "select",
+        "type": "select_v1",
+        "position": {
+          "x": 1200,
+          "y": 416
+        },
+        "values": {}
+      }
+    ],
+    "cables": [
+      {
+        "from": {
+          "node": "query",
+          "port": "rows"
+        },
+        "to": {
+          "node": "loop",
+          "port": "collection"
+        }
+      },
+      {
+        "from": {
+          "node": "loop",
+          "port": "send"
+        },
+        "to": {
+          "node": "extract",
+          "port": "document"
+        }
+      },
+      {
+        "from": {
+          "node": "extract",
+          "port": "text"
+        },
+        "to": {
+          "node": "compare",
+          "port": "left"
+        }
+      },
+      {
+        "from": {
+          "node": "match",
+          "port": "result"
+        },
+        "to": {
+          "node": "compare",
+          "port": "right"
+        }
+      },
+      {
+        "from": {
+          "node": "compare",
+          "port": "result"
+        },
+        "to": {
+          "node": "select",
+          "port": "condition"
+        }
+      },
+      {
+        "from": {
+          "node": "replacement",
+          "port": "result"
+        },
+        "to": {
+          "node": "select",
+          "port": "ifTrue"
+        }
+      },
+      {
+        "from": {
+          "node": "extract",
+          "port": "text"
+        },
+        "to": {
+          "node": "select",
+          "port": "ifFalse"
+        }
+      },
+      {
+        "from": {
+          "node": "select",
+          "port": "result"
+        },
+        "to": {
+          "node": "loop",
+          "port": "return"
+        }
+      },
+      {
+        "from": {
+          "node": "loop",
+          "port": "results"
+        },
+        "to": {
+          "node": "encode",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "encode",
+          "port": "json"
+        },
+        "to": {
+          "node": "output",
+          "port": "text"
+        }
+      }
+    ]
+  }
+}

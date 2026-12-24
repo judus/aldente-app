@@ -18,6 +18,8 @@ Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT
 
 ## Studio build
 
+In a Laravel Studio host with Scratch SQLite enabled, import [Select-SQLite.json](examples/Select-SQLite.json) and queue it. Compare checks each name against `Sea`. Select returns `Sand` for the matching row and passes the other name through. The output is `["North","Sand"]`.
+
 Both entry points use `@werft/graph-model` for workflow parsing, composition expansion and graph rules. The browser demo loads the North Atlantic catalog and renderer from `src/poster`. `npm run build:laravel` selects the Laravel host, requires its server catalog and checks the output chunks for poster dependencies. Run `npm run check:laravel` against the sibling standalone app for the isolated integration test.
 
 ## PDF review in Studio
