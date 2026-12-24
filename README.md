@@ -28,6 +28,10 @@ For example, follow a paste from [shortcut matching](src/settings/useCanvasKeys.
 
 Keep the four Git checkouts next to each other as library, graph-model, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
 
+## Tests
+
+The [browser suites](test) cover workflows, composition versions, clipboard operations, canvas layout, settings and Studio interactions. [laravel.test.mjs](laravel.test.mjs) drives one isolated host through ordered [integration scenarios](test/laravel). They share the workspace and worker so the second browser profile can verify data written by the first.
+
 ## Start
 
 From this directory on a fresh checkout run the following commands.

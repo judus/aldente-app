@@ -11,7 +11,7 @@
     "setup": "npm --prefix ../library ci && npm --prefix ../library run build && npm --prefix ../graph-model ci && npm --prefix ../graph-model run build && npm --prefix ../backend ci && npm --prefix ../backend run build && npm ci",
     "start": "node studio.mjs",
     "build:laravel": "tsc --noEmit && vite build --mode laravel --base ./ --manifest --outDir ../graph-laravel/resources/studio --emptyOutDir",
-    "check:laravel": "npm run build:laravel && eslint laravel.test.mjs && node --test laravel.test.mjs"
+    "check:laravel": "npm run build:laravel && eslint laravel.test.mjs test/laravel && node --test laravel.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
