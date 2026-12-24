@@ -1,3 +1,4 @@
+import { NodeLibrary } from "./typescript/library.js";
 import "../poster/poster.css";
 import { graphEngine, type Project } from "@maduser/aldente/graph";
 import { catalog as poster, execute as preview } from "@aldente-example/poster";
@@ -16,6 +17,7 @@ export const catalog = {
   ...cvCatalog,
   browser_png: pngSource.schema,
 };
+export const nodes = new NodeLibrary(catalog);
 const engine = graphEngine(catalog);
 export const execute = (doc: Project): ReturnType<typeof preview> =>
   preview(doc, engine);
@@ -58,7 +60,7 @@ export function run(doc: Project, receive: (event: Effect) => void) {
       receive(data.event);
     };
     arm();
-    worker.postMessage(doc);
+    worker.postMessage({ doc, bindings: nodes.bindings(doc) });
   }).finally(() => {
     finished = true;
     window.clearTimeout(timer);

@@ -5,7 +5,7 @@ import {
   prune,
   type Release,
 } from "../compositions/compositionLibrary.js";
-import { parse } from "../host/host.js";
+import { parse, check } from "../host/host.js";
 import {
   definition,
   find,
@@ -98,6 +98,16 @@ export function useProject(w: Manager) {
   function history(redo = false) {
     const next = (redo ? tab.future : tab.past).at(-1);
     if (!next) return;
+    // A saved node schema may have changed since this snapshot was recorded.
+    try {
+      check(next.doc);
+    } catch (e) {
+      report(
+        "This history entry is incompatible with the current nodes. " +
+          message(e),
+      );
+      return;
+    }
     w.change(next.doc);
     set((t) => ({
       ...t,

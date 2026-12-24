@@ -4,6 +4,7 @@ import {
   Boxes,
   ChevronRight,
   FileCode2,
+  Upload,
   FileText,
   Palette,
   Plus,
@@ -90,9 +91,10 @@ export function NodePicker({
   s: Session;
   add: (type: string, port?: string) => void;
   drop?: CableDrop | undefined;
-  edit?: (name: string) => void;
+  edit?: (name: string | File) => void;
   browse?: boolean;
 }) {
+  const upload = useRef<HTMLInputElement>(null);
   const [query, search] = useState("");
   const [index, highlight] = useState(0);
   const list = useRef<HTMLDivElement>(null);
@@ -129,10 +131,35 @@ export function NodePicker({
         </div>
       )}
       {editor && edit && (
-        <button className="new-php" onClick={() => edit("")}>
-          <FileCode2 />
-          New PHP node
-        </button>
+        <div className="node-sources">
+          <button onClick={() => edit("")}>
+            <FileCode2 />
+            New {editor.language} node
+          </button>
+          {editor.language === "TypeScript" && (
+            <>
+              <input
+                aria-label="Import TypeScript file"
+                ref={upload}
+                type="file"
+                hidden
+                accept=".ts"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) edit(file);
+                }}
+              />
+              <button
+                title="Import TypeScript node"
+                aria-label="Import TypeScript node"
+                onClick={() => upload.current?.click()}
+              >
+                <Upload />
+              </button>
+            </>
+          )}
+        </div>
       )}
       <label className="search">
         <Search size={16} />
@@ -200,8 +227,8 @@ export function NodePicker({
                 </button>
                 {editor && edit && file && (
                   <button
-                    aria-label={"Edit " + file + ".php"}
-                    title="Edit PHP source"
+                    aria-label={"Edit " + file + "." + editor.extension}
+                    title={"Edit " + editor.language + " source"}
                     onClick={() => edit(file)}
                   >
                     <FileCode2 size={16} />

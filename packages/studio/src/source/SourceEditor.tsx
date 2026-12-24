@@ -1,3 +1,7 @@
+import { download } from "../shared/download.js";
+import type { NodeLibrary } from "../browser/typescript/library.js";
+import type { TypeScriptSession } from "../browser/typescript/language.js";
+import type { Workspace } from "../workflows/workflows.js";
 import { template } from "./nodeTemplate.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { basicSetup } from "codemirror";
@@ -12,7 +16,7 @@ import {
 } from "@codemirror/language";
 import { setDiagnostics } from "@codemirror/lint";
 import { tags } from "@lezer/highlight";
-import { Code2, Save, Plus, FileCode2 } from "lucide-react";
+import { Code2, Download, Save, Plus, FileCode2 } from "lucide-react";
 import { SourceError, type StudioClient } from "../host/StudioClient.js";
 import { Modal } from "../shared/Modal.js";
 import { message } from "../shared/message.js";
@@ -35,12 +39,19 @@ const style = HighlightStyle.define([
 ]);
 
 type Props = {
-  client: StudioClient;
-  name: string;
+  client: StudioClient | NodeLibrary;
+  space: Workspace;
+  name: string | File;
   close: () => void;
   add: (type: string) => void;
 };
-export default function SourceEditor({ client, name, close, add }: Props) {
+export default function SourceEditor({
+  client,
+  name,
+  close,
+  add,
+  space,
+}: Props) {
   const [draft, load] = useState<Draft>();
   const [error, report] = useState("");
   const [proposed, rename] = useState("");
@@ -48,8 +59,12 @@ export default function SourceEditor({ client, name, close, add }: Props) {
   useEffect(() => {
     if (!name) return;
     let active = true;
-    client
-      .source(name)
+    (typeof name === "string"
+      ? client.source(name)
+      : client.language === "TypeScript"
+        ? client.readSource(name)
+        : Promise.reject(Error("Expected a PHP node name"))
+    )
       .then((doc) => {
         if (active) load(doc);
       })
@@ -61,7 +76,16 @@ export default function SourceEditor({ client, name, close, add }: Props) {
     };
   }, [client, name]);
   if (draft)
-    return <Editor file={draft} client={client} close={close} add={add} />;
+    return (
+      <Editor
+        space={space}
+        imported={name instanceof File}
+        file={draft}
+        client={client}
+        close={close}
+        add={add}
+      />
+    );
   const className = proposed
     .trim()
     .split(/\s+/)
@@ -70,20 +94,38 @@ export default function SourceEditor({ client, name, close, add }: Props) {
   const valid =
     /^[A-Z][A-Za-z0-9]*$/.test(className) &&
     className.replace(/([a-z0-9])([A-Z])/g, "$1_$2").length <= 56;
+  const initial = valid
+    ? client.language === "TypeScript"
+      ? client.template(className, starter)
+      : template(className, starter)
+    : undefined;
   return (
-    <Modal title={name ? "Open PHP source" : "New PHP node"} close={close}>
+    <Modal
+      title={
+        name
+          ? "Open " + client.language + " source"
+          : "New " + client.language + " node"
+      }
+      close={close}
+    >
       {name ? (
         error ? (
           <p role="alert">{error}</p>
         ) : (
-          <p>Reading {name}.php…</p>
+          <p>
+            Reading{" "}
+            {typeof name === "string"
+              ? name + "." + client.extension
+              : name.name}
+            …
+          </p>
         )
       ) : (
         <form
           className="workflow-prompt new-source"
           onSubmit={(e) => {
             e.preventDefault();
-            if (valid) load(template(className, starter));
+            if (initial) load(initial);
           }}
         >
           <label>
@@ -97,8 +139,8 @@ export default function SourceEditor({ client, name, close, add }: Props) {
             />
           </label>
           <p>
-            {valid
-              ? className + ".php"
+            {initial
+              ? initial.name + "." + client.extension
               : "Use letters, digits and spaces. Start with a letter."}
           </p>
           <label>
@@ -112,8 +154,9 @@ export default function SourceEditor({ client, name, close, add }: Props) {
             </select>
           </label>
           <p>
-            Saving creates a PHP file on the server. Its code runs with the
-            application's permissions.
+            {client.language === "TypeScript"
+              ? "Saved in this browser. Run executes trusted code with access to this site's storage."
+              : "Saving creates a PHP file on the server. Its code runs with the application's permissions."}
           </p>
           <div>
             <button type="button" onClick={close}>
@@ -133,9 +176,12 @@ export default function SourceEditor({ client, name, close, add }: Props) {
 function Editor({
   client,
   file,
+  space,
+  imported,
   close,
   add,
-}: Omit<Props, "name"> & { file: Draft }) {
+}: Omit<Props, "name"> & { file: Draft; imported: boolean }) {
+  const compiler = useRef<TypeScriptSession>(null);
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const [saved, setSaved] = useState(file);
@@ -147,12 +193,15 @@ function Editor({
   const dirty = !saved.revision || saved.source !== source;
   useLayoutEffect(() => {
     if (!parent.current) return;
+    const language =
+      client.language === "TypeScript" ? client.openCompiler() : null;
+    compiler.current = language;
     const cm = new EditorView({
       parent: parent.current,
       doc: file.source,
       extensions: [
         basicSetup,
-        php(),
+        language ? language.extensions() : php(),
         syntaxHighlighting(style),
         indentUnit.of("    "),
         keymap.of([indentWithTab]),
@@ -160,7 +209,7 @@ function Editor({
           file.source.includes("\r\n") ? "\r\n" : "\n",
         ),
         EditorView.contentAttributes.of({
-          "aria-label": "PHP source",
+          "aria-label": client.language + " source",
           spellcheck: "false",
         }),
         EditorView.theme(
@@ -195,9 +244,11 @@ function Editor({
     return () => {
       cancelAnimationFrame(focus);
       cm.destroy();
+      language?.dispose();
+      compiler.current = null;
       view.current = null;
     };
-  }, [file]);
+  }, [file, client]);
   useEffect(() => {
     if (!dirty) return;
     function warn(e: BeforeUnloadEvent) {
@@ -219,7 +270,36 @@ function Editor({
     confirm(false);
     cm.dispatch(setDiagnostics(cm.state, []));
     try {
-      const result = await client.saveSource(file.name, source, saved.revision);
+      let result;
+      if (client.language === "TypeScript") {
+        if (!compiler.current) throw Error("TypeScript editor is closed.");
+        const { issues, compiled } = await compiler.current.build(
+          cm.state.doc.toString(),
+        );
+        if (cm.state.sliceDoc() !== source)
+          throw Error("Source changed while checking. Save again.");
+        const first = issues[0];
+        if (first) {
+          cm.dispatch(
+            setDiagnostics(
+              cm.state,
+              issues.map((i) => ({ ...i, severity: "error" as const })),
+            ),
+          );
+          cm.dispatch({
+            effects: EditorView.scrollIntoView(first.from, { y: "center" }),
+          });
+          throw Error(
+            "Line " +
+              cm.state.doc.lineAt(first.from).number +
+              " · " +
+              first.message,
+          );
+        }
+        if (!compiled) throw Error("TypeScript produced no output.");
+        result = await client.install(source, compiled, saved, space);
+      } else
+        result = await client.saveSource(file.name, source, saved.revision);
       setSaved(result);
       if (!file.revision) setCreated(result.type);
     } catch (e) {
@@ -250,28 +330,43 @@ function Editor({
     }
   }
   return (
-    <Modal title={file.name + ".php"} close={requestClose}>
+    <Modal title={saved.name + "." + client.extension} close={requestClose}>
       <section
-        className="php-source"
+        className="node-source"
         onKeyDownCapture={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
             e.preventDefault();
             e.stopPropagation();
-            void save();
+            if (!imported || saved.revision) void save();
+            else
+              report("Review the source and choose Install node to confirm.");
           }
         }}
       >
         <div className="source-status">
           <FileCode2 size={16} />
-          PHP
+          {client.language}
+          {client.language === "TypeScript" && (
+            <button
+              onClick={() =>
+                download(source, saved.name + ".ts", "text/plain;charset=utf-8")
+              }
+            >
+              <Download size={15} /> Export .ts
+            </button>
+          )}
           <span>
             {busy
               ? "Saving…"
               : dirty
                 ? saved.revision
                   ? "Unsaved changes"
-                  : "New file"
-                : "Saved on server"}
+                  : imported
+                    ? "Review before installing"
+                    : "New file"
+                : client.language === "TypeScript"
+                  ? "Saved in browser"
+                  : "Saved on server"}
           </span>
         </div>
         <div className="code-surface" ref={parent} />
@@ -299,9 +394,13 @@ function Editor({
           ) : (
             <>
               <span>
-                {saved.revision
-                  ? "Changing ports or controls can invalidate workflows."
-                  : "Read inputs and controls from $context. Return one value per output."}
+                {client.language === "TypeScript"
+                  ? imported && !saved.revision
+                    ? "Only install code you trust. A running node can read or change this site’s browser storage."
+                    : "Ctrl + Space for suggestions · Run executes the saved version."
+                  : saved.revision
+                    ? "Changing ports or controls can invalidate workflows."
+                    : "Read inputs and controls from $context. Return one value per output."}
               </span>
               <button onClick={requestClose} disabled={busy}>
                 {dirty ? "Cancel" : "Done"}
@@ -310,10 +409,14 @@ function Editor({
                 className="run"
                 disabled={busy || !dirty}
                 onClick={save}
-                title="Ctrl / ⌘ S"
+                title={
+                  imported && !saved.revision
+                    ? "Review the source before installing"
+                    : "Ctrl / ⌘ S"
+                }
               >
                 <Save />
-                Save source
+                {imported && !saved.revision ? "Install node" : "Save source"}
               </button>
               {created && !dirty && (
                 <button className="run" onClick={() => add(created)}>

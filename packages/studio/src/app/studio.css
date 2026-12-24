@@ -466,9 +466,15 @@ footer small {
   flex: none;
 }
 
-.picker .new-php {
-  width: 100%;
+.node-sources {
+  display: flex;
+  gap: 6px;
   margin-bottom: 12px;
+}
+.node-sources button:first-child {
+  flex: 1;
+}
+.node-sources button {
   background: #204257;
   color: var(--blue);
 }

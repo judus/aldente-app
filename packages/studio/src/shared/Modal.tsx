@@ -13,7 +13,9 @@ export function Modal({
   useEffect(() => {
     const d = ref.current;
     d?.showModal();
-    d?.querySelector("input")?.focus();
+    d?.querySelector<HTMLInputElement>(
+      'input:not([hidden], [disabled], [type="hidden"])',
+    )?.focus();
     return () => d?.close();
   }, []);
   return (

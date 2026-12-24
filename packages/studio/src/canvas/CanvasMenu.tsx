@@ -124,7 +124,7 @@ export function CanvasMenu({
           {editor && editable && (
             <button onClick={() => openSource(editable)}>
               <FileCode2 />
-              Edit PHP source
+              Edit {editor.language} source
             </button>
           )}
           {instance && (

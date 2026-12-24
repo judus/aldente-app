@@ -18,6 +18,8 @@ export class SourceError extends Error {
   }
 }
 export class StudioClient {
+  readonly language = "PHP";
+  readonly extension = "php";
   readonly catalog: z.infer<typeof definitions> = {};
   private constructor(
     readonly base: string,

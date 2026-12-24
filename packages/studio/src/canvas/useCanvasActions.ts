@@ -36,8 +36,8 @@ export function useCanvasActions(
   showInspector: (visible: boolean) => void,
 ) {
   const [menu, popup] = useState<Menu>();
-  const [source, editSource] = useState<string>();
-  function openSource(name: string) {
+  const [source, editSource] = useState<string | File>();
+  function openSource(name: string | File) {
     popup(undefined);
     editSource(name);
   }

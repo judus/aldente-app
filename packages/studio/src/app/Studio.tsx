@@ -59,8 +59,9 @@ import { useCanvasActions } from "../canvas/useCanvasActions.js";
 import { CanvasMenu } from "../canvas/CanvasMenu.js";
 import { CanvasWorkspace } from "../canvas/CanvasWorkspace.js";
 const SourceEditor =
-  import.meta.env.MODE !== "poster" &&
-  lazy(() => import("../source/SourceEditor.js"));
+  import.meta.env.MODE === "poster"
+    ? (await import("../source/SourceEditor.js")).default
+    : lazy(() => import("../source/SourceEditor.js"));
 type Panel =
   | "Saved files"
   | "Run queue"
@@ -436,16 +437,17 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           close={() => openSettings(false)}
         />
       )}
-      {SourceEditor && editor && source !== undefined && (
+      {editor && source !== undefined && (
         <Suspense
           fallback={
             <Modal title="Opening editor" close={() => editSource(undefined)}>
-              Loading PHP support…
+              Loading editor…
             </Modal>
           }
         >
           <SourceEditor
             client={editor}
+            space={w.space}
             name={source}
             close={() => editSource(undefined)}
             add={(type) => {

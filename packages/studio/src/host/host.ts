@@ -12,14 +12,14 @@ function studioClient() {
 const connected = import.meta.env.MODE !== "poster";
 export const server = connected ? await studioClient() : undefined;
 export const demo = connected ? undefined : await import("../browser/index.js");
-export const editor = document
-  .getElementById("root")
-  ?.hasAttribute("data-source-editor")
-  ? server
-  : undefined;
+export const editor =
+  demo?.nodes ??
+  (document.getElementById("root")?.hasAttribute("data-source-editor")
+    ? server
+    : undefined);
 export function sourceName(type: string) {
-  return server?.catalog[type]?.source;
+  return demo?.nodes.sourceName(type) ?? server?.catalog[type]?.source;
 }
 const nodes = server?.catalog ?? demo?.catalog;
 if (!nodes) throw Error("Missing Studio host");
-export const { catalog, describe, parse } = graphEngine(nodes);
+export const { catalog, describe, parse, check } = graphEngine(nodes);

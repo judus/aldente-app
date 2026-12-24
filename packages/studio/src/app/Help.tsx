@@ -83,6 +83,23 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         Use the inspector inside a composition to expose controls. Change their
         values on an instance to override defaults.
       </p>
+      {!server && (
+        <>
+          <h3>Custom TypeScript nodes</h3>
+          <p>
+            Open Node library and choose New TypeScript node or import a .ts
+            file with the upload button. Review imported code before installing
+            it. Running a node gives its code access to this site’s browser
+            storage.
+          </p>
+          <p>
+            Press Ctrl + Space for suggestions. Save source, add the node, then
+            connect a string output to Output Text and press Run. Right-click a
+            node to edit or export its source. Workflow JSON contains only a
+            reference to it.
+          </p>
+        </>
+      )}
       <h3>Cut or copy between workflows</h3>
       <p>
         Cut or copy a selection, switch workflow tabs and paste at the pointer.

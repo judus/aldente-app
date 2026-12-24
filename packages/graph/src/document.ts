@@ -28,7 +28,9 @@ export function find(g: Scene, key: string) {
 export function definition(doc: Project, type: string) {
   return need(
     doc.definitions.find((d) => d.id === type),
-    "Unknown composition",
+    "Unknown composition or node “" +
+      type +
+      "”. Install its definition before opening this workflow.",
   );
 }
 export function instantiate(d: Definition, instance: Block) {

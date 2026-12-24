@@ -1,10 +1,6 @@
+import { control, layout, nodeType } from "./nodeSchemas.js";
 import { z } from "zod";
-import {
-  route,
-  maxTextLength,
-  isHexColor,
-  type Layout,
-} from "@maduser/aldente/graph";
+import { route } from "@maduser/aldente/graph";
 
 export const name = z.string().min(1);
 const socket = z.strictObject({
@@ -17,24 +13,6 @@ const output = socket.extend({
   assignableTo: z.array(name),
   ancestors: z.array(z.tuple([name], name)).default([]),
 });
-const field = { key: name, label: name, connectable: z.boolean() };
-const layout: z.ZodType<Layout> = z.lazy(() =>
-  z.discriminatedUnion("kind", [
-    z.strictObject({ kind: z.literal("field"), key: name }),
-    z.strictObject({ kind: z.literal("separator") }),
-    z.strictObject({
-      kind: z.literal("row"),
-      children: z.array(layout).min(1),
-    }),
-    z.strictObject({
-      kind: z.literal("group"),
-      label: name,
-      collapsed: z.boolean(),
-      children: z.array(layout).min(1),
-    }),
-  ]),
-);
-
 export const className = z.string().regex(/^[A-Z][A-Za-z0-9]{0,55}$/);
 const spec = z.strictObject({
   source: className.optional(),
@@ -59,43 +37,8 @@ const spec = z.strictObject({
     ]),
   ),
   layout: z.array(layout),
-  controls: z.array(
-    z.discriminatedUnion("kind", [
-      z.strictObject({
-        ...field,
-        kind: z.enum(["slider", "knob", "number"]),
-        numeric: z.enum(["int", "float"]),
-        min: z.number(),
-        max: z.number(),
-        step: z.number().positive(),
-        initial: z.number(),
-      }),
-      z.strictObject({
-        ...field,
-        kind: z.literal("dropdown"),
-        options: z.array(z.strictObject({ value: name, label: name })).min(1),
-        initial: name,
-      }),
-      z.strictObject({
-        ...field,
-        kind: z.literal("color"),
-        initial: z.string().refine(isHexColor),
-      }),
-      z.strictObject({
-        ...field,
-        kind: z.enum(["text", "line"]),
-        initial: z.string().max(maxTextLength),
-        maxLength: z.int().min(1).max(maxTextLength),
-      }),
-      z.strictObject({
-        ...field,
-        kind: z.literal("toggle"),
-        initial: z.boolean(),
-      }),
-    ]),
-  ),
+  controls: z.array(control),
 });
-const nodeType = z.string().regex(/^[a-z][a-z0-9_]{0,55}_v[1-9][0-9]{0,5}$/);
 export const definitions = z.record(nodeType, spec);
 export const file = z.strictObject({
   name: className,
