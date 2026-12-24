@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
     throw e;
   });
   await page.goto("/");
-  await expect(page.locator(".wg-card")).toHaveCount(4);
+  await expect(page.locator(".aldente-card")).toHaveCount(4);
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
 });
 test("live edits, history, persistence and remote output", async ({
@@ -39,29 +39,31 @@ test("extract, open, expose, override, duplicate and expand", async ({
   await p.getByLabel("Composition name").fill("Typography");
   await p.getByRole("button", { name: "Create", exact: true }).click();
   await p.getByText("Edit composition").click();
-  await expect(p.locator(".wg-card")).toHaveCount(1);
-  await p.locator(".wg-header").dblclick();
+  await expect(p.locator(".aldente-card")).toHaveCount(1);
+  await p.locator(".aldente-header").dblclick();
   await p.locator(".public").filter({ hasText: "Title" }).click();
   await p.locator("nav").getByText("North Atlantic").click();
   await p.getByLabel("Close inspector").click();
   await p.getByLabel("Title", { exact: true }).fill("Baltic");
   await expect(p.locator(".poster")).toContainText("Baltic");
   await p
-    .locator(".wg-header")
+    .locator(".aldente-header")
     .filter({ hasText: "Typography" })
     .click({ button: "right" });
   await p.locator(".pop").getByText("Duplicate").click();
-  await expect(p.locator(".wg-card")).toHaveCount(5);
-  await p.locator(".wg-card.chosen .wg-header").click({ button: "right" });
+  await expect(p.locator(".aldente-card")).toHaveCount(5);
+  await p
+    .locator(".aldente-card.chosen .aldente-header")
+    .click({ button: "right" });
   await p.getByText("Expand instance").click();
   await expect(
-    p.locator(".wg-header").filter({ hasText: "Text layer" }),
+    p.locator(".aldente-header").filter({ hasText: "Text layer" }),
   ).toHaveCount(1);
 });
 test("fits the entire scene and navigates with the camera", async ({
   page: p,
 }) => {
-  for (const n of await p.locator(".wg-card").all())
+  for (const n of await p.locator(".aldente-card").all())
     await expect(n).toBeInViewport({ ratio: 0.99 });
   await p.getByTitle("Zoom in").click();
   await expect(p.locator(".camera")).toContainText("125%");
@@ -92,8 +94,8 @@ test("unplug, wire from either side and reject a mismatched replacement", async 
 test("move selected group as one edit and preserve the selection", async ({
   page: p,
 }) => {
-  const a = p.locator(".wg-header").first(),
-    b = p.locator(".wg-header").nth(1);
+  const a = p.locator(".aldente-header").first(),
+    b = p.locator(".aldente-header").nth(1);
   await a.click();
   await b.click({ modifiers: ["Shift"] });
   await expect(p.locator(".chosen")).toHaveCount(2);
@@ -126,7 +128,7 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
   await p.getByLabel("Search nodes").fill("print");
   await p.getByLabel("Search nodes").press("Enter");
   await p.getByLabel("Close panel").click();
-  await expect(p.locator(".wg-card")).toHaveCount(5);
+  await expect(p.locator(".aldente-card")).toHaveCount(5);
   await p
     .locator('.out [aria-label="Type"]')
     .dragTo(p.locator('.chosen .in [aria-label="Text layer"]'));
@@ -144,7 +146,7 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
   ).toHaveAttribute("data-connected", "false");
   expect(
     await p
-      .locator(".wg-port")
+      .locator(".aldente-port")
       .evaluateAll((ports) =>
         ports.every(
           (port) => getComputedStyle(port, "::before").content === "none",
@@ -152,7 +154,7 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
       ),
   ).toBe(true);
   await p.getByTitle("Remove", { exact: true }).click();
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await p.locator("[type=file]").setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
@@ -164,7 +166,7 @@ test("node search, fanout, removal and import failure are non-destructive", asyn
 test("compose multiple sources, nest, round trip through JSON and execute", async ({
   page: p,
 }) => {
-  const headers = p.locator(".wg-header");
+  const headers = p.locator(".aldente-header");
   await headers.filter({ hasText: "Palette" }).click();
   await headers
     .filter({ hasText: "Wave field" })
@@ -228,7 +230,7 @@ test("search by shortcut, keyboard navigation, Escape and editing text", async (
   await expect(modal.locator(".entry")).toHaveCount(4);
   await p.keyboard.press("ArrowDown");
   await p.keyboard.press("Enter");
-  await expect(p.locator(".chosen .wg-header")).toHaveText("Palette");
+  await expect(p.locator(".chosen .aldente-header")).toHaveText("Palette");
   await p.keyboard.press("Control+k");
   await expect(modal).toBeVisible();
   await p.keyboard.press("Escape");
@@ -251,7 +253,7 @@ test("empty output drop adds a compatible sink and its cable as one edit", async
   await expect(p.locator(".chosen .poster")).toContainText("Atlantic");
   await expect(p.locator(".react-flow__edge")).toHaveCount(4);
   await p.getByTitle("Undo").click();
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
 });
 test("reverse drop preserves the occupied input until selection and supports undo", async ({
@@ -262,11 +264,11 @@ test("reverse drop preserves the occupied input until selection and supports und
   await expect(picker.locator(".entry")).toHaveCount(1);
   await expect(picker.locator(".entry")).toContainText("Text layer");
   await p.keyboard.press("Escape");
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(outType)).toHaveAttribute("data-connected", "true");
   await dropCable(p, inText, 540, 220);
   await picker.locator(".entry button").click();
-  await expect(p.locator(".wg-card")).toHaveCount(5);
+  await expect(p.locator(".aldente-card")).toHaveCount(5);
   await expect(p.locator(outType).first()).toHaveAttribute(
     "data-connected",
     "false",
@@ -321,7 +323,7 @@ test("a composition with two compatible inputs gives an explicit choice", async 
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(project)),
   });
-  await expect(p.locator(".wg-card")).toHaveCount(1);
+  await expect(p.locator(".aldente-card")).toHaveCount(1);
   await dropCable(p, outType, 1120, 250);
   const picker = p.locator(".pop");
   await picker.getByLabel("Search nodes").fill("pair");

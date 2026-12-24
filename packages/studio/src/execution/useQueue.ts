@@ -4,7 +4,7 @@ import { server } from "../host/host.js";
 import type { Run, RunDetail, CaptureEntry } from "../host/apiSchemas.js";
 import { useTab, type Manager } from "../workflows/useWorkflows.js";
 import { message } from "../shared/message.js";
-import type { Values, Project } from "@werft/graph-model";
+import type { Values, Project } from "@maduser/aldente/graph";
 
 export const active = (run: Run) =>
   !["completed", "completed_with_errors", "failed", "cancelled"].includes(

@@ -8,7 +8,7 @@ import type { Queue } from "../execution/useQueue.js";
 import { availableUpdate } from "../compositions/compositionLibrary.js";
 import { duplicate } from "../graph/selection.js";
 import { moveItems, items, connect } from "../graph/document.js";
-import type { CableDrop } from "@werft/graph-web";
+import type { CableDrop } from "@maduser/aldente/editor";
 import { Controls, type SetField } from "../nodes/Controls.js";
 import { useMemo } from "react";
 import {
@@ -18,14 +18,14 @@ import {
   type Viewport,
   type EditorAPI,
   type Point,
-} from "@werft/graph-web";
-import { same } from "@werft/graph-web/compositions";
+} from "@maduser/aldente/editor";
+import { same } from "@maduser/aldente/compositions";
 import { demo, server, catalog, describe } from "../host/host.js";
-import { type Socket, type Block } from "@werft/graph-model";
+import { type Socket, type Block } from "@maduser/aldente/graph";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "../graph/useProject.js";
 const inks: Record<string, string> = {
-  "Werft\\Graph\\NodeError": "#ff827f",
+  "Maduser\\Aldente\\Graph\\NodeError": "#ff827f",
   string: "#c6a2ff",
   bool: "#ffad68",
   int: "#51dfcd",

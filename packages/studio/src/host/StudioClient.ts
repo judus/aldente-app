@@ -46,7 +46,7 @@ export class StudioClient {
       Accept: "application/json",
       "X-CSRF-TOKEN": this.token,
     });
-    if (revision) headers.set("X-Werft-Revision", revision);
+    if (revision) headers.set("X-Aldente-Revision", revision);
     if (body !== undefined) headers.set("Content-Type", "application/json");
     const res = await fetch(this.base + "/" + path, {
       method,
@@ -56,6 +56,12 @@ export class StudioClient {
       signal: AbortSignal.timeout(30000),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
+    if (
+      res.ok &&
+      path === "catalog" &&
+      res.headers.get("X-Aldente-Api") !== "1"
+    )
+      throw Error("This version of AlDente Studio requires Studio API v1.");
     if ([401, 419].includes(res.status))
       throw Error("Session expired. Export pending edits and sign in again.");
     if (

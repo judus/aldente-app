@@ -20,7 +20,7 @@ function Integer(p: Extract<FieldProps, { kind: "integer" }>) {
   return (
     <>
       <span
-        className="wg-scrub"
+        className="aldente-scrub"
         onPointerDown={start}
         onPointerMove={(e) => {
           if (e.currentTarget.hasPointerCapture(e.pointerId) && e.movementX)
@@ -135,7 +135,7 @@ export function Field(p: FieldProps) {
     }
   };
   return (
-    <div className={"wg-field nodrag " + p.kind}>
+    <div className={"aldente-field nodrag " + p.kind}>
       {p.kind !== "integer" && <span title={p.label}>{p.label}</span>}
       {input()}
     </div>

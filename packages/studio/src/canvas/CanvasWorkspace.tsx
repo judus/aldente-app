@@ -64,11 +64,11 @@ export function CanvasWorkspace({
         pointer.current = null;
       }}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("application/werft"))
+        if (e.dataTransfer.types.includes("application/aldente"))
           e.preventDefault();
       }}
       onDrop={(e) => {
-        const type = e.dataTransfer.getData("application/werft");
+        const type = e.dataTransfer.getData("application/aldente");
         if (type) {
           e.preventDefault();
           add(

@@ -7,8 +7,8 @@ import { once } from "node:events";
 import { chromium, expect } from "@playwright/test";
 
 export async function startHost(t) {
-  const cwd = resolve("../standalone");
-  const dir = mkdtempSync(join(tmpdir(), "werft-host-"));
+  const cwd = resolve("../../../aldente-php/workbench");
+  const dir = mkdtempSync(join(tmpdir(), "aldente-host-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const origin = "http://127.0.0.1:8021";
   const env = {
@@ -18,10 +18,10 @@ export async function startHost(t) {
     APP_DEBUG: "false",
     APP_KEY: "base64:" + randomBytes(32).toString("base64"),
     APP_URL: origin,
-    AUTH_MODEL: "Werft\\Studio\\User",
+    AUTH_MODEL: "Maduser\\Aldente\\Studio\\User",
     DB_CONNECTION: "sqlite",
     LARAVEL_STORAGE_PATH: join(dir, "storage"),
-    WERFT_NODE_DIRECTORY: join(dir, "nodes"),
+    ALDENTE_NODE_DIRECTORY: join(dir, "nodes"),
     DB_DATABASE: join(dir, "test.sqlite"),
     DB_URL: "",
     SESSION_DRIVER: "cookie",
@@ -34,7 +34,7 @@ export async function startHost(t) {
   writeFileSync(env.DB_DATABASE, "");
   for (const cmd of [["migrate", "--force"], ["route:cache"], ["config:cache"]])
     execFileSync("php", ["artisan", ...cmd], { env, cwd });
-  const worker = spawn("php", ["artisan", "werft:work"], {
+  const worker = spawn("php", ["artisan", "aldente:worker"], {
     cwd,
     env,
     detached: true,

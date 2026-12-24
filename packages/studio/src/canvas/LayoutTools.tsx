@@ -22,7 +22,7 @@ import {
   nodeDensities,
   type LayoutOptions,
   type Arrangement,
-} from "@werft/graph-web";
+} from "@maduser/aldente/editor";
 import { z } from "zod";
 import "./layout.css";
 
@@ -43,7 +43,7 @@ const preferences = z.strictObject({
   ]),
   cables: z.enum(["bezier", "straight", "step", "smoothstep"]),
 });
-const storageKey = "werft.canvas";
+const storageKey = "aldente.canvas";
 function load() {
   try {
     const raw = localStorage.getItem(storageKey);

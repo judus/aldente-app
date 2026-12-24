@@ -25,12 +25,12 @@ export async function checkServiceNodes(page) {
     ],
   );
   const database = page
-    .locator(".wg-card")
+    .locator(".aldente-card")
     .filter({ hasText: "Database Query" });
   await expect(database).toContainText("Scratch (SQLite)");
   await expect(database).toHaveCSS("width", "340px");
-  await expect(page.locator(".wg-waypoint")).toHaveCount(1);
-  await database.locator(".wg-header").dblclick();
+  await expect(page.locator(".aldente-waypoint")).toHaveCount(1);
+  await database.locator(".aldente-header").dblclick();
   await expect(page.locator(".inspector")).toContainText("Database Query");
   await button(page, "Queue").click();
   await expect(page.locator(".monitor .release pre")).toHaveText(
@@ -39,7 +39,7 @@ export async function checkServiceNodes(page) {
   await expect(page.locator(".inspector")).toBeVisible();
   await button(page, "Close inspector").click();
   await importGraph(page, "Prompt", [block("ai", "ai_request", 0, 0)], []);
-  const ai = page.locator(".wg-card").filter({ hasText: "AI Request" });
+  const ai = page.locator(".aldente-card").filter({ hasText: "AI Request" });
   await expect(ai).toContainText("OpenAI");
   await expect(ai.locator("textarea").last()).toHaveAttribute(
     "maxlength",

@@ -39,11 +39,11 @@ function samplePdf() {
 export async function checkPdfReview(page, { env, origin }) {
   const pdf = samplePdf();
   writeFileSync(
-    join(env.WERFT_NODE_DIRECTORY, "PdfFixture.php"),
+    join(env.ALDENTE_NODE_DIRECTORY, "PdfFixture.php"),
     String.raw`<?php
 declare(strict_types=1);
-namespace Werft\Nodes;
-use Werft\Graph;
+namespace Maduser\Aldente\Nodes;
+use Maduser\Aldente\Graph;
 final class PdfFixture implements Graph\NodeInterface
 {
  public static function getSchema(): Graph\NodeSchema {
@@ -74,7 +74,7 @@ final class PdfFixture implements Graph\NodeInterface
     ],
   );
   const results = async () => {
-    const res = await page.request.get(origin + "/werft/results");
+    const res = await page.request.get(origin + "/aldente/results");
     expect(res.ok()).toBe(true);
     return (await res.json()).items;
   };

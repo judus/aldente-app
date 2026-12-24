@@ -1,4 +1,4 @@
-import type { Project, Values } from "@werft/graph-model";
+import type { Project, Values } from "@maduser/aldente/graph";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -130,7 +130,7 @@ export function Results({ w, opened }: { w: Manager; opened: () => void }) {
           <small>
             {f.workflow} · {new Date(f.created).toLocaleString()}
           </small>
-          <code>{f.path.replace(/^werft\/results\/[a-f0-9]{64}\//, "")}</code>
+          <code>{f.path.replace(/^aldente\/results\/[a-f0-9]{64}\//, "")}</code>
           <small>
             {f.bytes === null
               ? "File missing"

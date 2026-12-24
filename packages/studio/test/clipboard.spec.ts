@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { parse } from "@werft/poster-engine";
+import { parse } from "@aldente-example/poster";
 import {
   button,
   exported,
@@ -19,18 +19,18 @@ test("Alt-drag copies selected nodes, internal cables and incoming fan-out toget
     print = header(p, "Print preview");
   await text.click();
   await print.click({ modifiers: ["Shift"] });
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   const origin = await text.boundingBox();
   if (!origin) throw Error("Missing header");
   await p.keyboard.down("Alt");
   await p.mouse.move(origin.x + 50, origin.y + 15);
   await p.mouse.down();
   await p.mouse.move(origin.x + 158, origin.y + 110, { steps: 10 });
-  await expect(p.locator(".wg-copy-preview")).toHaveCount(2);
+  await expect(p.locator(".aldente-copy-preview")).toHaveCount(2);
   await p.mouse.up();
   await p.keyboard.up("Alt");
-  await expect(p.locator(".wg-card")).toHaveCount(6);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(6);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(6);
   const { root } = parse(JSON.parse((await exported(p)).toString()));
   const source = root.nodes.find((n) => n.type === "text" && n.id !== "type");
@@ -48,9 +48,9 @@ test("Alt-drag copies selected nodes, internal cables and incoming fan-out toget
     ).toEqual({ text: input, waves: "wave", palette: "colors" });
   }
   await p.getByTitle("Undo").click();
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
 });
 
 test("copy is a snapshot and only reconnects external inputs in the original scene", async ({
@@ -66,7 +66,7 @@ test("copy is a snapshot and only reconnects external inputs in the original sce
   await p.getByLabel("Workflow name").fill("Same IDs");
   await button(p, "Save copy").click();
   await p.keyboard.press("Control+v");
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(4);
   await expect(title(p).last()).toHaveValue("North\nAtlantic");
   const { root } = parse(JSON.parse((await exported(p)).toString()));
@@ -76,12 +76,12 @@ test("copy is a snapshot and only reconnects external inputs in the original sce
     root.cables.filter((c) => c.to.node === sink?.id).map((c) => c.from.node),
   ).toEqual([source?.id]);
   await p.keyboard.press("Control+z");
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(title(p)).toHaveValue("Changed after copying");
   await p.getByRole("tab").first().click();
   await p.keyboard.press("Control+v");
   await expect(p.locator(".react-flow__edge")).toHaveCount(6);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
 });
 
 test("paste installs nested compositions once and rejects a recursive paste atomically", async ({
@@ -96,7 +96,7 @@ test("paste installs nested compositions once and rejects a recursive paste atom
   await button(p, "Edit composition").click();
   await p.keyboard.press("Control+v");
   await expect(p.getByRole("alert")).toContainText("Recursive composition");
-  await expect(p.locator(".wg-card")).toHaveCount(1);
+  await expect(p.locator(".aldente-card")).toHaveCount(1);
   await p.keyboard.press("Escape");
   await button(p, "New workflow").click();
   await p.keyboard.press("Control+v");
@@ -109,7 +109,7 @@ test("paste installs nested compositions once and rejects a recursive paste atom
   expect(doc.root.nodes[0]?.position).not.toEqual(doc.root.nodes[1]?.position);
   await p.getByTitle("Undo").click();
   await p.getByTitle("Undo").click();
-  await expect(p.locator(".wg-card")).toHaveCount(0);
+  await expect(p.locator(".aldente-card")).toHaveCount(0);
   await p.getByTitle("Redo").click();
   await expect(header(p, "Outer")).toHaveCount(1);
   await expect(p.locator("footer")).toContainText("Draft stored locally");
@@ -124,13 +124,17 @@ test("context menu copies a frame with its members and pastes at the pointer", a
   await header(p, "Palette").click();
   await p.getByTitle("Frame selection").click();
   await button(p, "Fit graph").click();
-  await p.locator(".wg-backdrop .wg-header").click({ button: "right" });
+  await p
+    .locator(".aldente-backdrop .aldente-header")
+    .click({ button: "right" });
   await button(p, "Copy").click();
   await button(p, "New workflow").click();
   await p.mouse.click(550, 380, { button: "right" });
   await button(p, "Paste here").click();
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
-  const frame = await p.locator(".wg-backdrop .wg-card").boundingBox();
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
+  const frame = await p
+    .locator(".aldente-backdrop .aldente-card")
+    .boundingBox();
   if (!frame) throw Error("Missing frame");
   expect(frame.x + frame.width / 2).toBeCloseTo(550, 0);
   expect(frame.y + frame.height / 2).toBeCloseTo(380, 0);
@@ -173,7 +177,7 @@ test("text editing leaves graph shortcuts alone and a pinned version travels acr
   await p.mouse.move(610, 415);
   await p.keyboard.press("Control+v");
   await expect(p.locator(".linked")).toHaveText(/v1/);
-  const b = await p.locator(".wg-card").boundingBox();
+  const b = await p.locator(".aldente-card").boundingBox();
   if (!b) throw Error("Missing copy");
   expect(b.x + b.width / 2).toBeCloseTo(610, 0);
   expect(b.y + b.height / 2).toBeCloseTo(415, 0);
@@ -189,23 +193,23 @@ test("Ctrl+X moves a wired selection across workflows with independent undo", as
   await header(p, "Print preview").click({ modifiers: ["Shift"] });
   await p.keyboard.press("Control+x");
   await expect(p.getByTitle("Studio clipboard")).toHaveText("2 cut");
-  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(0);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(0);
   await button(p, "New workflow").click();
   await p.keyboard.press("Control+v");
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(1);
   await p.keyboard.press("Control+z");
-  await expect(p.locator(".wg-card")).toHaveCount(0);
+  await expect(p.locator(".aldente-card")).toHaveCount(0);
   await p.getByRole("tab").first().click();
-  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(2);
   await p.keyboard.press("Control+z");
-  await expect(p.locator(".wg-card")).toHaveCount(4);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
   await p.getByTitle("Redo").click();
-  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(2);
   await p.keyboard.press("Control+v");
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
 });
@@ -216,15 +220,17 @@ test("context menu Cut takes a frame and its members together", async ({
   await header(p, "Palette").click();
   await p.getByTitle("Frame selection").click();
   await button(p, "Fit graph").click();
-  await p.locator(".wg-backdrop .wg-header").click({ button: "right" });
+  await p
+    .locator(".aldente-backdrop .aldente-header")
+    .click({ button: "right" });
   await button(p, "Cut").click();
-  await expect(p.locator(".wg-backdrop")).toHaveCount(0);
+  await expect(p.locator(".aldente-backdrop")).toHaveCount(0);
   await expect(header(p, "Palette")).toHaveCount(0);
   await expect(p.locator(".react-flow__edge")).toHaveCount(2);
   await p.keyboard.press("Control+v");
   await expect(header(p, "Palette")).toHaveCount(1);
-  await expect(p.locator(".wg-backdrop")).toHaveCount(1);
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-backdrop")).toHaveCount(1);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await expect(p.locator(".react-flow__edge")).toHaveCount(2);
 });
 
@@ -240,14 +246,14 @@ test("a rejected cut preserves the graph and previous clipboard", async ({
   await header(p, "Palette").click();
   await p.keyboard.press("Control+x");
   await expect(p.getByRole("alert")).toContainText("composition interface");
-  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(2);
   await p.keyboard.press("Escape");
   await header(p, "Palette").click();
   await header(p, "Wave field").click({ modifiers: ["Shift"] });
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(2);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(2);
   await p.keyboard.press("Control+x");
   await expect(p.getByRole("alert")).toContainText("at least one node");
-  await expect(p.locator(".wg-card")).toHaveCount(2);
+  await expect(p.locator(".aldente-card")).toHaveCount(2);
   await expect(p.getByTitle("Studio clipboard")).toHaveText("1 copied");
   await button(p, "New workflow").click();
   await p.keyboard.press("Control+v");
@@ -257,7 +263,7 @@ test("a rejected cut preserves the graph and previous clipboard", async ({
 test("Select all respects text editing and the current composition", async ({
   page: p,
 }) => {
-  const chosen = p.locator(".wg-card.chosen");
+  const chosen = p.locator(".aldente-card.chosen");
   await header(p, "Palette").click();
   await title(p).focus();
   await p.keyboard.press("Control+a");
@@ -275,7 +281,7 @@ test("Select all respects text editing and the current composition", async ({
   await expect(chosen).toHaveCount(3);
   await group(p, "Trio");
   await button(p, "Edit composition").click();
-  await expect(p.locator(".wg-card:visible")).toHaveCount(3);
+  await expect(p.locator(".aldente-card:visible")).toHaveCount(3);
   await p.keyboard.press("Control+a");
   await expect(chosen).toHaveCount(3);
   await p.keyboard.press("Control+c");
@@ -291,13 +297,13 @@ test("Select all includes frames, notes and offscreen nodes without duplicating 
   await p.getByTitle("Zoom in").click();
   await p.getByTitle("Zoom in").click();
   await p.keyboard.press("Control+a");
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(6);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(6);
   await p.keyboard.press("Control+c");
   await expect(p.getByTitle("Studio clipboard")).toHaveText("6 copied");
   await button(p, "New workflow").click();
   await p.keyboard.press("Control+a");
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(0);
   await p.keyboard.press("Control+v");
-  await expect(p.locator(".wg-card.chosen")).toHaveCount(6);
+  await expect(p.locator(".aldente-card.chosen")).toHaveCount(6);
   await expect(p.locator(".react-flow__edge")).toHaveCount(3);
 });

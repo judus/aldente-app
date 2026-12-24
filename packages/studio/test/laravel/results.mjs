@@ -39,7 +39,7 @@ export async function checkSavedFiles(page, env) {
   await expect(page.locator("input[aria-label=Filename]")).toBeVisible();
   await page.getByLabel("Filename", { exact: true }).fill("letters/update.txt");
   await page
-    .locator(".wg-card")
+    .locator(".aldente-card")
     .getByLabel("Workflow", { exact: true })
     .selectOption("sidecar");
   await expect(page.locator("footer")).toContainText("Fixed filename");
@@ -51,7 +51,7 @@ export async function checkSavedFiles(page, env) {
     "Will overwrite letters/update.txt",
   );
   const download = page.waitForEvent("download");
-  await page.locator(".wg-card .saved-file a").click();
+  await page.locator(".aldente-card .saved-file a").click();
   expect(readFileSync(await (await download).path(), "utf8")).toBe(
     "Private note",
   );
@@ -67,7 +67,7 @@ export async function checkSavedFiles(page, env) {
     "letters/update.txt",
   );
   await expect(
-    page.locator(".wg-card").getByLabel("Workflow", { exact: true }),
+    page.locator(".aldente-card").getByLabel("Workflow", { exact: true }),
   ).toHaveValue("sidecar");
 
   if (
@@ -76,11 +76,11 @@ export async function checkSavedFiles(page, env) {
     }) === "1"
   ) {
     writeFileSync(
-      join(env.WERFT_NODE_DIRECTORY, "Colour.php"),
+      join(env.ALDENTE_NODE_DIRECTORY, "Colour.php"),
       String.raw`<?php
 declare(strict_types=1);
-namespace Werft\Nodes;
-use Werft\Graph;
+namespace Maduser\Aldente\Nodes;
+use Maduser\Aldente\Graph;
 
 final class Colour implements Graph\NodeInterface
 {
@@ -124,7 +124,7 @@ final class Colour implements Graph\NodeInterface
       "poster.png",
     );
     const downloaded = page.waitForEvent("download");
-    await page.locator(".wg-card .saved-file a").click();
+    await page.locator(".aldente-card .saved-file a").click();
     const bytes = readFileSync(await (await downloaded).path());
     await page.locator("input[type=file]").setInputFiles({
       name: "poster.png",

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 export const header = (p: Page, name: string) =>
-  p.locator(".wg-header").filter({ hasText: name });
+  p.locator(".aldente-header").filter({ hasText: name });
 export const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 export const title = (p: Page) => p.getByLabel("Title", { exact: true });

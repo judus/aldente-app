@@ -43,7 +43,7 @@ export function InputSlot({ id }: { id: string }) {
     },
     [id, register],
   );
-  return <div className="wg-input-slot" ref={ref} />;
+  return <div className="aldente-input-slot" ref={ref} />;
 }
 
 function useInputSlots() {
@@ -126,7 +126,7 @@ function Socket({
   return (
     <div
       className={
-        "wg-port " + (input ? "in" : "out") + (port.at ? " exact" : "")
+        "aldente-port " + (input ? "in" : "out") + (port.at ? " exact" : "")
       }
       style={style}
       title={port.label}
@@ -148,10 +148,14 @@ function Socket({
         }
         aria-label={port.label}
       >
-        <svg className="wg-socket" viewBox="-9 -9 18 18" aria-hidden="true">
-          <circle className="wg-socket-halo" />
-          <circle className="wg-socket-ring" />
-          {connections.length > 0 && <circle className="wg-socket-dot" />}
+        <svg
+          className="aldente-socket"
+          viewBox="-9 -9 18 18"
+          aria-hidden="true"
+        >
+          <circle className="aldente-socket-halo" />
+          <circle className="aldente-socket-ring" />
+          {connections.length > 0 && <circle className="aldente-socket-dot" />}
         </svg>
       </Handle>
     </div>
@@ -215,7 +219,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
     return <Socket key={id} node={c.id} port={port} input={!!input} bottom />;
   });
   const ports = (
-    <div className="wg-ports">
+    <div className="aldente-ports">
       {[left, right].map((list, i) => (
         <div key={i}>
           {list.map((p) => {
@@ -236,7 +240,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
   return (
     <section
       className={
-        "wg-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
+        "aldente-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
       }
       data-collapsed={!!c.collapsed}
       data-sized={!!c.size?.height && !c.collapsed}
@@ -249,7 +253,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
       }}
     >
       <div
-        className="wg-header"
+        className="aldente-header"
         onDoubleClick={(e) => {
           e.stopPropagation();
           host.onOpen?.(c.id);
@@ -268,13 +272,13 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
         }
       >
         {!drag && (
-          <span className="wg-title" title={c.title}>
+          <span className="aldente-title" title={c.title}>
             {c.title}
           </span>
         )}
         {!drag && (c.headerAction || (!c.fixedOpen && host.onCollapse)) && (
           <span
-            className="wg-action nodrag nopan"
+            className="aldente-action nodrag nopan"
             onClick={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
           >
@@ -282,7 +286,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
             {!c.fixedOpen && host.onCollapse && (
               <button
                 type="button"
-                className="wg-fold"
+                className="aldente-fold"
                 aria-expanded={!c.collapsed}
                 title={c.collapsed ? "Expand node" : "Collapse node"}
                 aria-label={(c.collapsed ? "Expand " : "Collapse ") + c.title}
@@ -310,7 +314,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
       </div>
       {!c.portsBelow && ports}
       <div
-        className="wg-body nopan nowheel"
+        className="aldente-body nopan nowheel"
         ref={body}
         onClick={(e) => {
           if (e.target instanceof Element && e.target.closest(".nodrag"))
@@ -320,7 +324,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
         <SlotContext.Provider value={register}>{c.body}</SlotContext.Provider>
       </div>
       {c.portsBelow && ports}
-      {row.length > 0 && <div className="wg-bottom-ports">{row}</div>}
+      {row.length > 0 && <div className="aldente-bottom-ports">{row}</div>}
       {selected && !c.collapsed && !c.custom && host.onResize && (
         <Grips
           card={c}

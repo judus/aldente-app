@@ -1,7 +1,7 @@
-import { graphEngine } from "@werft/graph-model";
+import { graphEngine } from "@maduser/aldente/graph";
 import { StudioClient } from "./StudioClient.js";
 function studioClient() {
-  const base = document.getElementById("root")?.dataset.werft;
+  const base = document.getElementById("root")?.dataset.aldente;
   if (!base) throw Error("Missing Studio host");
   return StudioClient.connect(
     base,
@@ -9,9 +9,9 @@ function studioClient() {
       ?.content ?? "",
   );
 }
-const laravel = import.meta.env.MODE === "laravel";
-export const server = laravel ? await studioClient() : undefined;
-export const demo = laravel ? undefined : await import("../poster/index.js");
+const connected = import.meta.env.MODE !== "poster";
+export const server = connected ? await studioClient() : undefined;
+export const demo = connected ? undefined : await import("../poster/index.js");
 export const editor = document
   .getElementById("root")
   ?.hasAttribute("data-source-editor")

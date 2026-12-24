@@ -1,6 +1,6 @@
-import type { Values } from "@werft/graph-model";
+import type { Values } from "@maduser/aldente/graph";
 import { useId } from "react";
-import { schemes, type Poster as Artwork } from "@werft/poster-engine";
+import { schemes, type Poster as Artwork } from "@aldente-example/poster";
 export function colors(v: Values) {
   return schemes[v.scheme as keyof typeof schemes];
 }

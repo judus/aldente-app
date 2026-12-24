@@ -67,7 +67,7 @@ test("new, save, find, rename, favorite and confirm deletion", async ({
   page: p,
 }) => {
   await button(p, "New workflow").click();
-  await expect(p.locator(".wg-card")).toHaveCount(0);
+  await expect(p.locator(".aldente-card")).toHaveCount(0);
   await p.keyboard.press("Control+s");
   await nameField(p).fill(" NORTH ATLANTIC ");
   await button(p, "Save").and(p.locator("dialog button")).click();
@@ -113,19 +113,19 @@ test("undo, composition navigation, zoom and run results are scoped to the tab",
   await button(p, "Close panel").click();
   await p.getByTitle("Zoom out").click();
   await expect(p.locator(".camera")).toContainText("80%");
-  await p.locator(".wg-header").first().click();
+  await p.locator(".aldente-header").first().click();
   await p.getByTitle("Create composition").click();
   await p.getByLabel("Composition name").fill("Words");
   await button(p, "Create").click();
   await button(p, "Edit composition").click();
   await tab(p, "North Atlantic").click();
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.getByTitle("Undo")).toBeDisabled();
   await button(p, "Outputs").click();
   await expect(p.locator(".artifact")).toHaveCount(0);
   await tab(p, "Sea").click();
   await expect(p.locator(".artifact")).toHaveCount(1);
-  await expect(p.locator(".wg-card")).toHaveCount(1);
+  await expect(p.locator(".aldente-card")).toHaveCount(1);
   await p.locator("nav").getByText("Sea").click();
   await expect(p.locator(".camera")).toContainText("80%");
   await p.getByTitle("Undo").click();
@@ -157,7 +157,7 @@ test("a pre-manager browser save migrates once", async ({
   const fresh = await browser.newPage();
   await fresh.addInitScript(() =>
     localStorage.setItem(
-      "werft.north-atlantic.1",
+      "aldente.north-atlantic.1",
       JSON.stringify({
         format: 1,
         root: {
@@ -213,7 +213,7 @@ test("the composition library upgrade preserves existing workflow drafts", async
     await fresh.evaluate(
       () =>
         new Promise<void>((resolve, reject) => {
-          const request = indexedDB.open("werft.graph.studio", 1);
+          const request = indexedDB.open("aldente.graph.studio", 1);
           request.onerror = () => reject(request.error);
           request.onupgradeneeded = () => {
             const db = request.result;

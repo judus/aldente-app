@@ -7,7 +7,7 @@ import {
   type EditorAPI,
   type LayoutOptions,
   type Point,
-} from "@werft/graph-web";
+} from "@maduser/aldente/editor";
 import { cardWidth } from "./Canvas.js";
 import {
   copySelection,

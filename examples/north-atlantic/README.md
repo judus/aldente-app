@@ -1,6 +1,6 @@
 # Poster engine
 
-Small detached execution proof for the sibling North Atlantic demo. The poster engine owns the demo catalog, evaluation and output decoding. The sibling @werft/graph-model package owns document validation and compilation. Build library and graph-model in that order first, then run `npm ci`, `npm run check` and `npm start` here with Node 24.
+This private workspace provides the example catalog, execution and output decoding. The graph module owns document validation and compilation. Run `npm start` at the repository root to start both the example and its runner.
 
 The service listens on 127.0.0.1 at port 8010 by default. Override with PORT. It has no authentication, job store, external code loading or worker pool. Keep it on loopback. Use an appropriately protected proxy for remote access.
 

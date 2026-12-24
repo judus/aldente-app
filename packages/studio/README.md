@@ -26,7 +26,7 @@ For example, follow a paste from [shortcut matching](src/settings/useCanvasKeys.
 
 ## Development
 
-Keep the four Git checkouts next to each other as library, graph-model, backend and demo. Requirements are Node 24, npm and Chrome. Tests can also use Playwright Chromium with PW_CHANNEL=chromium after installing that browser.
+Use Node 24, npm and Chrome. Run all commands from the repository root.
 
 ## Tests
 
@@ -34,23 +34,23 @@ The [browser suites](test) cover workflows, composition versions, clipboard oper
 
 ## Start
 
-From this directory on a fresh checkout run the following commands.
+From the repository root on a fresh checkout run the following commands.
 
 ```sh
-npm run setup
+npm ci
 npm run check
 npm start
 ```
 
-Open http://127.0.0.1:3410. Stop with Ctrl+C. Setup installs all four lockfiles and builds the three dependencies. Check runs all four quality gates, including isolated Chrome tests on ports 3411, 3412 and 8011. No external API or paid service is involved. The demo bundle is in dist.
+Open http://127.0.0.1:3410. The example build goes to `packages/studio/dist-demo/`.
 
-Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set WERFT_RUNNER to a trusted HTTP(S) origin to use a separate runner. The browser always posts to /runs on its own origin. In deployment, serve dist as static content and proxy that route to the service. Use HTTPS outside localhost. The local servers are development tools. Rebuild the library or engine after changing their TypeScript.
+Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set ALDENTE_RUNNER to a trusted HTTP(S) origin to use a separate runner. The browser always posts to /runs on its own origin. In deployment, serve dist as static content and proxy that route to the service. Use HTTPS outside localhost. The local servers are development tools. Rebuild the library or engine after changing their TypeScript.
 
 ## Studio build
 
-In a Laravel Studio host with Scratch SQLite enabled, import [Select-SQLite.json](examples/Select-SQLite.json) and queue it. Compare checks each name against `Sea`. Select returns `Sand` for the matching row and passes the other name through. The output is `["North","Sand"]`.
+In a Laravel Studio host with Scratch SQLite enabled, import [Select-SQLite.aldente.json](examples/Select-SQLite.aldente.json) and queue it. Compare checks each name against `Sea`. Select returns `Sand` for the matching row and passes the other name through. The output is `["North","Sand"]`.
 
-Both entry points use `@werft/graph-model` for workflow parsing, composition expansion and graph rules. The browser demo loads the North Atlantic catalog and renderer from `src/poster`. `npm run build:laravel` selects the Laravel host, requires its server catalog and checks the output chunks for poster dependencies. Run `npm run check:laravel` against the sibling standalone app for the isolated integration test.
+The example uses `src/poster`. The connected build uses the server catalog and rejects poster dependencies.
 
 ## PDF review in Studio
 
@@ -58,7 +58,7 @@ Connect a PDF renderer to Preview PDF, then connect that output to Save PDF. Que
 
 ## Routing inspection
 
-Import [Trace-SQLite.json](examples/Trace-SQLite.json) with Scratch (SQLite) enabled. Turn on **Trace execution** beside the exception selector, then **Queue**. Select the first iteration to see Use South run and Use Sand skip. On the second iteration they swap. Hover a cable for its value, open Execution trace for connected inputs and outputs, and check the combined output `["South","Sand"]`.
+Import [Trace-SQLite.aldente.json](examples/Trace-SQLite.aldente.json) with Scratch (SQLite) enabled. Turn on **Trace execution** beside the exception selector, then **Queue**. Select the first iteration to see Use South run and Use Sand skip. On the second iteration they swap. Hover a cable for its value, open Execution trace for connected inputs and outputs, and check the combined output `["South","Sand"]`.
 
 Tracing starts off. The owner can see sensitive previews in the queue for 15 minutes from each pause or finish. Canvas overlays require an unchanged snapshot queued in this page session (up to 40 recent run IDs). After editing, undo to restore the matching graph or queue a new run. The iteration selector affects inspection, while published outputs and saved files belong to the whole run.
 
@@ -139,9 +139,9 @@ The library lives in this browser profile on this origin. Workflow JSON includes
 
 ## Laravel host
 
-The same Studio shell runs at the configured Laravel route. Run `npm run build:laravel` to build its versioned assets into the sibling graph-laravel package. The Laravel page supplies the API base and a CSRF token. The client obtains the node catalog before opening the account workspace and uses the server for saves and runs. The poster demo keeps its own catalog and IndexedDB database. No automatic transfer occurs between the two.
+The same Studio shell runs at the configured host route. See the [API contract](../../API.md) and [build instructions](../../README.md).
 
-Use `npm run check:laravel` for the standalone browser integration test after installing standalone's dependencies. The aggregate check is `composer check` in standalone.
+Run `npm run check:php` after installing the workbench and connected build.
 
 When the Laravel host authorizes source editing, the node library and search dialog expose **New PHP node**. The PHP editor loads CodeMirror on demand. Files stay on the server. The client updates the active catalog after saving and displays syntax diagnostics and file conflicts without closing the editor. The standalone integration test uses a temporary source directory and an isolated account.
 

@@ -1,4 +1,4 @@
-import { Field, InputSlot } from "@werft/graph-web";
+import { Field, InputSlot } from "@maduser/aldente/editor";
 import {
   accepts,
   isHexColor,
@@ -7,7 +7,7 @@ import {
   type Control,
   type Values,
   type Scene,
-} from "@werft/graph-model";
+} from "@maduser/aldente/graph";
 import { useState, type ReactNode } from "react";
 import "./controls.css";
 
@@ -71,7 +71,7 @@ function ColorField({
     } else edit(next);
   }
   return (
-    <div className="wg-field color">
+    <div className="aldente-field color">
       <span title={label}>{label}</span>
       <input
         type="text"
@@ -151,7 +151,7 @@ function widget(c: Control, v: Values, set: SetField) {
       );
     case "dropdown":
       return (
-        <label className="wg-field">
+        <label className="aldente-field">
           <span title={c.label}>{c.label}</span>
           <select
             aria-label={c.label}
@@ -179,7 +179,7 @@ function widget(c: Control, v: Values, set: SetField) {
       );
     case "slider":
       return (
-        <label className="wg-field schema-slider">
+        <label className="aldente-field schema-slider">
           <span title={c.label}>{c.label}</span>
           <input
             type="range"
@@ -195,7 +195,7 @@ function widget(c: Control, v: Values, set: SetField) {
       );
     case "number":
       return (
-        <label className="wg-field">
+        <label className="aldente-field">
           <span title={c.label}>{c.label}</span>
           <input
             type="number"

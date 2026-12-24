@@ -4,7 +4,9 @@ import { button, block, wire, importGraph } from "./graph.mjs";
 export async function checkRouting(page) {
   const raise = block("raise", "raise_error", 0, 0, { message: "Test fault" });
   await importGraph(page, "Failure", [raise], []);
-  const fault = page.locator(".wg-card").filter({ hasText: "Raise Error" });
+  const fault = page
+    .locator(".aldente-card")
+    .filter({ hasText: "Raise Error" });
   await fault.click({ button: "right", position: { x: 45, y: 15 } });
   await button(page, "Show onError").click();
   await expect(fault).toContainText("onError");
@@ -55,13 +57,17 @@ export async function checkRouting(page) {
       wire("merge", "result", "out", "text"),
     ],
   );
-  const decision = page.locator(".wg-card").filter({ hasText: "If / Else" });
+  const decision = page
+    .locator(".aldente-card")
+    .filter({ hasText: "If / Else" });
   await expect(decision.getByLabel("Socket type")).toContainText(
     "Auto · string",
   );
   await button(page, "Queue").click();
   await expect(page.locator(".monitor .release pre")).toHaveText("NORTH");
-  await expect(page.locator(".wg-card [data-outcome=skipped]")).toHaveCount(1);
+  await expect(
+    page.locator(".aldente-card [data-outcome=skipped]"),
+  ).toHaveCount(1);
   await page
     .getByRole("button", { name: /Edit inputs/ })
     .first()
@@ -73,7 +79,7 @@ export async function checkRouting(page) {
   await page.getByLabel("Label 1").fill("Lowercase");
   await button(page, "Apply").click();
   await expect(
-    page.locator(".wg-card").filter({ hasText: "Merge" }),
+    page.locator(".aldente-card").filter({ hasText: "Merge" }),
   ).toContainText("Lowercase");
   await decision.getByRole("switch").click();
   await button(page, "Queue").click();
@@ -100,7 +106,7 @@ export async function checkRouting(page) {
   await page.getByLabel("Match 3").fill("third");
   await button(page, "Apply").click();
   await expect(
-    page.locator(".wg-card").filter({ hasText: "Switch" }),
+    page.locator(".aldente-card").filter({ hasText: "Switch" }),
   ).toContainText("New label");
   await page.getByRole("button", { name: /Edit mapping/ }).click();
   await page.getByLabel("Value 1").fill("Mapped");

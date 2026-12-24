@@ -6,11 +6,16 @@ import {
   type Release,
 } from "../compositions/compositionLibrary.js";
 import { parse } from "../host/host.js";
-import { definition, find, type Project, type Scene } from "@werft/graph-model";
+import {
+  definition,
+  find,
+  type Project,
+  type Scene,
+} from "@maduser/aldente/graph";
 import { scene, items } from "./document.js";
 import { message } from "../shared/message.js";
 import { useTab, type Manager } from "../workflows/useWorkflows.js";
-import type { Viewport } from "@werft/graph-web";
+import type { Viewport } from "@maduser/aldente/editor";
 
 type Position = { path: string[]; instances: string[]; ids: string[] };
 type State = Position & { doc: Project };

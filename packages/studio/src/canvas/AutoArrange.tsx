@@ -5,8 +5,8 @@ import {
   type Bounds,
   type EditorAPI,
   type Point,
-} from "@werft/graph-web";
-import { loopLink, type Scene } from "@werft/graph-model";
+} from "@maduser/aldente/editor";
+import { loopLink, type Scene } from "@maduser/aldente/graph";
 import { Modal } from "../shared/Modal.js";
 import { items, moveItems } from "../graph/document.js";
 import { loopIds } from "../graph/loops.js";

@@ -1,4 +1,4 @@
-import type { Project } from "@werft/graph-model";
+import type { Project } from "@maduser/aldente/graph";
 import { block } from "../graph/blocks.js";
 export function initial(): Project {
   return {

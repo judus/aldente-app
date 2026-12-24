@@ -187,8 +187,8 @@ function Surface(p: EditorProps) {
         ? resize.position
         : (drag?.get(card.id) ?? card.position),
     selected: p.selection.includes(card.id),
-    ...(card.custom ? { dragHandle: ".wg-header" } : {}),
-    ...(card.backdrop ? { className: "wg-backdrop", zIndex: -1 } : {}),
+    ...(card.custom ? { dragHandle: ".aldente-header" } : {}),
+    ...(card.backdrop ? { className: "aldente-backdrop", zIndex: -1 } : {}),
     ariaLabel: card.title,
   }));
   const byId = new Map(p.cards.map((c) => [c.id, c]));
@@ -227,7 +227,7 @@ function Surface(p: EditorProps) {
   return (
     <Host.Provider value={p}>
       <div
-        className="wg-editor"
+        className="aldente-editor"
         data-density={options.density}
         data-copying={motion?.copy || undefined}
         ref={surface}
@@ -389,7 +389,7 @@ function Surface(p: EditorProps) {
             );
             if (
               !hit?.classList.contains("react-flow__pane") ||
-              hit.closest(".wg-editor") !== surface.current
+              hit.closest(".aldente-editor") !== surface.current
             )
               return;
             p.onCableDrop({
@@ -412,7 +412,7 @@ function Surface(p: EditorProps) {
         >
           {options.grid && (
             <Background
-              color="var(--wg-grid,#304052)"
+              color="var(--aldente-grid,#304052)"
               gap={options.spacing}
               size={1.25}
             />
@@ -427,7 +427,7 @@ function Surface(p: EditorProps) {
                   <div
                     key={card.id}
                     aria-hidden="true"
-                    className="wg-copy-preview"
+                    className="aldente-copy-preview"
                     style={{ ...size, left: position.x, top: position.y }}
                   >
                     <span>+ {card.title}</span>
@@ -441,7 +441,9 @@ function Surface(p: EditorProps) {
               {guides.map((g) => (
                 <div
                   key={g.axis}
-                  className={"wg-guide " + g.axis + (g.socket ? " socket" : "")}
+                  className={
+                    "aldente-guide " + g.axis + (g.socket ? " socket" : "")
+                  }
                   style={
                     g.axis === "x"
                       ? {

@@ -1,7 +1,7 @@
 .schema-stack,
 .schema-row {
   display: flex;
-  gap: var(--wg-field-gap, 6px);
+  gap: var(--aldente-field-gap, 6px);
   flex-direction: column;
   min-width: 0;
   font-size: 13px;
@@ -15,7 +15,7 @@
 }
 .schema-stack summary {
   cursor: pointer;
-  padding: min(5px, var(--wg-field-gap, 6px)) 0;
+  padding: min(5px, var(--aldente-field-gap, 6px)) 0;
   color: #d4e2ef;
 }
 .schema-row {
@@ -40,10 +40,10 @@
 .schema-slider output {
   font-variant-numeric: tabular-nums;
 }
-.schema-stack .wg-field select option {
+.schema-stack .aldente-field select option {
   background: #182331;
 }
-.panel .schema-stack .wg-field {
+.panel .schema-stack .aldente-field {
   margin: 0;
 }
 .schema-field {
@@ -58,17 +58,17 @@
   opacity: 0.5;
   pointer-events: none;
 }
-.schema-row > :has(.wg-input-slot) {
+.schema-row > :has(.aldente-input-slot) {
   flex-basis: 100%;
 }
-.schema-field .wg-field > span:first-child {
+.schema-field .aldente-field > span:first-child {
   flex-basis: auto;
 }
-.schema-field .wg-field input,
-.schema-field .wg-field select {
+.schema-field .aldente-field input,
+.schema-field .aldente-field select {
   width: 0;
 }
-.schema-field .wg-field input[type="range"] {
+.schema-field .aldente-field input[type="range"] {
   flex-basis: 100%;
   width: 100%;
 }
@@ -92,7 +92,7 @@
 .schema-field .color input[type="color"] {
   flex: none;
   width: 30px;
-  height: min(23px, calc(var(--wg-field-height, 32px) - 6px));
+  height: min(23px, calc(var(--aldente-field-height, 32px) - 6px));
   padding: 0;
   cursor: pointer;
   border-radius: 4px;
@@ -105,13 +105,13 @@
   border: 1px solid #ffffff36;
   border-radius: 4px;
 }
-.schema-field .wg-field.line {
+.schema-field .aldente-field.line {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 0;
 }
-.schema-field .wg-field.line input {
+.schema-field .aldente-field.line input {
   width: 100%;
   text-align: left;
   flex: none;
@@ -119,24 +119,25 @@
   text-overflow: ellipsis;
 }
 
-.wg-editor:is([data-density="compact"], [data-density="dense"]) .schema-field {
-  & :is(.wg-field.line, .schema-slider) {
+.aldente-editor:is([data-density="compact"], [data-density="dense"])
+  .schema-field {
+  & :is(.aldente-field.line, .schema-slider) {
     display: grid;
     gap: 6px;
     align-items: center;
   }
-  & .wg-field.line {
+  & .aldente-field.line {
     grid-template-columns: minmax(0, max-content) minmax(56%, 1fr);
   }
   & .schema-slider {
     grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) auto;
   }
-  & :is(.wg-field.line, .schema-slider) > span:first-child {
+  & :is(.aldente-field.line, .schema-slider) > span:first-child {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  & .wg-field.line input,
+  & .aldente-field.line input,
   & .color input[type="text"] {
     padding-block: 0;
   }

@@ -1,7 +1,11 @@
 import { server } from "../host/host.js";
 import { useState } from "react";
 import { Boxes, Link2, Unlink, Plus, Search, Upload } from "lucide-react";
-import { definition, type Definition, type Block } from "@werft/graph-model";
+import {
+  definition,
+  type Definition,
+  type Block,
+} from "@maduser/aldente/graph";
 import {
   latest,
   versions,
@@ -172,7 +176,7 @@ function ReleaseCard({
         <button
           draggable
           onDragStart={(e) =>
-            e.dataTransfer.setData("application/werft", ref(r))
+            e.dataTransfer.setData("application/aldente", ref(r))
           }
           onClick={() => add(ref(r))}
         >

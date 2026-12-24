@@ -3,7 +3,7 @@ import {
   type Binding,
   type Endpoint,
   type Cable,
-} from "@werft/graph-web/compositions";
+} from "@maduser/aldente/compositions";
 import type { Project, Scene, Block, Definition } from "./schema.js";
 /** A loop's per-item path and its completion are distinct dependency vertices. */
 export function loopLink({ from, to }: Cable, loops: ReadonlySet<string>) {

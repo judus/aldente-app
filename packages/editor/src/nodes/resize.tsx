@@ -25,7 +25,7 @@ export function Grips({ card, options, preview, save }: Props) {
       {(["right", "bottom", "left", "top", "corner"] as const).map((side) => (
         <div
           key={side}
-          className={"wg-grip nodrag nopan " + side}
+          className={"aldente-grip nodrag nopan " + side}
           title="Drag to resize · Double-click to reset"
           onDoubleClick={(event) => {
             event.stopPropagation();

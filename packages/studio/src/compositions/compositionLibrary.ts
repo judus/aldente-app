@@ -5,7 +5,7 @@ import {
   type Project,
   type Block,
   type Definition,
-} from "@werft/graph-model";
+} from "@maduser/aldente/graph";
 
 import type { Workflow } from "../workflows/workflows.js";
 

@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 
 export async function checkMcp(page, { cwd, dir, env, origin }) {
-  const endpoint = origin + "/werft/mcp";
+  const endpoint = origin + "/aldente/mcp";
   const data = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
   const headers = { Accept: "application/json" };
   const session = await page.request.post(endpoint, { data, headers });
   expect(session.status()).toBe(401);
   const command = (...flags) =>
-    execFileSync("php", ["artisan", "werft:mcp-key", "test", ...flags], {
+    execFileSync("php", ["artisan", "aldente:mcp-key", "test", ...flags], {
       env,
       cwd,
     });

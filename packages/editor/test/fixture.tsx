@@ -6,8 +6,8 @@ import {
   InputSlot,
   type Card,
   type Cable,
-} from "@werft/graph-web";
-import "@werft/graph-web/style.css";
+} from "@maduser/aldente/editor";
+import "@maduser/aldente/editor.css";
 function Demo() {
   const [value, set] = useState(3);
   const [enabled, setEnabled] = useState(false);

@@ -5,7 +5,7 @@ import {
   find,
   type Project,
   type Values,
-} from "@werft/graph-model";
+} from "@maduser/aldente/graph";
 import { catalog, type Signal } from "./catalog.js";
 export { catalog, schemes } from "./catalog.js";
 

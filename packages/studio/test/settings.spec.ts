@@ -6,7 +6,7 @@ const dialog = (p: Page) => p.getByRole("dialog", { name: "Settings" });
 
 test.beforeEach(async ({ page: p }) => {
   await p.goto("/");
-  await expect(p.locator(".wg-card")).toHaveCount(4);
+  await expect(p.locator(".aldente-card")).toHaveCount(4);
   await button(p, "Settings").click();
 });
 
@@ -95,7 +95,7 @@ test("settings and toolbar edit one canvas preference", async ({ page: p }) => {
   await dialog(p).getByLabel("Cable style").selectOption("straight");
   await dialog(p).getByLabel("Snap target").selectOption("guides");
   await p.keyboard.press("Escape");
-  await expect(p.locator(".wg-editor")).toHaveAttribute(
+  await expect(p.locator(".aldente-editor")).toHaveAttribute(
     "data-density",
     "dense",
   );
@@ -116,7 +116,7 @@ test("malformed saved shortcuts are reported and recoverable", async ({
 }) => {
   await p.evaluate(() =>
     localStorage.setItem(
-      "werft.shortcuts",
+      "aldente.shortcuts",
       JSON.stringify({ snap: ["Mod+S"] }),
     ),
   );

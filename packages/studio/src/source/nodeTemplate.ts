@@ -4,14 +4,14 @@ export function template(name: string, starter: string) {
   const transform = starter === "transform";
   const ports = rich
     ? `controls: [
-                new TextInput('text', default: 'Werft', connectable: true),
+                new TextInput('text', default: 'AlDente', connectable: true),
                 self::settings(),
             ],
             outputs: [
                 new Output('message', 'string'),
                 new Output('length', 'int'),
             ],`
-    : `${transform ? "inputs: [new Input('text', 'string')]," : "controls: [new TextInput('text', default: 'Hello Werft')],"}
+    : `${transform ? "inputs: [new Input('text', 'string')]," : "controls: [new TextInput('text', default: 'Hello AlDente')],"}
             outputs: [new Output('result', 'string')],`;
   const body = rich
     ? `private static function settings(): Group
@@ -64,11 +64,16 @@ export function template(name: string, starter: string) {
 
 declare(strict_types=1);
 
-namespace Werft\\Nodes;
+namespace Maduser\\Aldente\\Nodes;
 
 ${imports
   .sort()
-  .map((type) => "use Werft\\Graph\\" + type + ";")
+  .map(
+    (type) =>
+      "use Maduser\\Aldente\\" +
+      (type.startsWith("UI\\") ? type : "Graph\\" + type) +
+      ";",
+  )
   .join("\n")}
 
 final class ${name} implements NodeInterface

@@ -1,8 +1,8 @@
 import { TargetWarning } from "../results/Results.js";
 import { useState } from "react";
 import { Plus, X, KeyRound, Copy, Plug } from "lucide-react";
-import { same } from "@werft/graph-web/compositions";
-import { find, type Values } from "@werft/graph-model";
+import { same } from "@maduser/aldente/compositions";
+import { find, type Values } from "@maduser/aldente/graph";
 import { server, describe } from "../host/host.js";
 import { Modal } from "../shared/Modal.js";
 import type { Session } from "../graph/useProject.js";

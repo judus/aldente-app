@@ -13,17 +13,17 @@ export async function checkSourceEditor(page, env) {
   await expect(cm).toContainText("final class WaveGreeting");
   await button(page, "Save source").click();
   await expect(page.getByRole("dialog")).toContainText("Saved on server");
-  const path = join(env.WERFT_NODE_DIRECTORY, "WaveGreeting.php");
+  const path = join(env.ALDENTE_NODE_DIRECTORY, "WaveGreeting.php");
   const original = readFileSync(path, "utf8");
   expect(original).toContain(
     "return ['result' => $context->getString('text')];",
   );
   await button(page, "Add to workflow").click();
-  await expect(page.locator(".wg-header")).toHaveText("Wave Greeting");
+  await expect(page.locator(".aldente-header")).toHaveText("Wave Greeting");
   await expose(page, ["answer"]);
   await button(page, "Queue").click();
-  await expect(page.locator(".release pre")).toHaveText("Hello Werft");
-  await page.locator(".wg-header").click({ button: "right" });
+  await expect(page.locator(".release pre")).toHaveText("Hello AlDente");
+  await page.locator(".aldente-header").click({ button: "right" });
   await button(page, "Edit PHP source").click();
   async function replace(source) {
     await cm.click();
@@ -48,10 +48,12 @@ export async function checkSourceEditor(page, env) {
   expect(readFileSync(path, "utf8").trim()).toBe(modified.trim());
   await button(page, "Done").click();
   await button(page, "Queue").click();
-  await expect(page.locator(".release pre").first()).toHaveText("HELLO WERFT");
+  await expect(page.locator(".release pre").first()).toHaveText(
+    "HELLO ALDENTE",
+  );
   await expect(page.locator("footer")).toContainText("Draft on server");
   await page.reload();
-  await expect(page.locator(".wg-header")).toHaveText("Wave Greeting");
+  await expect(page.locator(".aldente-header")).toHaveText("Wave Greeting");
   await button(page, "Node library").click();
   await button(page, "Edit WaveGreeting.php").click();
   await expect(cm).toContainText("strtoupper");
@@ -70,15 +72,15 @@ export async function checkSourceEditor(page, env) {
   await button(page, "Open editor").click();
   await button(page, "Save source").click();
   await button(page, "Add to workflow").click();
-  const card = page.locator(".wg-body");
+  const card = page.locator(".aldente-body");
   await card.getByLabel("Mode").selectOption("upper");
   await card.getByRole("slider", { name: "Copies" }).press("ArrowRight");
   await card.getByRole("slider", { name: "Spacing" }).press("ArrowRight");
   await expose(page, ["text", "length"]);
   await button(page, "Queue").click();
   await expect(page.locator(".release pre")).toHaveText([
-    "WERFT  WERFT  WERFT",
-    "19",
+    "ALDENTE  ALDENTE  ALDENTE",
+    "25",
   ]);
   await expect(page.locator("footer")).toContainText("Draft on server");
   await page.reload();
@@ -89,7 +91,7 @@ export async function checkSourceEditor(page, env) {
   const input = page.locator('.in [aria-label="Text"]');
   await expect(input).toHaveCount(1);
   await expect(
-    page.locator(".wg-input-slot .in [aria-label=Text]"),
+    page.locator(".aldente-input-slot .in [aria-label=Text]"),
   ).toBeVisible();
   const wiredField = page.locator(".schema-field").filter({ has: input });
   const center = async (locator) =>
@@ -111,21 +113,21 @@ export async function checkSourceEditor(page, env) {
     .click();
   await expect(wiredField.locator("textarea")).toBeDisabled();
   expect(await wiredField.evaluate((el) => el.offsetHeight)).toBe(localHeight);
-  await expect(wiredField.locator("textarea")).toHaveValue("Werft");
+  await expect(wiredField.locator("textarea")).toHaveValue("AlDente");
   await expect(input).toHaveAttribute("data-connected", "true");
   await button(page, "Queue").click();
   await expect(page.locator(".release pre").first()).toHaveJSProperty(
     "textContent",
-    "HELLO WERFT  HELLO WERFT  HELLO WERFT",
+    "HELLO ALDENTE  HELLO ALDENTE  HELLO ALDENTE",
   );
   await input.click({ button: "right" });
   await expect(wiredField.locator("textarea")).toBeEnabled();
   await expect(
     page
-      .locator(".wg-card")
+      .locator(".aldente-card")
       .filter({ hasText: "Repeat Text" })
       .locator("textarea"),
-  ).toHaveValue("Werft");
+  ).toHaveValue("AlDente");
 
   await button(page, "New workflow").click();
   await button(page, "Node library").click();
@@ -146,5 +148,7 @@ export async function checkSourceEditor(page, env) {
     .click();
   await expose(page, ["answer"]);
   await button(page, "Queue").click();
-  await expect(page.locator(".release pre").first()).toHaveText("HELLO WERFT");
+  await expect(page.locator(".release pre").first()).toHaveText(
+    "HELLO ALDENTE",
+  );
 }

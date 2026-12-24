@@ -1,12 +1,12 @@
-import type { Project, Scene } from "@werft/graph-model";
+import type { Project, Scene } from "@maduser/aldente/graph";
 import {
   gridStep,
   snapPoint,
   type Bounds,
   type LayoutOptions,
   type Point,
-} from "@werft/graph-web";
-import { translateCable } from "@werft/graph-web/compositions";
+} from "@maduser/aldente/editor";
+import { translateCable } from "@maduser/aldente/compositions";
 import { uid } from "./blocks.js";
 import {
   selectedDefinitions,

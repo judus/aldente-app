@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUp, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
-import { find, type Block, type Spec, type Route } from "@werft/graph-model";
+import {
+  find,
+  type Block,
+  type Spec,
+  type Route,
+} from "@maduser/aldente/graph";
 import { Modal } from "../shared/Modal.js";
 import type { Session } from "../graph/useProject.js";
 import "./routing.css";
@@ -16,7 +21,7 @@ export function RoutingControls({ s, node, spec }: Props) {
   return (
     <>
       {spec.typeOptions && spec.error && (
-        <label className="wg-field nodrag">
+        <label className="aldente-field nodrag">
           <span>Type</span>
           <select
             aria-label="Socket type"

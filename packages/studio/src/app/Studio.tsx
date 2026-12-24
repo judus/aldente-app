@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import { useLayoutPreferences } from "../canvas/LayoutTools.js";
 import { demo, editor, server } from "../host/host.js";
-import { definition } from "@werft/graph-model";
+import { definition } from "@maduser/aldente/graph";
 import { NodePicker } from "../nodes/NodePicker.js";
 import { compose } from "../graph/document.js";
 import { download } from "../shared/download.js";
@@ -109,7 +109,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   function exportJSON() {
     download(
       JSON.stringify(s.doc),
-      w.active.name + ".json",
+      w.active.name + ".aldente.json",
       "application/json",
     );
   }
@@ -183,7 +183,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     >
       <header className="bar">
         <div className="brand">
-          <strong>WERFT</strong> {server ? "Studio" : "Graph"}
+          <strong>AlDente</strong> {server ? "Studio" : "Graph"}
         </div>
         <Tabs w={w} />
         <div className="actions">
@@ -511,7 +511,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               );
               w.importFile(
                 file.name
-                  .replace(/(?:\.workflow)?\.(?:png|json)$/i, "")
+                  .replace(/(?:\.aldente)?\.(?:png|json)$/i, "")
                   .slice(0, 80),
                 data,
                 inputs,

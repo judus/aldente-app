@@ -10,11 +10,11 @@
   font-size: 13px;
   color: #b2cadd;
 }
-.wg-card[data-sized="true"] .pdf-preview {
+.aldente-card[data-sized="true"] .pdf-preview {
   height: auto;
   flex: 1 0 210px;
 }
-.wg-card[data-sized="true"] .pdf-preview ~ .schema-stack {
+.aldente-card[data-sized="true"] .pdf-preview ~ .schema-stack {
   flex-grow: 0;
 }
 .pdf-toolbar {

@@ -95,11 +95,11 @@
 .publish input:read-only {
   color: #98b1c3;
 }
-.wg-body .inside.linked {
+.aldente-body .inside.linked {
   color: #8edeff;
   justify-content: space-between;
 }
-.wg-body .inside.linked small {
+.aldente-body .inside.linked small {
   color: #ffbf81;
 }
 .entry span {

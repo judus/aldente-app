@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { parse } from "@werft/poster-engine";
+import { parse } from "@aldente-example/poster";
 import {
   button,
   exported,
@@ -72,7 +72,7 @@ test("nested snapshots run without the publishing library and detach recursively
   await header(p, "Print preview").click({ modifiers: ["Shift"] });
   await header(p, "Text layer").click({ modifiers: ["Shift"] });
   await group(p, "Poster");
-  await expect(p.locator(".wg-header")).toHaveCount(1);
+  await expect(p.locator(".aldente-header")).toHaveCount(1);
   await publish(p, "Poster", 1);
   await button(p, "New workflow").click();
   await button(p, "Add linked").click();
@@ -102,7 +102,7 @@ test("nested snapshots run without the publishing library and detach recursively
     expect(doc.definitions.every((d) => !d.publication)).toBe(true);
     await header(fresh, "Poster").dblclick();
     await header(fresh, "Background").dblclick();
-    await expect(fresh.locator(".wg-header")).toHaveCount(2);
+    await expect(fresh.locator(".aldente-header")).toHaveCount(2);
   } finally {
     await fresh.close();
   }
@@ -135,9 +135,9 @@ test("cable search offers shared nodes and an incompatible version cannot break 
   await p.locator("nav").getByText("North Atlantic").click();
   await p.getByLabel("Close inspector").click();
   await p
-    .locator(".wg-card")
+    .locator(".aldente-card")
     .filter({ hasText: "Edit composition" })
-    .locator(".wg-header")
+    .locator(".aldente-header")
     .click({ button: "right" });
   await p.locator(".pop").getByText("Save to composition library").click();
   await button(p, "Publish v2").click();
@@ -194,13 +194,13 @@ test("frames follow members through extraction and expansion", async ({
   await p.getByTitle("Frame selection").click();
   await header(p, "Palette").click();
   await group(p, "Theme");
-  await expect(p.locator(".wg-backdrop")).toHaveCount(0);
+  await expect(p.locator(".aldente-backdrop")).toHaveCount(0);
   await header(p, "Theme").click({ button: "right" });
   await button(p, "Expand instance").click();
-  await expect(p.locator(".wg-backdrop")).toHaveCount(1);
+  await expect(p.locator(".aldente-backdrop")).toHaveCount(1);
   await button(p, "Fit graph").click();
-  await p.locator(".wg-backdrop .wg-header").click();
+  await p.locator(".aldente-backdrop .aldente-header").click();
   await button(p, "Duplicate").click();
-  await expect(p.locator(".wg-backdrop")).toHaveCount(2);
+  await expect(p.locator(".aldente-backdrop")).toHaveCount(2);
   await expect(header(p, "Palette")).toHaveCount(2);
 });

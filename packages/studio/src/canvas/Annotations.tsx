@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { Bookmark, StickyNote, X } from "lucide-react";
-import { workflowBytes, type Annotation } from "@werft/graph-model";
-import type { EditorAPI } from "@werft/graph-web";
+import { workflowBytes, type Annotation } from "@maduser/aldente/graph";
+import type { EditorAPI } from "@maduser/aldente/editor";
 import type { Session } from "../graph/useProject.js";
 import { Flyout } from "./LayoutTools.js";
 export function createFrame(s: Session, api: EditorAPI | null) {

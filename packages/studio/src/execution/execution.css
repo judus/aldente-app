@@ -22,7 +22,7 @@
   color: #c3d5e8;
   opacity: 0.6;
 }
-.wg-card:hover .breakpoint,
+.aldente-card:hover .breakpoint,
 .breakpoint[aria-pressed="true"] {
   opacity: 1;
 }
@@ -32,14 +32,14 @@
 small[data-state="paused"] {
   color: #ffbf72;
 }
-.wg-card:has([data-live="paused"]) {
+.aldente-card:has([data-live="paused"]) {
   outline: 2px solid #ffbf72;
   box-shadow: 0 0 20px #ffa93833;
 }
-.wg-card:has([data-live="running"]) {
+.aldente-card:has([data-live="running"]) {
   outline: 2px solid var(--blue);
 }
-.wg-card:has([data-live="failed"]) {
+.aldente-card:has([data-live="failed"]) {
   outline: 2px solid #ff7272;
 }
 .monitor,
@@ -185,7 +185,7 @@ small[data-state="completed_with_errors"] {
 [data-outcome="skipped"] {
   color: #acbaca;
 }
-.wg-card:has([data-outcome="skipped"]) {
+.aldente-card:has([data-outcome="skipped"]) {
   opacity: 0.6;
 }
 [data-outcome="routed"],
@@ -205,10 +205,10 @@ button[aria-label="Trace execution"][aria-pressed="true"] {
   background: #21445c;
   color: #7ee4ff;
 }
-.wg-card:has([data-inspected="skipped"]):not(:hover, .chosen) {
+.aldente-card:has([data-inspected="skipped"]):not(:hover, .chosen) {
   opacity: 0.5;
 }
-.wg-card:has([data-inspected="executed"]) {
+.aldente-card:has([data-inspected="executed"]) {
   box-shadow: 0 0 0 1px #48bdac;
 }
 .trace-view {

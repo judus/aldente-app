@@ -19,7 +19,7 @@ test("custom socket coordinates and field interaction survive zoom", async ({
     p
       .locator(".react-flow__handle")
       .evaluateAll((handles) =>
-        handles.map((h) => h.querySelector(".wg-socket-dot") !== null),
+        handles.map((h) => h.querySelector(".aldente-socket-dot") !== null),
       );
   await expect.poll(dots).toEqual([false, false]);
   await socket.click();
@@ -45,9 +45,9 @@ test("one live input follows its row, closed group and folded node at zoom", asy
   const check = async (inline: boolean) => {
     await expect(sink).toHaveCount(1);
     await expect(sink).toBeVisible();
-    await expect(p.locator(".wg-input-slot .react-flow__handle")).toHaveCount(
-      inline ? 1 : 0,
-    );
+    await expect(
+      p.locator(".aldente-input-slot .react-flow__handle"),
+    ).toHaveCount(inline ? 1 : 0);
     await expect(sink).toHaveAttribute("data-connected", "true");
     await expect
       .poll(() =>
@@ -67,7 +67,9 @@ test("one live input follows its row, closed group and folded node at zoom", asy
       .toBeLessThan(1);
   };
   await group.click();
-  await expect(p.locator(".wg-input-slot .react-flow__handle")).toHaveCount(1);
+  await expect(
+    p.locator(".aldente-input-slot .react-flow__handle"),
+  ).toHaveCount(1);
   await p.getByLabel("Signal").dragTo(sink);
   await check(true);
   await group.click();
@@ -88,7 +90,7 @@ test("socket and switch stay centered at fractional scale", async ({
   await page.goto("/test/fixture.html");
   const socket = page.getByLabel("Signal");
   await socket.dragTo(page.getByLabel("Receive"));
-  await expect(socket.locator(".wg-socket-dot")).toBeVisible();
+  await expect(socket.locator(".aldente-socket-dot")).toBeVisible();
   await page.addStyleTag({ content: "html { zoom: 1.2 }" });
 
   const bounds = async (part: Locator) => {
@@ -97,7 +99,7 @@ test("socket and switch stay centered at fractional scale", async ({
     return { ...box, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
   };
   const handle = await bounds(socket);
-  for (const part of [".wg-socket-ring", ".wg-socket-dot"]) {
+  for (const part of [".aldente-socket-ring", ".aldente-socket-dot"]) {
     const shape = await bounds(socket.locator(part));
     expect(shape.width).toBeGreaterThan(0);
     expect(shape.width).toBeCloseTo(shape.height);
@@ -125,7 +127,7 @@ test("ordered bottom sockets stay on the lower edge when resized and folded", as
   await page.goto("/test/fixture.html?bottom");
   const next = page.getByLabel("Next", { exact: true });
   const back = page.getByLabel("Back", { exact: true });
-  const card = page.locator(".wg-card").filter({ has: back });
+  const card = page.locator(".aldente-card").filter({ has: back });
   const edge = page.locator(".react-flow__edge-path");
   await next.dragTo(back);
   for (const state of ["Collapse Processor", "Expand Processor"]) {
@@ -147,7 +149,7 @@ test("ordered bottom sockets stay on the lower edge when resized and folded", as
             .getPointAtLength(path.getTotalLength())
             .matrixTransform(matrix);
           const sockets = document.querySelectorAll(
-            ".wg-bottom-ports .react-flow__handle",
+            ".aldente-bottom-ports .react-flow__handle",
           );
           return Math.max(
             ...[start, end].map((point, i) => {

@@ -17,7 +17,7 @@ import {
   UnfoldVertical,
 } from "lucide-react";
 import { editor, sourceName, server, catalog } from "../host/host.js";
-import { definition, find } from "@werft/graph-model";
+import { definition, find } from "@maduser/aldente/graph";
 import { NodePicker } from "../nodes/NodePicker.js";
 import { unpack } from "../graph/document.js";
 import { loopType, isLoop } from "../graph/loops.js";

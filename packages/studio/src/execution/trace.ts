@@ -1,6 +1,6 @@
-import { loopLink } from "@werft/graph-model";
+import { loopLink } from "@maduser/aldente/graph";
 import type { CaptureEntry, RunDetail } from "../host/apiSchemas.js";
-import type { Cable } from "@werft/graph-web";
+import type { Cable } from "@maduser/aldente/editor";
 
 export function traceView(data: RunDetail["capture"], selected: string) {
   const paths = new Map<string, CaptureEntry["path"]>();

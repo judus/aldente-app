@@ -259,7 +259,7 @@ form input {
 .public {
   padding: 5px 0;
 }
-.panel .wg-field {
+.panel .aldente-field {
   font-size: 12px;
 }
 dialog {
@@ -417,7 +417,7 @@ footer small {
   .panel {
     left: 43px;
   }
-  .wg-editor {
+  .aldente-editor {
     touch-action: none;
   }
 }

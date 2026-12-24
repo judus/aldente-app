@@ -1,5 +1,5 @@
 import type { Release } from "../compositions/compositionLibrary.js";
-import { type Project } from "@werft/graph-model";
+import { type Project } from "@maduser/aldente/graph";
 import { uid } from "../graph/blocks.js";
 
 export type Workflow = {

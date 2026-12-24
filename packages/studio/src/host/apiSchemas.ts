@@ -4,7 +4,7 @@ import {
   maxTextLength,
   isHexColor,
   type Layout,
-} from "@werft/graph-model";
+} from "@maduser/aldente/graph";
 
 export const name = z.string().min(1);
 const socket = z.strictObject({

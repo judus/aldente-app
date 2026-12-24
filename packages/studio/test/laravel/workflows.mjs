@@ -13,7 +13,7 @@ export async function checkWorkflows(owner, { open, origin }) {
     .getByLabel("Text", { exact: true })
     .filter({ visible: true })
     .last()
-    .fill("  Werft  ");
+    .fill("  AlDente  ");
   const socket = await owner
     .locator('.out [aria-label="Result"]')
     .boundingBox();
@@ -35,7 +35,7 @@ export async function checkWorkflows(owner, { open, origin }) {
   await owner.getByLabel("Composition name").fill("Transform");
   await button(owner, "Create").click();
   await owner
-    .locator(".wg-header")
+    .locator(".aldente-header")
     .filter({ hasText: "Transform" })
     .click({ button: "right" });
   await owner.locator(".pop").getByText("Save to composition library").click();
@@ -53,13 +53,13 @@ export async function checkWorkflows(owner, { open, origin }) {
   await button(page, "Pause after Text").click();
   await button(page, "Queue").click();
   await expect(button(page, "Continue")).toBeVisible();
-  await expect(page.locator(".monitor")).toContainText("Werft");
+  await expect(page.locator(".monitor")).toContainText("AlDente");
   await button(page, "Step").click();
-  await expect(page.locator(".monitor")).toContainText("WERFT");
+  await expect(page.locator(".monitor")).toContainText("ALDENTE");
   await button(page, "Continue").click();
   await expect(page.locator(".release pre")).toHaveJSProperty(
     "textContent",
-    "  WERFT  ",
+    "  ALDENTE  ",
   );
 
   await button(page, "Workflow interface").click();
@@ -75,7 +75,7 @@ export async function checkWorkflows(owner, { open, origin }) {
       "Bearer " + (await page.getByLabel("Workflow key").inputValue()),
     Accept: "application/json",
   };
-  const api = origin + "/werft/api";
+  const api = origin + "/aldente/api";
   const [workflow] = await (
     await fetch(api + "/workflows", { headers })
   ).json();

@@ -102,7 +102,7 @@ export function Wire({
       {[...points, end].map((point, i) => (
         <g
           key={i}
-          className="wg-segment"
+          className="aldente-segment"
           onDoubleClick={(event) => {
             if (!change || points.length >= 64) return;
             event.stopPropagation();
@@ -128,7 +128,7 @@ export function Wire({
       {points.map((point, i) => (
         <circle
           key={i}
-          className="wg-waypoint nodrag nopan"
+          className="aldente-waypoint nodrag nopan"
           cx={point.x}
           cy={point.y}
           r={6}

@@ -16,7 +16,7 @@ interface Database extends DBSchema {
 // The source stays untouched and is never consulted once the database is initialized.
 function firstWorkspace() {
   if (!demo) throw Error("Missing demo workspace");
-  const previous = localStorage.getItem("werft.north-atlantic.1");
+  const previous = localStorage.getItem("aldente.north-atlantic.1");
   const first = create(
     "North Atlantic",
     previous === null ? demo.initial() : parse(JSON.parse(previous)),
@@ -26,7 +26,7 @@ function firstWorkspace() {
 }
 
 export async function openBrowserStorage(blocked: () => void) {
-  const db = await openDB<Database>("werft.graph.studio", 2, {
+  const db = await openDB<Database>("aldente.graph.studio", 2, {
     blocked,
     blocking() {
       db.close();

@@ -1,7 +1,7 @@
 import "./poster.css";
-import type { Project } from "@werft/graph-model";
-import { readResults } from "@werft/poster-engine";
-export { catalog, execute } from "@werft/poster-engine";
+import type { Project } from "@maduser/aldente/graph";
+import { readResults } from "@aldente-example/poster";
+export { catalog, execute } from "@aldente-example/poster";
 export { initial } from "./sample.js";
 export { Gallery } from "./Gallery.js";
 export { body, swatches, tints, inks, widths } from "./cards.js";

@@ -1,4 +1,4 @@
-# Werft Graph Web
+# AlDente Graph Web
 
 A controlled React 19 graph editor with a DOM face for each node. The application owns documents, domain rules, history, storage and execution. No network requests or application shell are built in.
 
@@ -8,13 +8,13 @@ A controlled React 19 graph editor with a DOM face for each node. The applicatio
 
 ## Consume
 
-Use Node 24 and npm. Run `npm ci` and `npm run check` in this directory. Browser tests use installed Chrome by default. To use Playwright Chromium, install it and set `PW_CHANNEL=chromium`. Run `npm pack` for a local tarball to install in an application with React and React DOM 19. This package is private.
+Run `npm ci` and `npm run check` from the repository root with Node 24 and Chrome.
 
-Import `@werft/graph-web/style.css` once and give the editor a parent with nonzero height. The CSS entry imports React Flow's base styles. The demo uses sibling file dependencies with React deduplicated in Vite. For an external consumer use the tarball.
+Import `@maduser/aldente/editor.css` once and give the editor a parent with nonzero height. The CSS entry imports React Flow’s base styles.
 
 ```tsx
-import { Editor, type Card, type Cable } from "@werft/graph-web";
-import "@werft/graph-web/style.css";
+import { Editor, type Card, type Cable } from "@maduser/aldente/editor";
+import "@maduser/aldente/editor.css";
 
 const cards: Card[] = [
   {
@@ -55,11 +55,11 @@ Supply `cards`, `cables`, `selection`, `onSelect`, `onMove`, `onConnect` and `on
 - `Field` provides toggle, integer, menu, cycle, line and text controls. Use React keys independent of socket IDs. Integers support label dragging. Arbitrary JSX can occupy the body. Set `portsBelow` to change the order or `custom` with height and local drag rectangle for an entirely consumer-rendered face. For a custom face place each port with `at` in local coordinates. Reserve the drag area for the header.
 - To place an input beside a control, render `<InputSlot id="data" />` inside a relatively positioned, full-width body row. Use the existing card input ID. The slot moves that input out of the socket list and centers it in the left gutter. Closing an enclosing details group or collapsing the card returns it to the list. The host owns the control and its connected state. Exact custom coordinates take precedence.
 - Supply `bottomPorts` on a standard card to order sockets along its lower edge. For example, `["send", "index", "count", "return"]` places three outputs followed by an input. Each ID must name one unique socket. Inputs still accept connections and right-click disconnects them. Leave exact coordinates to custom faces.
-- Theme with inherited CSS variables including `--wg-face`, `--wg-header`, `--wg-edge`, `--wg-grid`, `--wg-background`, `--wg-accent`, `--wg-text`, `--wg-control`, `--wg-font` and `--wg-radius`.
+- Theme with inherited CSS variables including `--aldente-face`, `--aldente-header`, `--aldente-edge`, `--aldente-grid`, `--aldente-background`, `--aldente-accent`, `--aldente-text`, `--aldente-control`, `--aldente-font` and `--aldente-radius`.
 
 ## Layout contracts
 
-Pass a `layout` based on `defaultLayout` for independent grid visibility, spacing, snapping, alignment guides, cable style and node density. Set `density` to `comfortable`, `compact` (default) or `dense`. The editor remeasures sockets without changing zoom, stored sizes or custom face coordinates. Custom controls can use `--wg-field-height`, `--wg-field-padding` and `--wg-field-gap` with comfortable defaults of `32px`, `4px 10px` and `6px` respectively. Styles are `bezier`, `straight`, `step` and `smoothstep`. The editor keeps drag previews local. Save the changes from each callback together in one history entry.
+Pass a `layout` based on `defaultLayout` for independent grid visibility, spacing, snapping, alignment guides, cable style and node density. Set `density` to `comfortable`, `compact` (default) or `dense`. The editor remeasures sockets without changing zoom, stored sizes or custom face coordinates. Custom controls can use `--aldente-field-height`, `--aldente-field-padding` and `--aldente-field-gap` with comfortable defaults of `32px`, `4px 10px` and `6px` respectively. Styles are `bezier`, `straight`, `step` and `smoothstep`. The editor keeps drag previews local. Save the changes from each callback together in one history entry.
 
 - Supply `onResize(id, position, size)` for standard cards. Store the position and optional `size` on the instance. An absent size resets to `width` and natural height. Supply `minimum` for a custom width or height floor. The body may grow taller to fit its controls. Custom fixed-coordinate faces keep their own geometry.
 - Supply `onWaypoints(cable, points)` to edit ordered graph coordinates. Omit `waypoints` when the array is empty. In `onMove`, run `moveCable(cable, positions, cardsById)` against the original positions before applying the move. This translates internal waypoints when both endpoints move by the same amount.
@@ -67,7 +67,7 @@ Pass a `layout` based on `defaultLayout` for independent grid visibility, spacin
 
 ## Optional composition operations
 
-The `@werft/graph-web/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).
+The `@maduser/aldente/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).
 
 ### Pointer tools
 

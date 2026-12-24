@@ -11,9 +11,9 @@ import {
   Search,
   Waves,
 } from "lucide-react";
-import type { CableDrop } from "@werft/graph-web";
+import type { CableDrop } from "@maduser/aldente/editor";
 import { catalog, describe, editor, sourceName } from "../host/host.js";
-import { type Project } from "@werft/graph-model";
+import { type Project } from "@maduser/aldente/graph";
 import type { Session } from "../graph/useProject.js";
 
 const icons = {
@@ -189,7 +189,7 @@ export function NodePicker({
                   className={i === cursor ? "current" : ""}
                   draggable={browse}
                   onDragStart={(e) =>
-                    e.dataTransfer.setData("application/werft", n.type)
+                    e.dataTransfer.setData("application/aldente", n.type)
                   }
                   onClick={() => add(n.type, n.port)}
                 >

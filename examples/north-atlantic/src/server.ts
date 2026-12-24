@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { workflowBytes } from "@werft/graph-model";
+import { workflowBytes } from "@maduser/aldente/graph";
 import { parse, execute } from "./index.js";
 import { pathToFileURL } from "node:url";
 export function runner() {

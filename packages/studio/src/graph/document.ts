@@ -1,4 +1,4 @@
-import { moveCable, type Point } from "@werft/graph-web";
+import { moveCable, type Point } from "@maduser/aldente/editor";
 import { loopPorts } from "./loops.js";
 import { block, uid } from "./blocks.js";
 import { localize } from "../compositions/compositionLibrary.js";
@@ -9,7 +9,7 @@ import {
   rebind,
   type Scene,
   type Project,
-} from "@werft/graph-model";
+} from "@maduser/aldente/graph";
 import {
   extract,
   expand,
@@ -17,7 +17,7 @@ import {
   type Cable,
   type Endpoint,
   type Binding,
-} from "@werft/graph-web/compositions";
+} from "@maduser/aldente/compositions";
 export function scene(doc: Project, key: string): Scene {
   return key ? definition(doc, key).graph : doc.root;
 }

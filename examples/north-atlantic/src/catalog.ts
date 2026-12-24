@@ -1,4 +1,4 @@
-import type { Control, Socket, Spec } from "@werft/graph-model";
+import type { Control, Socket, Spec } from "@maduser/aldente/graph";
 export const schemes = {
   Fjord: ["#0d3045", "#3282a1", "#ffad6b", "#75ddf5"],
   Lagoon: ["#052e37", "#1c8d81", "#fae9ac", "#63efce"],

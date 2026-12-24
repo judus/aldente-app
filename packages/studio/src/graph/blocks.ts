@@ -1,5 +1,5 @@
-import type { Block } from "@werft/graph-model";
-import type { Point } from "@werft/graph-web/compositions";
+import type { Block } from "@maduser/aldente/graph";
+import type { Point } from "@maduser/aldente/compositions";
 export const uid = () => crypto.randomUUID();
 export function block(
   type: string,

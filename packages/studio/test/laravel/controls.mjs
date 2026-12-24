@@ -5,19 +5,20 @@ import { button, block, wire, importGraph } from "./graph.mjs";
 
 export async function checkCustomControls(page, env) {
   writeFileSync(
-    join(env.WERFT_NODE_DIRECTORY, "Swatch.php"),
+    join(env.ALDENTE_NODE_DIRECTORY, "Swatch.php"),
     String.raw`<?php
 declare(strict_types=1);
-namespace Werft\Nodes;
-use Werft\Graph;
+namespace Maduser\Aldente\Nodes;
+use Maduser\Aldente\UI;
+use Maduser\Aldente\Graph;
 final class Swatch implements Graph\NodeInterface
 {
  public static function getSchema(): Graph\NodeSchema
  {
   return Graph\NodeSchema::create('swatch',controls:[
-    new Graph\UI\Slider('scale',90,110,1,100,'Text size %'),
-    new Graph\UI\ColorInput('accent','#123456','Accent',true),
-    new Graph\UI\LineInput('caption','','Long label for one short line',true),
+    new UI\Slider('scale',90,110,1,100,'Text size %'),
+    new UI\ColorInput('accent','#123456','Accent',true),
+    new UI\LineInput('caption','','Long label for one short line',true),
   ],outputs:[new Graph\Output('document','string')]);
  }
  public function execute(Graph\ExecutionContextInterface $context):array
@@ -35,11 +36,11 @@ final class Swatch implements Graph\NodeInterface
     [block("s", "swatch", 0, 0), block("o", "output_text", 410, 0)],
     [wire("s", "document", "o", "text")],
   );
-  const swatch = page.locator(".wg-card").filter({ hasText: "Swatch" });
+  const swatch = page.locator(".aldente-card").filter({ hasText: "Swatch" });
   for (const selector of [
     ".schema-slider",
-    ".wg-field.line",
-    ".wg-field.color",
+    ".aldente-field.line",
+    ".aldente-field.color",
   ]) {
     await expect(swatch.locator(selector)).toHaveCSS("height", "26px");
   }
@@ -51,7 +52,7 @@ final class Swatch implements Graph\NodeInterface
   await expect(swatch.getByLabel("Pick Accent")).toHaveValue("#c0ffee");
   await swatch.getByLabel("Pick Accent").fill("#102030");
   await expect(hex).toHaveValue("#102030");
-  const documentLabel = swatch.locator(".wg-port.out span");
+  const documentLabel = swatch.locator(".aldente-port.out span");
   expect(
     await documentLabel.evaluate((e) => e.scrollWidth <= e.clientWidth),
   ).toBe(true);

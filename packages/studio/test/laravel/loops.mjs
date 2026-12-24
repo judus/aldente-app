@@ -7,10 +7,10 @@ export async function checkLoops(page) {
   await button(page, "Add node").click();
   await page.getByLabel("Search nodes").fill("For Each");
   await page.getByLabel("Search nodes").press("Enter");
-  await expect(page.locator(".wg-card")).toHaveCount(1);
+  await expect(page.locator(".aldente-card")).toHaveCount(1);
   const send = page.locator('.out [aria-label="Send"]');
   const back = page.locator('.in [aria-label="Return"]');
-  const bottom = page.locator(".wg-bottom-ports .react-flow__handle");
+  const bottom = page.locator(".aldente-bottom-ports .react-flow__handle");
   await expect(bottom).toHaveCount(4);
   expect(
     await bottom.evaluateAll((ports) =>
@@ -33,7 +33,8 @@ export async function checkLoops(page) {
         (await page.locator(".react-flow__edge-path").boundingBox())?.height,
     )
     .toBeGreaterThan(20);
-  const header = (text) => page.locator(".wg-header").filter({ hasText: text });
+  const header = (text) =>
+    page.locator(".aldente-header").filter({ hasText: text });
   const collapse = async () => {
     await header("For Each").click({
       button: "right",
@@ -45,9 +46,9 @@ export async function checkLoops(page) {
     await expect(header("Process rows")).toBeVisible();
   };
   await collapse();
-  await expect(page.locator(".wg-card")).toHaveCount(1);
-  await expect(page.locator(".wg-card")).toContainText("Collection");
-  await expect(page.locator(".wg-card")).toContainText("Results");
+  await expect(page.locator(".aldente-card")).toHaveCount(1);
+  await expect(page.locator(".aldente-card")).toContainText("Collection");
+  await expect(page.locator(".aldente-card")).toContainText("Results");
   await importGraph(
     page,
     "Loop rows",
@@ -98,14 +99,14 @@ export async function checkLoops(page) {
   await button(page, "Fit graph").click();
   await checkRows(true);
   await collapse();
-  await expect(page.locator(".wg-card")).toHaveCount(4);
+  await expect(page.locator(".aldente-card")).toHaveCount(4);
   await checkRows();
   await header("Process rows").click({
     button: "right",
     position: { x: 42, y: 12 },
   });
   await button(page, "Expand loop").click();
-  await expect(page.locator(".wg-card")).toHaveCount(5);
+  await expect(page.locator(".aldente-card")).toHaveCount(5);
   await checkRows();
   await importGraph(
     page,
@@ -148,7 +149,7 @@ export async function checkLoops(page) {
     "Select-SQLite",
   );
   const selectCard = page
-    .locator(".wg-card")
+    .locator(".aldente-card")
     .filter({ has: page.getByText("Select", { exact: true }) });
   await expect(selectCard.getByLabel("Socket type")).toContainText(
     "Auto · string",
@@ -161,11 +162,13 @@ export async function checkLoops(page) {
   );
   const iterations = page.getByLabel("Inspect iteration");
   await expect(iterations.locator("option")).toHaveCount(2);
-  const cable = page.locator(".wg-segment title").filter({ hasText: "Sand" });
+  const cable = page
+    .locator(".aldente-segment title")
+    .filter({ hasText: "Sand" });
   await expect(cable.first()).toBeAttached();
   await iterations.selectOption({ index: 0 });
   await expect(
-    page.locator(".wg-segment title").filter({ hasText: "North" }).first(),
+    page.locator(".aldente-segment title").filter({ hasText: "North" }).first(),
   ).toBeAttached();
   await expect(selectCard.locator("[data-inspected=executed]")).toContainText(
     "ms",
@@ -173,7 +176,7 @@ export async function checkLoops(page) {
   await page
     .locator('.react-flow__node[data-id="match"] textarea')
     .fill("Changed");
-  await expect(page.locator(".wg-segment title")).toHaveCount(0);
+  await expect(page.locator(".aldente-segment title")).toHaveCount(0);
   await page
     .locator("input[type=file]")
     .setInputFiles(resolve("examples/Trace-SQLite.json"));
@@ -193,13 +196,16 @@ export async function checkLoops(page) {
   await expect(state("south")).toHaveAttribute("data-inspected", "skipped");
   await expect(state("sand")).toHaveAttribute("data-inspected", "executed");
   await expect(
-    page.locator(".wg-segment title").filter({ hasText: "Inactive" }).first(),
+    page
+      .locator(".aldente-segment title")
+      .filter({ hasText: "Inactive" })
+      .first(),
   ).toBeAttached();
   await iterations.selectOption({ index: 0 });
   await expect(state("south")).toHaveAttribute("data-inspected", "executed");
   await expect(page.locator(".monitor .outcome")).toContainText("Use Sand");
   await expect(state("sand")).toHaveAttribute("data-inspected", "skipped");
   await expect(
-    page.locator(".wg-segment title").filter({ hasText: "South" }).first(),
+    page.locator(".aldente-segment title").filter({ hasText: "South" }).first(),
   ).toBeAttached();
 }

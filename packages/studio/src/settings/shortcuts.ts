@@ -28,7 +28,7 @@ export const commands = {
 export type Action = keyof typeof commands;
 export const actions = Object.keys(commands) as Action[];
 export type Bindings = Partial<Record<Action, string[]>>;
-const storageKey = "werft.shortcuts";
+const storageKey = "aldente.shortcuts";
 const combo =
   /^(?:Mod\+)?(?:Alt\+)?(?:Shift\+)?(?:[\x21-\x60\x7b-\x7e]|Space|Backspace|Delete|Insert|Home|End|PageUp|PageDown|F(?:[1-9]|1\d|2[0-4]))$/;
 const reserved = new Set([

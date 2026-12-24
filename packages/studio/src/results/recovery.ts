@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { workflowBytes, type Values } from "@werft/graph-model";
+import { workflowBytes, type Values } from "@maduser/aldente/graph";
 
 // tEXt stores an ASCII JSON document with escaped Unicode. No image decoding is needed.
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-const keyword = new TextEncoder().encode("werft.workflow\0");
+const keyword = new TextEncoder().encode("aldente.workflow\0");
 const maxSnapshot = 4 * 1024 * 1024;
 function crc32(bytes: Uint8Array) {
   let crc = 0xffffffff;
@@ -46,7 +46,7 @@ async function extractPng(file: Blob) {
     if (header.getUint32(4) === 0x49454e44) break;
     start = end + 4;
   }
-  throw Error("No embedded Werft workflow found.");
+  throw Error("No embedded AlDente workflow found.");
 }
 export async function readWorkflow(file: Blob, png: boolean) {
   if (!png && file.size > maxSnapshot) throw Error("Workflow file too large");
