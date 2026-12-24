@@ -221,7 +221,7 @@
 }
 .wg-body {
   padding: var(--wg-body-padding, 6px 10px 11px);
-  cursor: auto;
+  cursor: grab;
 }
 .wg-card:not(.custom) .wg-body:has(.wg-field, .wg-input-slot) {
   padding-inline: var(--wg-inset);

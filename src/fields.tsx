@@ -135,7 +135,7 @@ export function Field(p: FieldProps) {
     }
   };
   return (
-    <div className={"wg-field " + p.kind}>
+    <div className={"wg-field nodrag " + p.kind}>
       {p.kind !== "integer" && <span title={p.label}>{p.label}</span>}
       {input()}
     </div>
