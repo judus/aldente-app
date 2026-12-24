@@ -1,3 +1,5 @@
+import { SceneTools, createFrame } from "./Annotations.js";
+import { empty } from "./document.js";
 import { Appearance } from "./Appearance.js";
 import { useCanvasKeys } from "./useCanvasKeys.js";
 import { CompositionLibrary, PublishDialog } from "./CompositionUI.js";
@@ -121,8 +123,10 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     api.current = v;
   });
   const active = menu?.ids ?? s.ids;
+  const selectedNodes = s.graph.nodes.filter((n) => active.includes(n.id));
+  const onlyNodes = selectedNodes.length === active.length;
   const single =
-    active.length === 1 && active[0] ? find(s.graph, active[0]) : undefined;
+    active.length === 1 && active[0] ? selectedNodes[0] : undefined;
   const target =
     menu?.target && s.graph.nodes.find((n) => n.id === menu.target);
   const editable = single && sourceName(single.type);
@@ -284,7 +288,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     groupNodes,
     removeNodes,
     hasSelection: !!active.length,
-    canCompose: !!active.length,
+    canCompose: !!selectedNodes.length,
   });
   const tools = [
     [Box, "Node library"],
@@ -492,7 +496,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               popup({ screen: drop.screen, at: drop.position, ids: [], drop })
             }
           />
-          {!s.graph.nodes.length && (
+          {empty(s.graph) && (
             <button className="empty" onClick={() => toggle("Node library")}>
               <Plus />
               Add your first node
@@ -500,17 +504,38 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           )}
           {!!s.ids.length && !menu && (
             <div className="floating selected-tools">
-              <button title="Create composition" onClick={groupNodes}>
+              <button
+                disabled={!selectedNodes.length}
+                title="Create composition"
+                onClick={groupNodes}
+              >
                 <Boxes />
                 Compose
               </button>
-              {s.ids.length > 1 && (
+              {onlyNodes && s.ids.length > 1 && (
                 <ArrangeTools
                   count={s.ids.length}
                   arrange={(action) => api.current?.arrange(action)}
                 />
               )}
-              <Appearance s={s} />
+              {onlyNodes ? (
+                <>
+                  <Appearance s={s} />
+                  <button
+                    title="Frame selection"
+                    onClick={() => createFrame(s, api.current)}
+                  >
+                    Frame
+                  </button>
+                </>
+              ) : (
+                <button
+                  disabled={s.ids.length !== 1}
+                  onClick={() => showInspector(true)}
+                >
+                  Edit
+                </button>
+              )}
               <button title="Duplicate" onClick={copy}>
                 <Copy />
               </button>
@@ -545,6 +570,28 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               <Maximize />
             </button>
             <LayoutTools {...preferences} />
+            <SceneTools
+              s={s}
+              api={api}
+              addNote={() => {
+                const p = api.current?.toGraph(screenCenter());
+                if (!p) return;
+                const id = crypto.randomUUID();
+                if (
+                  s.edit((g) => {
+                    (g.annotations ??= []).push({
+                      id,
+                      position: { x: p.x - 120, y: p.y - 50 },
+                      kind: "note",
+                      text: "",
+                      tint: "#765722",
+                    });
+                    return [id];
+                  })
+                )
+                  showInspector(true);
+              }}
+            />
           </div>
         </div>
         {inspector && (
@@ -726,7 +773,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   </button>
                 </>
               )}
-              <button onClick={groupNodes}>
+              <button disabled={!selectedNodes.length} onClick={groupNodes}>
                 <Boxes />
                 Create composition
               </button>

@@ -4,7 +4,7 @@ import { SavedFile, saveExtensions } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
-import { connect } from "./document.js";
+import { items, connect } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
 import { Controls, type SetField } from "./Controls.js";
 import { useMemo } from "react";
@@ -176,6 +176,22 @@ export function Canvas({
       ),
     };
   });
+  for (const a of graph.annotations ?? []) {
+    cards.push({
+      fixedOpen: true,
+      id: a.id,
+      position: a.position,
+      size: a.size,
+      width: a.kind === "note" ? 240 : 400,
+      inputs: [],
+      outputs: [],
+      title: a.kind === "note" ? "Note" : a.text,
+      tint: a.tint,
+      ...(a.kind === "frame" ? { backdrop: true, members: a.members } : {}),
+      body:
+        a.kind === "note" ? <div className="sticky-text">{a.text}</div> : null,
+    });
+  }
   return (
     <Editor
       pan={pan}
@@ -191,7 +207,7 @@ export function Canvas({
       }
       onResize={(id, position, size) =>
         s.edit((g) => {
-          const node = g.nodes.find((n) => n.id === id);
+          const node = items(g).find((n) => n.id === id);
           if (!node) throw Error("Missing node");
           node.position = position;
           if (size) node.size = size;
@@ -215,12 +231,13 @@ export function Canvas({
       onOpen={(id) => {
         const n = graph.nodes.find((n) => n.id === id);
         if (n) open(n);
+        else inspect(id);
       }}
       onMove={(positions) =>
         s.edit((g) => {
           const nodes = new Map(g.nodes.map((n) => [n.id, n]));
           g.cables = g.cables.map((c) => moveCable(c, positions, nodes));
-          for (const n of g.nodes)
+          for (const n of items(g))
             n.position = positions.get(n.id) ?? n.position;
         })
       }

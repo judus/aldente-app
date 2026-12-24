@@ -175,3 +175,34 @@
 .tint-row button[aria-pressed="true"] {
   outline: 2px solid white;
 }
+
+.sticky-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 50px;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 6px;
+  color: #f4e7cb;
+}
+.appearance.annotation-fields {
+  padding: 0;
+  min-width: 0;
+}
+.annotation-fields label {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.annotation-fields textarea,
+.annotation-fields input[type="text"],
+.bookmark button:first-child {
+  width: 100%;
+}
+.bookmark {
+  display: flex;
+  overflow-wrap: anywhere;
+}
+.bookmark button:last-child {
+  width: auto;
+}

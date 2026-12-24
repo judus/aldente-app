@@ -76,7 +76,7 @@ export function useLayoutPreferences() {
   return { ...state, update };
 }
 
-function Flyout({
+export function Flyout({
   title,
   icon,
   children,

@@ -21,14 +21,32 @@ import {
 export function scene(doc: Project, key: string): Scene {
   return key ? definition(doc, key).graph : doc.root;
 }
+export function items(g: Scene) {
+  return [...g.nodes, ...(g.annotations ?? [])];
+}
+export function empty(g: Scene) {
+  return !g.nodes.length && !g.annotations?.length;
+}
 export function remove(g: Scene, ids: string[]) {
+  if (g.annotations) {
+    g.annotations = g.annotations.filter((a) => !ids.includes(a.id));
+    for (const a of g.annotations)
+      if (a.kind === "frame")
+        a.members = a.members.filter((id) => !ids.includes(id));
+  }
   g.cables = g.cables.filter(
     (c) => !ids.includes(c.from.node) && !ids.includes(c.to.node),
   );
   g.nodes = g.nodes.filter((n) => !ids.includes(n.id));
 }
 export function duplicate(g: Scene, ids: string[], offset = { x: 45, y: 55 }) {
-  const map = new Map(ids.map((id) => [id, uid()]));
+  const members =
+    g.annotations?.flatMap((a) =>
+      a.kind === "frame" && ids.includes(a.id) ? a.members : [],
+    ) ?? [];
+  const map = new Map(
+    [...new Set([...ids, ...members])].map((id) => [id, uid()]),
+  );
   const rename = (node: string) => {
     const key = map.get(node);
     if (!key) throw Error("Missing copy");
@@ -40,6 +58,14 @@ export function duplicate(g: Scene, ids: string[], offset = { x: 45, y: 55 }) {
       id: rename(n.id),
       position: { x: n.position.x + offset.x, y: n.position.y + offset.y },
     });
+  for (const a of g.annotations?.filter((a) => map.has(a.id)) ?? []) {
+    const copy = structuredClone(a);
+    copy.id = rename(a.id);
+    copy.position.x += offset.x;
+    copy.position.y += offset.y;
+    if (copy.kind === "frame") copy.members = copy.members.map(rename);
+    g.annotations?.push(copy);
+  }
   for (const c of g.cables.filter((c) => map.has(c.to.node)))
     g.cables.push({
       ...translateCable(c, offset),
@@ -58,6 +84,20 @@ export function compose(
 ) {
   const parent = key ? definition(doc, key) : doc.interface;
   const g = scene(doc, key);
+  const selected = new Set(ids);
+  ids = g.nodes.filter((n) => selected.has(n.id)).map((n) => n.id);
+  const annotations =
+    g.annotations?.filter((a) =>
+      a.kind === "note"
+        ? selected.has(a.id)
+        : a.members.length > 0 && a.members.every((id) => selected.has(id)),
+    ) ?? [];
+  if (g.annotations) {
+    g.annotations = g.annotations.filter((a) => !annotations.includes(a));
+    for (const a of g.annotations)
+      if (a.kind === "frame")
+        a.members = a.members.filter((id) => !selected.has(id));
+  }
   const positions = ids.map((id) => find(g, id).position);
   const d = uid();
   const instance = block(d, {
@@ -85,7 +125,13 @@ export function compose(
     });
   }
   Object.assign(g, outer);
-  doc.definitions.push({ id: d, name, graph: inner, ...boundary, parameters });
+  doc.definitions.push({
+    id: d,
+    name,
+    graph: { ...inner, ...(annotations.length ? { annotations } : {}) },
+    ...boundary,
+    parameters,
+  });
   return instance.id;
 }
 export function unpack(doc: Project, key: string, id: string) {
@@ -99,6 +145,19 @@ export function unpack(doc: Project, key: string, id: string) {
   if (parent) {
     for (const side of ["inputs", "outputs", "parameters"] as const)
       parent[side] = rebind(parent[side], (e) => result.resolve(e, d[side]));
+  }
+  const dx = n.position.x - Math.min(...d.graph.nodes.map((b) => b.position.x)),
+    dy = n.position.y - Math.min(...d.graph.nodes.map((b) => b.position.y));
+  for (const a of g.annotations ?? [])
+    if (a.kind === "frame") a.members = a.members.filter((m) => m !== id);
+  for (const a of d.graph.annotations ?? []) {
+    const copy = structuredClone(a);
+    copy.id = uid();
+    copy.position.x += dx;
+    copy.position.y += dy;
+    if (copy.kind === "frame")
+      copy.members = copy.members.map(result.renameNode);
+    (g.annotations ??= []).push(copy);
   }
   Object.assign(g, result.graph);
   if (original.publication)

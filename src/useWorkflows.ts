@@ -1,3 +1,4 @@
+import { empty } from "./document.js";
 import { publish, type Publication } from "./compositionLibrary.js";
 import { useEffect, useRef, useState } from "react";
 import type { WorkflowStorage } from "./workflowStorage.js";
@@ -66,9 +67,7 @@ export function useWorkflows(storage: WorkflowStorage) {
     else if (
       operation === "Close" &&
       (!dirty(file) ||
-        (!file.saved &&
-          !file.doc.root.nodes.length &&
-          !file.doc.definitions.length))
+        (!file.saved && empty(file.doc.root) && !file.doc.definitions.length))
     )
       update((w) => closeFile(w, file.id));
     else ask({ operation, file });

@@ -1,3 +1,4 @@
+import { AnnotationInspector } from "./Annotations.js";
 import { RoutingControls } from "./Routing.js";
 import { VersionInspector } from "./CompositionUI.js";
 import type { Print } from "./poster/Gallery.js";
@@ -18,6 +19,9 @@ export function Inspector({
 }) {
   const id = s.ids.length === 1 ? s.ids[0] : undefined;
   if (!id) return <p>Select one node to edit its properties.</p>;
+  const annotation = s.graph.annotations?.find((a) => a.id === id);
+  if (annotation)
+    return <AnnotationInspector s={s} item={annotation} key={id} />;
   const node = find(s.graph, id);
   const linked = s.doc.definitions.find(
     (x) => x.id === node.type && x.publication,

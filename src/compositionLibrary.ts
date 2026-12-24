@@ -80,6 +80,7 @@ export function decodeRelease(raw: unknown): Release {
   if (
     !entry.publication ||
     bundle.root.nodes.length ||
+    bundle.root.annotations?.length ||
     dependencies(bundle, [entry.id]).size !== bundle.definitions.length
   )
     throw Error("Invalid composition snapshot");

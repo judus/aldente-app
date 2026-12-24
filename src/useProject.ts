@@ -7,7 +7,7 @@ import {
 } from "./compositionLibrary.js";
 import { parse } from "./host.js";
 import { definition, find, type Project, type Scene } from "@werft/graph-model";
-import { scene } from "./document.js";
+import { scene, items } from "./document.js";
 import { message } from "./workflows.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 import type { Viewport } from "@werft/graph-web";
@@ -20,6 +20,7 @@ type SessionState = Position & {
   group: string;
   at: number;
   error: string;
+  bookmarks: Map<string, Map<string, Viewport>>;
   views: Map<string, Viewport>;
 };
 export function useProject(w: Manager) {
@@ -32,6 +33,7 @@ export function useProject(w: Manager) {
     group: "",
     at: 0,
     error: "",
+    bookmarks: new Map(),
     views: new Map(),
   }));
   const { doc } = w.active;
@@ -78,7 +80,7 @@ export function useProject(w: Manager) {
           path,
           instances,
           doc: checked,
-          ids: selected.filter((id) => next.nodes.some((n) => n.id === id)),
+          ids: selected.filter((id) => items(next).some((n) => n.id === id)),
         },
         group,
       );
@@ -155,6 +157,16 @@ export function useProject(w: Manager) {
     key,
     error: tab.error,
     views: tab.views,
+    bookmarks: tab.bookmarks.get(key) ?? new Map<string, Viewport>(),
+    bookmark: (name: string, v?: Viewport) =>
+      set((t) => {
+        const bookmarks = new Map(t.bookmarks),
+          entries = new Map(bookmarks.get(key));
+        if (v) entries.set(name, v);
+        else entries.delete(name);
+        bookmarks.set(key, entries);
+        return { ...t, bookmarks };
+      }),
     report,
     edit,
     history,

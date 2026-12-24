@@ -213,3 +213,21 @@ test("expanding a shared parent separates its nested links from other instances"
   expect(doc.definitions).toHaveLength(2);
   expect(doc.definitions.filter((d) => d.publication)).toHaveLength(1);
 });
+
+test("frames follow members through extraction and expansion", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await p.getByTitle("Frame selection").click();
+  await header(p, "Palette").click();
+  await group(p, "Theme");
+  await expect(p.locator(".wg-backdrop")).toHaveCount(0);
+  await header(p, "Theme").click({ button: "right" });
+  await button(p, "Expand instance").click();
+  await expect(p.locator(".wg-backdrop")).toHaveCount(1);
+  await button(p, "Fit graph").click();
+  await p.locator(".wg-backdrop .wg-header").click();
+  await button(p, "Duplicate").click();
+  await expect(p.locator(".wg-backdrop")).toHaveCount(2);
+  await expect(header(p, "Palette")).toHaveCount(2);
+});

@@ -351,3 +351,33 @@ test("instance title and tint survive reload as one edit", async ({
   await p.reload();
   await expect(h).toContainText("Headline");
 });
+
+test("frame motion, independent removal, notes and camera bookmarks", async ({
+  page: p,
+}) => {
+  const a = card(p, "type"),
+    b = card(p, "colors");
+  await a.locator(".wg-header").click();
+  await b.locator(".wg-header").click({ modifiers: ["Shift"] });
+  await p.getByTitle("Frame selection").click();
+  const frame = p.locator(".wg-backdrop .wg-header");
+  await expect(frame).toHaveCount(1);
+  await p.getByTitle("Fit graph").click();
+  const before = await box(a);
+  await drag(p, frame, 50, 50);
+  await expect
+    .poll(async () => (await box(a)).x)
+    .toBeGreaterThan(before.x + 30);
+  await p.getByTitle("Remove", { exact: true }).click();
+  await expect(a).toBeVisible();
+  await expect(frame).toHaveCount(0);
+  await p.getByTitle("Add note").click();
+  await p.getByLabel("Note text").fill("Remember this");
+  await expect(p.locator(".sticky-text")).toHaveText("Remember this");
+  await p.getByTitle("Camera bookmarks").click();
+  await p.getByLabel("Bookmark name").fill("Overview");
+  await p.getByText("Save view in tab").click();
+  await expect(p.getByText("Overview", { exact: true })).toBeVisible();
+  await p.reload();
+  await expect(p.locator(".sticky-text")).toHaveText("Remember this");
+});
