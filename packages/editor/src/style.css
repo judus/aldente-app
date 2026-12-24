@@ -1,0 +1,474 @@
+@import "@xyflow/react/dist/style.css";
+.wg-editor {
+  height: 100%;
+  width: 100%;
+  background: var(--wg-background, #10161e);
+  color: var(--wg-text, #e9f1f9);
+  font: 14px/1.35 var(--wg-font, system-ui, sans-serif);
+  --wg-inset: 20px;
+  --wg-socket-x: 10px;
+  --accent: var(--wg-accent, #5dcbf4);
+}
+/* The standard face uses the same comfortable metrics as standalone fields.
+   Only the canvas inherits the tighter presets. */
+.wg-editor[data-density="compact"] {
+  --wg-header-padding: 6px 10px;
+  --wg-title-size: 15px;
+  --wg-port-height: 24px;
+  --wg-socket-size: 10px;
+  --wg-body-padding: 4px 8px 8px;
+  --wg-field-height: 26px;
+  --wg-field-padding: 2px 8px;
+  --wg-field-gap: 4px;
+}
+.wg-editor[data-density="dense"] {
+  --wg-header-padding: 4px 8px;
+  --wg-title-size: 14px;
+  --wg-port-height: 21px;
+  --wg-socket-size: 9px;
+  --wg-body-padding: 3px 6px 6px;
+  --wg-field-height: 22px;
+  --wg-field-padding: 1px 6px;
+  --wg-field-gap: 3px;
+}
+.wg-editor * {
+  box-sizing: border-box;
+}
+.wg-editor .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke-selected: var(--accent);
+  --xy-selection-background-color: #56c6ea18;
+  --xy-selection-border: 1px solid var(--accent);
+}
+.wg-editor .react-flow__pane {
+  cursor: default;
+}
+.wg-editor .react-flow__pane.selection {
+  cursor: crosshair;
+}
+.wg-editor .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+.wg-editor .react-flow__attribution {
+  background: transparent;
+  color: #92a6ba;
+  font-size: 10px;
+}
+.wg-editor .react-flow__attribution a {
+  color: inherit;
+}
+.wg-card {
+  border-radius: var(--wg-radius, 10px);
+  background: var(--wg-face, #242c36);
+  box-shadow:
+    0 0 0 1px var(--wg-edge, #405162),
+    0 6px 10px #0003;
+  position: relative;
+}
+.wg-card.chosen,
+.wg-editor .react-flow__node:focus-visible .wg-card {
+  outline: 2px solid var(--accent);
+}
+.wg-header {
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: var(--wg-header, #2c3f4f);
+  padding: var(--wg-header-padding, 10px 13px);
+  font-size: var(--wg-title-size, 16px);
+  box-shadow: inset 0 -1px #ffffff15;
+  cursor: grab;
+}
+.wg-action {
+  align-items: center;
+  margin-left: auto;
+  display: inline-flex;
+}
+.wg-header:active {
+  cursor: grabbing;
+}
+.wg-ports {
+  display: flex;
+  justify-content: space-between;
+}
+.wg-ports:has(.wg-port:not(.exact)) {
+  padding-block: 4px;
+}
+.wg-port {
+  position: relative;
+  font-size: 13px;
+  line-height: var(--wg-port-height, 28px);
+  padding: 0 6px 0 var(--wg-inset);
+}
+.wg-ports .wg-port.out {
+  padding: 0 var(--wg-inset) 0 6px;
+  text-align: right;
+}
+.wg-port > span,
+.wg-title {
+  min-width: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.wg-card:not(.custom) .wg-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wg-fold {
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: 0;
+  padding: 2px;
+  color: inherit;
+  opacity: 0.72;
+  border-radius: 4px;
+}
+.wg-fold:hover,
+.wg-fold:focus-visible {
+  opacity: 1;
+  background: #ffffff12;
+}
+.wg-fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.wg-card[data-collapsed="true"] .wg-body {
+  display: none;
+}
+.wg-card[data-collapsed="true"] .wg-header {
+  border-radius: inherit;
+}
+.wg-ports > div:not(:empty) {
+  min-width: min(45%, 9em);
+}
+.wg-editor .wg-port .react-flow__handle {
+  /* Keep the hit area and cable anchor independent of the visible ring. */
+  background: transparent;
+  border: none;
+  width: 18px;
+  height: 18px;
+  left: var(--wg-socket-x);
+  right: auto;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  z-index: 4;
+}
+.wg-editor .wg-ports .out .react-flow__handle {
+  left: calc(100% - var(--wg-socket-x));
+}
+.wg-bottom-ports {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-top: auto;
+  border-top: 1px solid #ffffff16;
+  border-radius: 0 0 var(--wg-radius, 10px) var(--wg-radius, 10px);
+  background: var(--wg-port-strip, #64dedc0b);
+}
+.wg-bottom-ports .wg-port {
+  padding: 2px 2px 23px;
+  text-align: center;
+}
+.wg-bottom-ports .wg-port::after {
+  content: "";
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0.85;
+}
+.wg-bottom-ports .in::after {
+  transform: translateX(-50%) rotate(225deg);
+}
+.wg-editor .wg-bottom-ports .react-flow__handle {
+  left: 50%;
+  top: calc(100% - var(--wg-socket-x));
+  bottom: auto;
+}
+.wg-input-slot {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--wg-inset));
+}
+.wg-input-slot > .wg-port {
+  padding: 0;
+  width: 0;
+  height: 0;
+}
+.wg-editor .custom .react-flow__handle {
+  left: 0;
+}
+/* Paint concentric shapes in one coordinate system at fractional scales. */
+.wg-socket {
+  --wg-socket-radius: calc(var(--wg-socket-size, 12px) / 2);
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.react-flow__handle:hover .wg-socket-halo {
+  r: calc(var(--wg-socket-radius) + 3px);
+  fill: #fff3;
+}
+.wg-socket-ring {
+  r: calc(var(--wg-socket-radius) - 0.5px);
+  stroke: currentColor;
+  fill: var(--wg-background, #10161e);
+}
+.wg-socket-dot {
+  r: calc(var(--wg-socket-radius) - 3px);
+  fill: currentColor;
+}
+.wg-body {
+  padding: var(--wg-body-padding, 6px 10px 11px);
+  cursor: grab;
+}
+.wg-card:not(.custom) .wg-body:has(.wg-field, .wg-input-slot) {
+  padding-inline: var(--wg-inset);
+}
+.wg-body:empty {
+  display: none;
+}
+.custom .wg-header {
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+.custom .wg-body {
+  padding: 0;
+  height: 100%;
+}
+.wg-field {
+  background: var(--wg-control, #101215);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-radius: 6px;
+  padding: var(--wg-field-padding, 4px 10px);
+  min-height: var(--wg-field-height, 32px);
+  color: var(--wg-text, #e9f1f9);
+  font-size: 13px;
+}
+.wg-field + .wg-field {
+  margin-top: var(--wg-field-gap, 6px);
+}
+.wg-editor:is([data-density="compact"], [data-density="dense"])
+  .wg-field
+  :is(input[type="number"], button:not([role="switch"])) {
+  padding-block: 0;
+}
+.wg-field > span:first-child {
+  color: #aeb8c1;
+  flex: 0 0 31%;
+}
+.wg-field :is(input, button, textarea, select) {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+  min-width: 0;
+  color-scheme: dark;
+}
+.wg-field :is(button, select) {
+  cursor: pointer;
+}
+.wg-field button:hover {
+  color: var(--accent);
+}
+.wg-field :is(input, textarea, select) {
+  flex: 1;
+  text-align: right;
+}
+.wg-field.text {
+  display: block;
+}
+.wg-field textarea {
+  width: 100%;
+  text-align: left;
+  resize: none;
+  display: block;
+  user-select: text;
+}
+.wg-field.integer input {
+  text-align: center;
+  appearance: textfield;
+}
+.wg-field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.wg-scrub {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.wg-field.cycle span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  padding-left: 13%;
+}
+.wg-field [role="switch"] {
+  padding: 0;
+  flex: none;
+  width: 34px;
+  height: 19px;
+  border-radius: 15px;
+}
+.wg-field [role="switch"] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: #495461;
+}
+.wg-field [role="switch"][aria-checked="true"] svg {
+  fill: var(--accent);
+}
+.wg-field [role="switch"] circle {
+  fill: #10161e;
+}
+.wg-editor .wg-port.exact {
+  padding: 0;
+}
+.wg-editor .wg-port.exact .react-flow__handle {
+  left: 0;
+}
+
+.wg-card:not(.custom) {
+  display: flex;
+  flex-direction: column;
+}
+.wg-card:not(.custom) > * {
+  flex-shrink: 0;
+}
+.wg-card[data-sized="true"] .wg-body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.wg-card[data-sized="true"] .wg-body:empty {
+  display: none;
+}
+.wg-ports > div {
+  min-width: 0;
+}
+.wg-grip {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+.wg-grip:is(.left, .right) {
+  top: 12px;
+  bottom: 12px;
+  width: 10px;
+  cursor: ew-resize;
+}
+.wg-grip:is(.top, .bottom) {
+  left: 12px;
+  right: 12px;
+  height: 10px;
+  cursor: ns-resize;
+}
+.wg-grip.left {
+  left: -5px;
+}
+.wg-grip.right {
+  right: -5px;
+}
+.wg-grip.top {
+  top: -5px;
+}
+.wg-grip.bottom {
+  bottom: -5px;
+}
+.wg-grip.corner {
+  bottom: -6px;
+  right: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--wg-face, #242c36);
+  cursor: nwse-resize;
+}
+.wg-grip.corner:hover {
+  background: var(--accent);
+}
+.wg-guide {
+  position: absolute;
+  pointer-events: none;
+  border: 0 dashed #ed99ff;
+}
+.wg-guide.x {
+  border-left-width: 1px;
+}
+.wg-guide.y {
+  border-top-width: 1px;
+}
+.wg-guide.socket {
+  border-color: #78e7cd;
+}
+.wg-waypoint {
+  fill: var(--wg-background, #10161e);
+  cursor: move;
+  pointer-events: all;
+  stroke-width: 2;
+  touch-action: none;
+}
+.wg-waypoint:hover {
+  fill: var(--accent);
+}
+.wg-segment .react-flow__edge-interaction {
+  pointer-events: stroke;
+  cursor: crosshair;
+}
+.wg-segment:hover .react-flow__edge-path {
+  filter: brightness(1.28);
+}
+
+.wg-editor .react-flow__node.wg-backdrop {
+  pointer-events: none !important;
+}
+.wg-backdrop .wg-card {
+  background: #799ac012;
+  box-shadow: 0 0 0 1px #a0c8fb60;
+}
+.wg-backdrop .wg-header,
+.wg-backdrop .wg-grip {
+  pointer-events: auto;
+}
+
+.wg-editor[data-copying] .react-flow__pane,
+.wg-editor[data-copying] .react-flow__nodesselection-rect,
+.wg-editor[data-copying] .react-flow__node * {
+  cursor: copy;
+}
+.wg-copy-preview {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1001;
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--wg-radius, 10px);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  overflow: hidden;
+}
+.wg-copy-preview > span {
+  display: block;
+  padding: var(--wg-header-padding, 10px 13px);
+  background: var(--accent);
+  color: #10161e;
+  font-size: var(--wg-title-size, 16px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
