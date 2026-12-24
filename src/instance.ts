@@ -48,8 +48,26 @@ export function configured(base: Spec, node?: Block): Spec {
 function targets(p: Socket) {
   return p.assignableTo ?? [p.signal];
 }
+const list = (signal: string) =>
+  signal.startsWith("list<") && signal.endsWith(">");
+const genericList = (signal: string) =>
+  signal === "sequence<$T>" || signal === "list<$T>";
+function mapTypes(socket: Socket, wrap: (t: string) => string): Socket {
+  return {
+    ...socket,
+    signal: wrap(socket.signal),
+    assignableTo: targets(socket).map(wrap),
+    ancestors: (socket.ancestors ?? []).map(([head, ...rest]) => [
+      wrap(head),
+      ...rest.map(wrap),
+    ]),
+  };
+}
+
 export function matches(output: Socket, input: Socket) {
   return (
+    (genericList(input.signal) && list(output.signal)) ||
+    (output.signal === "list<$T>" && list(input.signal)) ||
     output.signal === "$T" ||
     input.signal === "$T" ||
     output.signal === input.signal ||
@@ -65,7 +83,7 @@ export function specialize(
   node: Block,
   source: (port: string) => Socket | undefined,
 ): Spec {
-  const generic = spec.inputs.filter((p) => p.signal === "$T");
+  const generic = spec.inputs.filter((p) => p.signal.includes("$T"));
   if (!generic.length) {
     if (node.asType) throw Error("Unexpected type override");
     return spec;
@@ -73,7 +91,10 @@ export function specialize(
   const sources: Socket[] = [];
   for (const input of generic) {
     const ref = source(input.id);
-    if (ref && ref.signal !== "$T") sources.push(ref);
+    if (!ref || ref.signal.includes("$T")) continue;
+    if (genericList(input.signal) && list(ref.signal)) {
+      sources.push(mapTypes(ref, (name) => name.slice(5, -1)));
+    } else sources.push(ref);
   }
   const first = sources[0];
   const common = first
@@ -99,8 +120,9 @@ export function specialize(
     );
   const assignableTo = signal ? targetTypes(signal) : ["$T"];
   function bind(port: Socket): Socket {
-    if (port.signal !== "$T") return port;
-    return {
+    if (!port.signal.includes("$T")) return port;
+    if (port.signal === "sequence<$T>") return { ...port, variable: true };
+    const resolved: Socket = {
       ...port,
       variable: true,
       signal: signal ?? "$T",
@@ -109,6 +131,9 @@ export function specialize(
         ([name]) => name !== signal && assignableTo.includes(name),
       ),
     };
+    return port.signal === "list<$T>"
+      ? mapTypes(resolved, (t) => `list<${t}>`)
+      : resolved;
   }
   return {
     ...spec,
@@ -118,6 +143,6 @@ export function specialize(
         : bind(p),
     ),
     outputs: spec.outputs.map(bind),
-    typeOptions,
+    ...(generic.some((p) => p.signal === "$T") ? { typeOptions } : {}),
   };
 }

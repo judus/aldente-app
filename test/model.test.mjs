@@ -380,3 +380,103 @@ test("line and hex fields reject invalid workflow values", () => {
   for (const v of ["a\nb", "a\rb", "12345"])
     assert.equal(accepts(line, v), false);
 });
+
+test("collections preserve the element hierarchy through inline and composed loops", () => {
+  const socket = (id, signal, extra = {}) => ({
+    id,
+    signal,
+    label: id,
+    ...extra,
+  });
+  const spec = (inputs, outputs) => ({
+    category: "Test",
+    title: "Test",
+    inputs,
+    outputs,
+    controls: [],
+  });
+  const engine = graphEngine({
+    people: spec(
+      [],
+      [
+        socket("items", "list<Person>", {
+          assignableTo: ["list<Person>", "list<User>"],
+          ancestors: [["list<User>"]],
+        }),
+      ],
+    ),
+    send: spec(
+      [socket("collection", "sequence<$T>", { alternatives: ["Json"] })],
+      [socket("item", "$T")],
+    ),
+    emit: spec([socket("value", "$T")], [socket("batch", "list<$T>")]),
+    end: spec([socket("batch", "list<$T>")], [socket("results", "list<$T>")]),
+    users: spec([socket("items", "list<User>")], []),
+    raw: spec([], [socket("items", "Json")]),
+    text: spec([], [socket("items", "string")]),
+  });
+  const wire = (a, p, b, q) => ({
+    from: { node: a, port: p },
+    to: { node: b, port: q },
+  });
+  const graph = {
+    nodes: ["send", "emit", "end"].map((id) => node(id, id)),
+    cables: [
+      wire("send", "item", "emit", "value"),
+      wire("emit", "batch", "end", "batch"),
+    ],
+  };
+  const input = wire("input", "items", "send", "collection");
+  const output = wire("end", "results", "users", "items");
+  const root = {
+    nodes: [node("input", "people"), ...graph.nodes, node("users", "users")],
+    cables: [input, ...graph.cables, output],
+  };
+  const doc = engine.parse({ format: 1, root, definitions: [] });
+  assert.equal(
+    engine.describe(doc).port(doc.root, input.to, "inputs").variable,
+    true,
+  );
+  assert.equal(
+    engine.describe(doc).port(doc.root, output.from, "outputs").signal,
+    "list<Person>",
+  );
+  const definition = {
+    id: "process",
+    name: "Process",
+    graph,
+    parameters: [],
+    inputs: [{ id: "source", target: input.to }],
+    outputs: [{ id: "result", target: output.from }],
+  };
+  const composed = {
+    format: 1,
+    definitions: [definition],
+    root: {
+      nodes: [
+        node("input", "people"),
+        node("loop", "process"),
+        node("users", "users"),
+      ],
+      cables: [
+        wire("input", "items", "loop", "source"),
+        wire("loop", "result", "users", "items"),
+      ],
+    },
+  };
+  const parsed = engine.parse(composed);
+  const ref = { node: "loop", port: "result" };
+  assert.equal(
+    engine.describe(parsed).port(parsed.root, ref, "outputs").signal,
+    "list<Person>",
+  );
+  composed.root.cables.pop();
+  composed.root.nodes[0].type = "raw";
+  const json = engine.parse(composed);
+  assert.equal(
+    engine.describe(json).port(json.root, ref, "outputs").signal,
+    "list<Json>",
+  );
+  composed.root.nodes[0].type = "text";
+  assert.throws(() => engine.parse(composed), /Incompatible/);
+});
