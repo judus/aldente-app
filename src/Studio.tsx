@@ -24,8 +24,6 @@ import { useQueue } from "./useQueue.js";
 import { useRuns } from "./useRuns.js";
 import { lazy, Suspense, useRef, useState, useReducer } from "react";
 import {
-  Hand,
-  MousePointer2,
   FileCode2,
   FolderOpen,
   ListOrdered,
@@ -95,7 +93,6 @@ type Menu = {
 export function Studio({ storage }: { storage: WorkflowStorage }) {
   const w = useWorkflows(storage);
   const s = useProject(w);
-  const [pan, setPan] = useState(false);
   const [inspector, showInspector] = useState(false);
   const preferences = useLayoutPreferences();
   const { layout } = preferences;
@@ -479,7 +476,6 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           }}
         >
           <Canvas
-            pan={pan}
             key={w.active.id + ":" + epoch + ":" + s.key}
             session={s}
             queue={q}
@@ -546,20 +542,6 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             </div>
           )}
           <div className="floating camera">
-            <button
-              title="Select tool"
-              aria-pressed={!pan}
-              onClick={() => setPan(false)}
-            >
-              <MousePointer2 />
-            </button>
-            <button
-              title="Pan tool"
-              aria-pressed={pan}
-              onClick={() => setPan(true)}
-            >
-              <Hand />
-            </button>
             <button title="Zoom out" onClick={() => api.current?.zoom(0.8)}>
               <Minus />
             </button>

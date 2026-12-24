@@ -34,7 +34,7 @@ Tracing starts off. The owner can see sensitive previews in the queue for 15 min
 
 ## Canvas layout
 
-Use **Select** to drag a rectangle across nodes. Shift adds to the selection. Drag a card by the header or empty space. Use **Pan** or middle-drag to move the camera. F fits the selection or scene. Space opens search.
+Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle individual nodes. Click empty space to clear the selection. Drag a card by the header or empty space on its body. F fits the selection or scene. Space opens search.
 
 **Node appearance** sets an instance title or tints the selection. Reset restores the catalog defaults. **Frame selection** creates a group you can drag by its header. Double-click it to edit membership. Removing the frame keeps its nodes. **Add note** creates a plain text annotation. Titles, tints, frames and notes travel with workflow JSON. **Camera bookmarks** stay in the current workflow tab, per scene.
 

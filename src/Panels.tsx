@@ -144,11 +144,11 @@ export function Help() {
         <Box size={18} /> Canvas shortcuts
       </h3>
       <p>
-        Drag the grid to select in Select mode or move the view in Pan mode.
-        Middle-drag pans in either mode. Drag a node outside controls and
-        sockets to move it. Shift adds to selection. Press F to fit the
-        selection or scene. Choose Arrange selection to align nodes or
-        distribute three or more with equal gaps.
+        Drag the grid to pan. Shift-drag to add nodes inside a rectangle or
+        Shift-click individual nodes to toggle them. Click empty space to clear
+        the selection. Drag a node outside controls and sockets to move it.
+        Press F to fit the selection or scene. Choose Arrange selection to align
+        nodes or distribute three or more with equal gaps.
       </p>
       <p>
         Drag a selected node’s edges or lower-right grip to resize. Double-click

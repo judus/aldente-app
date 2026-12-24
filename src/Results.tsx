@@ -243,7 +243,7 @@ export function TargetWarning({
     );
   return footer ? (
     <span>
-      Middle-drag to pan　 ·　 F to fit　 ·　 Shift to add　 ·　 Right-click an
+      Drag to pan　 ·　 Shift-drag to select　 ·　 F to fit　 ·　 Right-click an
       input to unplug
     </span>
   ) : null;

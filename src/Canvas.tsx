@@ -37,7 +37,6 @@ export const cardWidth = (type: string) =>
   demo?.widths[type] ?? (type === "preview_pdf_v1" ? 420 : 300);
 export type CanvasProps = {
   session: Session;
-  pan: boolean;
   layout: LayoutOptions;
   queue: Queue;
   api: (api: EditorAPI) => void;
@@ -50,7 +49,6 @@ export type CanvasProps = {
 };
 export function Canvas({
   session: s,
-  pan,
   layout,
   queue,
   api,
@@ -203,7 +201,6 @@ export function Canvas({
   }
   return (
     <Editor
-      pan={pan}
       cards={cards}
       layout={layout}
       onCollapse={(id, collapsed) =>

@@ -295,7 +295,7 @@ test("node density menu stays on screen when the toolbar wraps", async ({
   );
 });
 
-test("body drag, cancellation, rectangle selection and pan tool", async ({
+test("body drag, cancellation, Shift box selection and left-drag panning", async ({
   page: p,
 }) => {
   const node = card(p, "type"),
@@ -317,24 +317,33 @@ test("body drag, cancellation, rectangle selection and pan tool", async ({
     .poll(async () => (await box(node)).x)
     .toBeGreaterThan(before.x + 30);
   await p.getByTitle("Undo").click();
-  const select = async () => {
+  const pane = p.locator(".react-flow__pane");
+  const dragCanvas = async () => {
     await p.mouse.move(before.x - 18, before.y - 18);
     await p.mouse.down();
     await p.mouse.move(before.x + 24, before.y + 30, { steps: 8 });
     await p.mouse.up();
   };
   await p.mouse.click(before.x - 18, before.y - 18);
-  await select();
+  await expect(pane).toHaveCSS("cursor", "default");
+  await p.keyboard.down("Shift");
+  await expect(pane).toHaveCSS("cursor", "crosshair");
+  await dragCanvas();
+  await p.keyboard.up("Shift");
   await expect(node).toHaveClass(/chosen/);
+  expect((await box(node)).x).toBeCloseTo(before.x, 0);
   const palette = card(p, "colors");
   await palette.locator(".wg-header").click();
   await p.keyboard.down("Shift");
-  await select();
+  await dragCanvas();
   await p.keyboard.up("Shift");
   await expect(node).toHaveClass(/chosen/);
   await expect(palette).toHaveClass(/chosen/);
-  await p.getByTitle("Pan tool").click();
-  await select();
+  await expect(pane).toHaveCSS("cursor", "default");
+  await p.mouse.click(before.x - 18, before.y - 18);
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  await dragCanvas();
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
   await expect
     .poll(async () => (await box(node)).x)
     .toBeGreaterThan(before.x + 20);
