@@ -1,3 +1,4 @@
+import { hint, type Bindings } from "./shortcuts.js";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Grid2X2,
@@ -159,67 +160,110 @@ function CableIcon({ style }: { style: LayoutOptions["cables"] }) {
     </svg>
   );
 }
+export type LayoutPreferences = ReturnType<typeof useLayoutPreferences>;
+export function GridSettings({
+  layout,
+  update,
+}: Pick<LayoutPreferences, "layout" | "update">) {
+  return (
+    <>
+      <label>
+        <input
+          type="checkbox"
+          checked={layout.grid}
+          onChange={() => update({ grid: !layout.grid })}
+        />
+        Show grid
+      </label>
+      <label>
+        Grid spacing
+        <select
+          value={layout.spacing}
+          onChange={(e) => update({ spacing: Number(e.target.value) })}
+        >
+          {preferences.shape.spacing.options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.value} px
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={layout.guides}
+          onChange={() => update({ guides: !layout.guides })}
+        />
+        Alignment guides
+      </label>
+      <label>
+        Snap target
+        <select
+          value={layout.snapTarget}
+          onChange={(e) =>
+            update({
+              snapTarget: preferences.shape.snapTarget.parse(e.target.value),
+            })
+          }
+        >
+          <option value="grid">Grid</option>
+          <option value="guides">Guides</option>
+        </select>
+      </label>
+    </>
+  );
+}
+
+export function DisplaySettings({ layout, update }: LayoutPreferences) {
+  return (
+    <>
+      <label>
+        Node density
+        <select
+          value={layout.density}
+          onChange={(e) =>
+            update({ density: preferences.shape.density.parse(e.target.value) })
+          }
+        >
+          {nodeDensities.map((id) => (
+            <option key={id} value={id}>
+              {densities[id].label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Cable style
+        <select
+          value={layout.cables}
+          onChange={(e) =>
+            update({ cables: preferences.shape.cables.parse(e.target.value) })
+          }
+        >
+          {styles.map(([id, title]) => (
+            <option key={id} value={id}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
 export function LayoutTools({
   layout,
   update,
   warning,
-}: ReturnType<typeof useLayoutPreferences>) {
+  shortcuts,
+}: LayoutPreferences & { shortcuts: Bindings }) {
   const DensityIcon = densities[layout.density].icon;
   return (
     <>
       <Flyout title="Grid and guides" icon={<Grid2X2 />}>
-        {() => (
-          <>
-            <label>
-              <input
-                type="checkbox"
-                checked={layout.grid}
-                onChange={() => update({ grid: !layout.grid })}
-              />
-              Show grid
-            </label>
-            <label>
-              Grid spacing
-              <select
-                value={layout.spacing}
-                onChange={(e) => update({ spacing: Number(e.target.value) })}
-              >
-                {preferences.shape.spacing.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.value} px
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={layout.guides}
-                onChange={() => update({ guides: !layout.guides })}
-              />
-              Alignment guides
-            </label>
-            <label>
-              Snap target
-              <select
-                value={layout.snapTarget}
-                onChange={(e) =>
-                  update({
-                    snapTarget: preferences.shape.snapTarget.parse(
-                      e.target.value,
-                    ),
-                  })
-                }
-              >
-                <option value="grid">Grid</option>
-                <option value="guides">Guides</option>
-              </select>
-            </label>
-          </>
-        )}
+        {() => <GridSettings layout={layout} update={update} />}
       </Flyout>
       <button
-        title={"Snap to " + layout.snapTarget}
+        title={hint(shortcuts, "snap", "Snap to " + layout.snapTarget)}
         aria-label={"Snap to " + layout.snapTarget}
         aria-pressed={layout.snap}
         onClick={() => update({ snap: !layout.snap })}

@@ -147,7 +147,7 @@ nav span:last-child button {
   width: 19px;
   height: 19px;
 }
-.rail button:last-child {
+.rail button[aria-label="Guide"] {
   margin-top: auto;
 }
 .rail [aria-pressed="true"] {

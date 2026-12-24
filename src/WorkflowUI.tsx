@@ -1,3 +1,4 @@
+import { type Bindings, hint } from "./shortcuts.js";
 import { server } from "./host.js";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -97,18 +98,24 @@ export function Tabs({ w }: { w: Manager }) {
   );
 }
 
-export function WorkflowActions({ w }: { w: Manager }) {
+export function WorkflowActions({
+  w,
+  shortcuts,
+}: {
+  w: Manager;
+  shortcuts: Bindings;
+}) {
   return (
     <div className="save-actions">
       <button
-        title="Save · Ctrl / ⌘ S"
+        title={hint(shortcuts, "save", "Save")}
         aria-label="Save"
         onClick={() => w.request("Save")}
       >
         <Save />
       </button>
       <button
-        title="Save As · Ctrl / ⌘ Shift S"
+        title={hint(shortcuts, "saveAs", "Save As")}
         aria-label="Save As"
         onClick={() => w.request("Save As")}
       >

@@ -1,3 +1,5 @@
+import { Settings } from "./Settings.js";
+import { useShortcuts, hint, keys, formatKey } from "./shortcuts.js";
 import { AutoArrange } from "./AutoArrange.js";
 import { SceneTools, createFrame } from "./Annotations.js";
 import { empty } from "./document.js";
@@ -24,6 +26,7 @@ import { useQueue } from "./useQueue.js";
 import { useRuns } from "./useRuns.js";
 import { lazy, Suspense, useRef, useState, useReducer } from "react";
 import {
+  Settings2,
   FileCode2,
   FolderOpen,
   ListOrdered,
@@ -95,6 +98,8 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const w = useWorkflows(storage);
   const s = useProject(w);
   const [inspector, showInspector] = useState(false);
+  const shortcuts = useShortcuts();
+  const [settings, openSettings] = useState(false);
   const preferences = useLayoutPreferences();
   const { layout } = preferences;
   const [panel, setPanel] = useState<Panel>();
@@ -269,26 +274,45 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     setPanel(undefined);
     popup(undefined);
   }
-  useCanvasKeys({
-    disabled: !!(
-      source !== undefined ||
-      publishing ||
-      group ||
-      preview !== undefined ||
-      w.prompt ||
-      menu?.centered
-    ),
-    close: () => popup(undefined),
-    save: (as) => w.request(as ? "Save As" : "Save"),
-    session: s,
-    searchNodes,
-    fit: () => api.current?.fitSelection(),
-    copy,
-    groupNodes,
-    removeNodes,
-    hasSelection: !!active.length,
-    canCompose: !!selectedNodes.length,
-  });
+  function history(redo = false) {
+    popup(undefined);
+    s.history(redo);
+  }
+  function toggleInspector() {
+    showInspector(!inspector);
+  }
+  useCanvasKeys(
+    shortcuts.map,
+    {
+      save: () => {
+        popup(undefined);
+        w.request("Save");
+      },
+      saveAs: () => {
+        popup(undefined);
+        w.request("Save As");
+      },
+      newWorkflow: () => {
+        popup(undefined);
+        w.add();
+      },
+      undo: () => history(),
+      redo: () => history(true),
+      search: searchNodes,
+      fit: () => api.current?.fitSelection(),
+      snap: () => preferences.update({ snap: !layout.snap }),
+      grid: () => preferences.update({ grid: !layout.grid }),
+      guides: () => preferences.update({ guides: !layout.guides }),
+      inspector: toggleInspector,
+      duplicate: active.length ? copy : undefined,
+      compose: selectedNodes.length ? groupNodes : undefined,
+      remove: active.length ? removeNodes : undefined,
+    },
+    () => {
+      popup(undefined);
+      s.report("");
+    },
+  );
   const tools = [
     [Box, "Node library"],
     [Images, "Outputs"],
@@ -315,26 +339,22 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         </div>
         <Tabs w={w} />
         <div className="actions">
-          <button
-            title="Undo"
-            disabled={!s.canUndo}
-            onClick={() => s.history()}
-          >
+          <button title="Undo" disabled={!s.canUndo} onClick={() => history()}>
             <Undo2 />
           </button>
           <button
             title="Redo"
             disabled={!s.canRedo}
-            onClick={() => s.history(true)}
+            onClick={() => history(true)}
           >
             <Redo2 />
           </button>
-          <WorkflowActions w={w} />
+          <WorkflowActions w={w} shortcuts={shortcuts.map} />
           <button
             className="add"
             onClick={() => toggle("Node library")}
             aria-label="Add node"
-            title="Add node · Space or Ctrl / ⌘ K"
+            title={hint(shortcuts.map, "search", "Add node")}
           >
             <Plus />
             <span>Add node</span>
@@ -352,7 +372,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             title="Inspector"
             aria-label="Inspector"
             aria-pressed={inspector}
-            onClick={() => showInspector(!inspector)}
+            onClick={toggleInspector}
           >
             <SlidersHorizontal />
           </button>
@@ -392,6 +412,14 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                 ) && <i />}
             </button>
           ))}
+          <button
+            title="Settings"
+            aria-label="Settings"
+            onClick={() => openSettings(true)}
+          >
+            <Settings2 />
+            {shortcuts.warning && <i />}
+          </button>
         </aside>
         {panel && (
           <aside className="panel">
@@ -426,7 +454,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             {panel === "Saved files" && (
               <Results w={w} opened={() => setPanel(undefined)} />
             )}
-            {panel === "Guide" && <Help />}
+            {panel === "Guide" && <Help shortcuts={shortcuts.map} />}
             {panel === "Outputs" &&
               (outputs.length ? (
                 <>
@@ -553,7 +581,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <button title="Fit graph" onClick={() => api.current?.fit()}>
               <Maximize />
             </button>
-            <LayoutTools {...preferences} />
+            <LayoutTools {...preferences} shortcuts={shortcuts.map} />
             <AutoArrange api={api} s={s} />
             <SceneTools
               s={s}
@@ -605,6 +633,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
         <TargetWarning
           doc={s.doc}
           footer
+          fitKeys={keys(shortcuts.map, "fit").map(formatKey).join(" or ")}
           revision={q.rows
             .filter((item) => item.workflow === w.active.id)
             .map((item) => item.id + item.status)
@@ -775,6 +804,13 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <NodePicker s={s} add={add} drop={menu.drop} />
           )}
         </div>
+      )}
+      {settings && (
+        <Settings
+          layout={preferences}
+          shortcuts={shortcuts}
+          close={() => openSettings(false)}
+        />
       )}
       {editor && source !== undefined && (
         <Suspense

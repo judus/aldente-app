@@ -1,3 +1,10 @@
+import {
+  type Bindings,
+  actions,
+  commands,
+  keys,
+  formatKey,
+} from "./shortcuts.js";
 import { AnnotationInspector } from "./Annotations.js";
 import { RoutingControls } from "./Routing.js";
 import { VersionInspector } from "./CompositionUI.js";
@@ -137,7 +144,7 @@ export function Output({
   if (!demo) throw Error("Unexpected output type");
   return <demo.Gallery item={item} index={index} show={show} />;
 }
-export function Help() {
+export function Help({ shortcuts }: { shortcuts: Bindings }) {
   return (
     <>
       <h3>
@@ -147,8 +154,8 @@ export function Help() {
         Drag the grid to pan. Shift-drag to add nodes inside a rectangle or
         Shift-click individual nodes to toggle them. Click empty space to clear
         the selection. Drag a node outside controls and sockets to move it.
-        Press F to fit the selection or scene. Choose Arrange selection to align
-        nodes or distribute three or more with equal gaps.
+        Choose Arrange selection to align nodes or distribute three or more with
+        equal gaps.
       </p>
       <p>
         Drag a selected node’s edges or lower-right grip to resize. Double-click
@@ -187,10 +194,9 @@ export function Help() {
         cancel.
       </p>
       <p>
-        Press Space or Ctrl / ⌘ K to search. Use ↑ and ↓ to choose and Enter to
-        add. Double-click the grid to search at that spot. Right-click a
-        selection to compose it. Double-click a local composition header to edit
-        its definition.
+        In node search use ↑ and ↓ to choose and Enter to add. Double-click the
+        grid to search at that spot. Right-click a selection to compose it.
+        Double-click a local composition header to edit its definition.
       </p>
       {catalog.for_each_v1 && (
         <p>
@@ -211,11 +217,19 @@ export function Help() {
         Use the inspector inside a composition to expose controls. Change their
         values on an instance to override defaults.
       </p>
-      <p>
-        Delete removes the selection. Use Ctrl / ⌘ with Z to undo, Shift Z to
-        redo, D to duplicate, G to compose, S to save, or Shift S to save a
-        copy.
-      </p>
+      <h3>Keyboard shortcuts</h3>
+      <p>Change keys in Settings → Shortcuts.</p>
+      <dl className="shortcut-guide">
+        {actions.map((id) => {
+          const bound = keys(shortcuts, id);
+          return bound.length ? (
+            <div key={id}>
+              <dt>{commands[id].title}</dt>
+              <dd>{bound.map(formatKey).join(" or ")}</dd>
+            </div>
+          ) : null;
+        })}
+      </dl>
       {server ? (
         <>
           <p>

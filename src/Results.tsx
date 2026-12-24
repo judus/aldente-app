@@ -182,11 +182,13 @@ export function TargetWarning({
   inputs = empty,
   revision,
   footer = false,
+  fitKeys,
 }: {
   doc: Project;
   inputs?: Values;
   revision?: string;
   footer?: boolean;
+  fitKeys?: string;
 }) {
   const [warning, warn] = useState("");
   useEffect(() => {
@@ -243,8 +245,8 @@ export function TargetWarning({
     );
   return footer ? (
     <span>
-      Drag to pan　 ·　 Shift-drag to select　 ·　 F to fit　 ·　 Right-click an
-      input to unplug
+      Drag to pan　 ·　 Shift-drag to select　 ·　{" "}
+      {fitKeys && fitKeys + " to fit　 ·　 "}Right-click an input to unplug
     </span>
   ) : null;
 }

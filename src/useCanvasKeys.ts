@@ -1,94 +1,47 @@
 import { useLayoutEffect } from "react";
-import type { Session } from "./useProject.js";
-export function useCanvasKeys({
-  disabled,
-  close,
-  save,
-  session,
-  searchNodes,
-  fit,
-  copy,
-  groupNodes,
-  removeNodes,
-  hasSelection,
-  canCompose,
-}: {
-  disabled: boolean;
-  close: () => void;
-  save: (as: boolean) => void;
-  session: Session;
-  searchNodes: () => void;
-  fit: () => void;
-  copy: () => void;
-  groupNodes: () => void;
-  removeNodes: () => void;
-  hasSelection: boolean;
-  canCompose: boolean;
-}) {
+import {
+  binding,
+  combination,
+  type Action,
+  type Bindings,
+} from "./shortcuts.js";
+
+export function useCanvasKeys(
+  map: Bindings,
+  commands: Record<Action, (() => void) | undefined>,
+  escape: () => void,
+) {
   useLayoutEffect(() => {
     function shortcuts(e: KeyboardEvent) {
-      if (disabled || document.querySelector("dialog[open]")) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        close();
-        save(e.shiftKey);
-        return;
-      }
-      if (e.key === "Escape") {
-        close();
-        session.report("");
-        return;
-      }
       if (
-        e.target instanceof Element &&
-        e.target.closest("input,textarea,select,[contenteditable=true]")
+        e.defaultPrevented ||
+        e.isComposing ||
+        document.querySelector("dialog[open]")
       )
         return;
-
-      const mod = e.ctrlKey || e.metaKey;
-      if (
-        (mod && e.key.toLowerCase() === "k") ||
-        (!mod &&
-          !e.altKey &&
-          e.code === "Space" &&
-          !(e.target instanceof Element && e.target.closest("button,a")))
-      ) {
-        e.preventDefault();
-        if (!e.repeat) searchNodes();
+      if (e.key === "Escape") {
+        escape();
         return;
       }
-      switch (e.key.toLowerCase()) {
-        case "f":
-          if (!mod && !e.altKey) fit();
-          break;
-        case "z":
-          if (mod) {
-            e.preventDefault();
-            close();
-            session.history(e.shiftKey);
-          }
-          break;
-
-        case "d":
-          if (mod && hasSelection) {
-            e.preventDefault();
-            copy();
-          }
-          break;
-        case "g":
-          if (mod && canCompose) {
-            e.preventDefault();
-            groupNodes();
-          }
-          break;
-        case "delete":
-        case "backspace":
-          if (hasSelection) {
-            e.preventDefault();
-            removeNodes();
-          }
-          break;
+      const key = combination(e);
+      if (!key) return;
+      const id = binding(map, key);
+      if (!id) return;
+      if (e.target instanceof Element) {
+        if (
+          e.target.closest("input,textarea,select,[contenteditable=true]") &&
+          !(
+            (id === "save" || id === "saveAs") &&
+            (key === "Mod+S" || key === "Mod+Shift+S")
+          )
+        )
+          return;
+        if (e.key === " " && e.target.closest("button,a,summary")) return;
       }
+      const command = commands[id];
+      if (!command) return;
+      e.preventDefault();
+      if (!e.repeat || id === "undo" || id === "redo") command();
     }
     window.addEventListener("keydown", shortcuts);
     return () => window.removeEventListener("keydown", shortcuts);

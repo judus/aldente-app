@@ -32,6 +32,14 @@ Import [Trace-SQLite.json](examples/Trace-SQLite.json) with Scratch (SQLite) ena
 
 Tracing starts off. The owner can see sensitive previews in the queue for 15 minutes from each pause or finish. Canvas overlays require an unchanged snapshot queued in this page session (up to 40 recent run IDs). After editing, undo to restore the matching graph or queue a new run. The iteration selector affects inspection, while published outputs and saved files belong to the whole run.
 
+## Settings
+
+Open **Settings** at the bottom of the left rail. **Shortcuts** lets you search for an action or key, replace a binding by pressing new keys, add an alternate or clear either binding. Escape cancels recording. A conflict names the action to clear or reassign first. Restore one action with its reset button or confirm **Reset all** for all shortcuts. Toggle snapping starts unassigned. The Guide lists active bindings. Shortcuts mentioned below are defaults.
+
+Bindings and canvas preferences are local to this browser and apply across workflow tabs. They do not travel with workflow JSON. Modal dialogs, native text editing, Escape and mouse gestures retain their own controls. Some system and browser shortcuts cannot be captured.
+
+**Canvas** shares snapping, grid, guides, cable style and density with the toolbar. No modifier key temporarily disables snapping.
+
 ## Canvas layout
 
 Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle individual nodes. Click empty space to clear the selection. Drag a card by the header or empty space on its body. F fits the selection or scene. Space opens search.
