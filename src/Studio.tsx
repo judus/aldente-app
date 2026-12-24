@@ -57,6 +57,7 @@ import {
   useLayoutPreferences,
 } from "./LayoutTools.js";
 import {
+  gridStep,
   snapPoint,
   type CableDrop,
   type EditorAPI,
@@ -173,7 +174,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       n.position.y -= 90;
     }
     n.position = snapPoint(n.position, layout);
-    const shift = layout.snap
+    const shift = gridStep(layout)
       ? Math.ceil(36 / layout.spacing) * layout.spacing
       : 36;
     while (

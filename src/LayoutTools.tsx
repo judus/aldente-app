@@ -29,6 +29,7 @@ const preferences = z.strictObject({
   density: z.enum(nodeDensities).default(defaultLayout.density),
   grid: z.boolean(),
   snap: z.boolean(),
+  snapTarget: z.enum(["grid", "guides"]).default(defaultLayout.snapTarget),
   guides: z.boolean(),
   spacing: z.union([
     z.literal(8),
@@ -198,13 +199,28 @@ export function LayoutTools({
               />
               Alignment guides
             </label>
-            <small>Hold Alt to move or resize freely.</small>
+            <label>
+              Snap target
+              <select
+                value={layout.snapTarget}
+                onChange={(e) =>
+                  update({
+                    snapTarget: preferences.shape.snapTarget.parse(
+                      e.target.value,
+                    ),
+                  })
+                }
+              >
+                <option value="grid">Grid</option>
+                <option value="guides">Guides</option>
+              </select>
+            </label>
           </>
         )}
       </Flyout>
       <button
-        title="Snap to grid"
-        aria-label="Snap to grid"
+        title={"Snap to " + layout.snapTarget}
+        aria-label={"Snap to " + layout.snapTarget}
         aria-pressed={layout.snap}
         onClick={() => update({ snap: !layout.snap })}
       >

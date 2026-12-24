@@ -152,8 +152,9 @@ export function Help() {
       </p>
       <p>
         Drag a selected node’s edges or lower-right grip to resize. Double-click
-        the grip to reset. Use Grid and guides, Snap to grid and Cable style
-        beside the zoom controls. Hold Alt to bypass snapping.
+        the grip to reset. Use Grid and guides, the magnet and Cable style
+        beside zoom. Choose grid or guide snapping. The magnet turns snapping on
+        or off across workflows.
       </p>
       <p>
         Choose Node appearance to rename an instance or tint a selection. Frame

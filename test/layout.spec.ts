@@ -73,7 +73,7 @@ test("resize expands text, undo and redo once, persist and reset", async ({
   await drag(p, c.locator(".left"), 34, 0);
   await expect(c).toHaveCSS("width", "286px");
 });
-test("independent grid visibility, snapping, Alt bypass and preferences", async ({
+test("global snapping ignores Alt, persists across tabs and allows free motion when off", async ({
   page: p,
 }) => {
   await p.getByTitle("Grid and guides").click();
@@ -91,11 +91,20 @@ test("independent grid visibility, snapping, Alt bypass and preferences", async 
   await drag(p, c.locator(".right"), 28, 0);
   await expect(c).toHaveCSS("width", "360px");
   await p.keyboard.down("Alt");
-  await drag(p, header, -13, 7);
+  await drag(p, header, -19, 7);
   await p.keyboard.up("Alt");
+  expect((await box(c)).x - b.x).toBeCloseTo(0, 0);
+  await p.getByTitle("Snap to grid").click();
+  await drag(p, header, 11, 7);
   const free = (await box(c)).x - b.x;
   expect(free).toBeGreaterThan(8);
   expect(free).toBeLessThan(16);
+  await p.getByTitle("Snap to grid").click();
+  await p.getByTitle("New workflow").click();
+  await expect(p.getByTitle("Snap to grid")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await p.reload();
   await expect(p.getByTitle("Snap to grid")).toHaveAttribute(
     "aria-pressed",
@@ -106,6 +115,10 @@ test("independent grid visibility, snapping, Alt bypass and preferences", async 
 test("socket guides align while dragging and clear on release", async ({
   page: p,
 }) => {
+  await p.getByTitle("Grid and guides").click();
+  await p.getByLabel("Snap target").selectOption("guides");
+  await p.keyboard.press("Escape");
+  await p.getByTitle("Snap to guides").click();
   const text = card(p, "type"),
     poster = card(p, "poster");
   const output = text.locator(".react-flow__handle"),
