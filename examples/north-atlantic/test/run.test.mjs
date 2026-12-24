@@ -1,0 +1,103 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parse, execute, readResults } from "../dist/index.js";
+import { runner } from "../dist/server.js";
+function node(id, type, values = {}) {
+  return { id, type, values, position: { x: 0, y: 0 } };
+}
+const binding = { id: "title", target: { node: "source", port: "title" } };
+const cable = (i) => ({
+  from: { node: i, port: "label" },
+  to: { node: i + "print", port: "text" },
+});
+const doc = {
+  format: 1,
+  root: {
+    nodes: [
+      node("a", "words", { title: "Hello" }),
+      node("b", "words"),
+      node("aprint", "print"),
+      node("bprint", "print"),
+    ],
+    cables: [cable("a"), cable("b")],
+  },
+  definitions: [
+    {
+      id: "words",
+      name: "Words",
+      graph: { nodes: [node("source", "text")], cables: [] },
+      parameters: [binding],
+      inputs: [],
+      outputs: [{ id: "label", target: { node: "source", port: "text" } }],
+    },
+  ],
+};
+test("HTTP runner isolates instance overrides and rejects malformed input", async (t) => {
+  const server = runner();
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  t.after(() => server.close());
+  const send = (body) =>
+    fetch("http://127.0.0.1:" + server.address().port + "/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const res = await send(doc);
+  assert.equal(res.status, 200);
+  const out = readResults(await res.json());
+  assert.deepEqual(
+    out.map((x) => x.poster.text.title),
+    ["Hello", "North\nAtlantic"],
+  );
+  assert.equal((await send({})).status, 400);
+  assert.equal((await send("x".repeat(270000))).status, 413);
+});
+test("reject recursive references, stale bindings, duplicate ids, invalid controls and bad wiring", () => {
+  for (const mutate of [
+    (d) => {
+      d.definitions[0].graph.nodes[0].type = "words";
+    },
+    (d) => {
+      d.definitions[0].parameters[0].target.port = "missing";
+    },
+    (d) => d.root.nodes.push(d.root.nodes[0]),
+    (d) => {
+      d.root.nodes[0].values.title = false;
+    },
+    (d) => {
+      d.root.cables[0].to.port = "waves";
+    },
+    (d) => d.root.cables.push(d.root.cables[0]),
+  ]) {
+    const draft = structuredClone(doc);
+    mutate(draft);
+    assert.throws(() => parse(draft));
+  }
+  assert.throws(() => readResults([{ id: "p", poster: { text: {} } }]));
+});
+test("nested definition compiles and evaluates separately", () => {
+  const nested = structuredClone(doc);
+  nested.definitions.push({
+    id: "page",
+    name: "Page",
+    graph: nested.root,
+    inputs: [],
+    outputs: [],
+    parameters: [],
+  });
+  nested.root = { nodes: [node("main", "page")], cables: [] };
+  assert.deepEqual(
+    execute(parse(nested)).map((x) => x.id),
+    ["main/aprint", "main/bprint"],
+  );
+});
+test("pinned snapshots are executable without a registry and require a valid version", () => {
+  const pinned = structuredClone(doc);
+  pinned.definitions[0].publication = {
+    family: crypto.randomUUID(),
+    version: 2,
+  };
+  assert.deepEqual(execute(parse(pinned)), execute(parse(doc)));
+  pinned.definitions[0].publication.version = 0;
+  assert.throws(() => parse(pinned));
+});

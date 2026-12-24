@@ -1,0 +1,27 @@
+{
+  "name": "@werft/poster-engine",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "format": "prettier --write .",
+    "check": "prettier --check . && eslint src test && npm run build && node --test test/*.test.mjs",
+    "start": "node dist/server.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "eslint": "^10.17.0",
+    "prettier": "^3.6.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0"
+  },
+  "dependencies": {
+    "@werft/graph-model": "file:../graph-model",
+    "zod": "^4"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./server": "./dist/server.js"
+  }
+}
