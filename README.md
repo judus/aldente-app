@@ -4,6 +4,10 @@ Small detached execution proof for the sibling North Atlantic demo. The poster e
 
 The service listens on 127.0.0.1 at port 8010 by default. Override with PORT. It has no authentication, job store, external code loading or worker pool. Keep it on loopback. Use an appropriately protected proxy for remote access.
 
+## Source map
+
+[server.ts](src/server.ts) handles the HTTP boundary. [index.ts](src/index.ts) compiles and evaluates the poster workflow and validates results using [catalog.ts](src/catalog.ts). The production Studio API and worker are in the separate `graph-laravel` package.
+
 ## Contract
 
 POST /runs accepts application/json. Send the demo's exported workflow directly. For example, a blank page with a text layer can be rendered with this body.
