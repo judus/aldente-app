@@ -1,21 +1,25 @@
-import { find, type Scene } from "@werft/graph-model";
+import { loopLink, type Scene } from "@werft/graph-model";
 
 export const loopType = "for_each_v1";
+export function loopIds(graph: Scene) {
+  return new Set(
+    graph.nodes.filter((n) => n.type === loopType).map((n) => n.id),
+  );
+}
 
 // Follow per-item paths, including terminal effects and nested loop results.
 // A return wire closes its own scope and never adds an enclosing loop.
 export function loopMembers(graph: Scene, loop: string) {
+  const loops = loopIds(graph);
   const members = new Set<string>();
   function visit(id: string) {
     if (members.has(id)) return;
     members.add(id);
-    for (const { from, to } of graph.cables) {
-      if (from.node !== id) continue;
-      if (id === loop && !["send", "index", "count"].includes(from.port))
-        continue;
-      if (to.port === "return" && find(graph, to.node).type === loopType)
-        continue;
-      visit(to.node);
+    for (const c of graph.cables) {
+      if (c.from.node !== id) continue;
+      const link = loopLink(c, loops);
+      if (link.feedback || (id === loop && !link.perItem)) continue;
+      visit(c.to.node);
     }
   }
   visit(loop);

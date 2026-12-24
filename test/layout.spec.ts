@@ -326,6 +326,13 @@ test("body drag, cancellation, rectangle selection and pan tool", async ({
   await p.mouse.click(before.x - 18, before.y - 18);
   await select();
   await expect(node).toHaveClass(/chosen/);
+  const palette = card(p, "colors");
+  await palette.locator(".wg-header").click();
+  await p.keyboard.down("Shift");
+  await select();
+  await p.keyboard.up("Shift");
+  await expect(node).toHaveClass(/chosen/);
+  await expect(palette).toHaveClass(/chosen/);
   await p.getByTitle("Pan tool").click();
   await select();
   await expect
@@ -348,6 +355,7 @@ test("instance title and tint survive reload as one edit", async ({
   await expect(h).toContainText("Text layer");
   await p.getByTitle("Redo").click();
   await expect(h).toHaveCSS("background-color", "rgb(36, 89, 97)");
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
   await p.reload();
   await expect(h).toContainText("Headline");
 });
@@ -378,6 +386,7 @@ test("frame motion, independent removal, notes and camera bookmarks", async ({
   await p.getByLabel("Bookmark name").fill("Overview");
   await p.getByText("Save view in tab").click();
   await expect(p.getByText("Overview", { exact: true })).toBeVisible();
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
   await p.reload();
   await expect(p.locator(".sticky-text")).toHaveText("Remember this");
 });

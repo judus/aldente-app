@@ -6,10 +6,10 @@ import {
   type EditorAPI,
   type Point,
 } from "@werft/graph-web";
-import type { Scene } from "@werft/graph-model";
+import { loopLink, type Scene } from "@werft/graph-model";
 import { Modal } from "./Modal.js";
 import { items, moveItems } from "./document.js";
-import { loopType } from "./loops.js";
+import { loopIds } from "./loops.js";
 import type { Session } from "./useProject.js";
 
 const scopes = ["Scene", "Selection", "Upstream", "Downstream"] as const;
@@ -25,24 +25,21 @@ function compute(
   if (items(g).length !== boxes.length)
     throw Error("Wait for all cards to finish measuring.");
   const byId = new Map(boxes.map((b) => [b.id, b]));
-  const loops = new Set(
-    g.nodes.filter((n) => n.type === loopType).map((n) => n.id),
-  );
-  const links = g.cables
-    .filter((c) => !(loops.has(c.to.node) && c.to.port === "return"))
-    .map(({ from, to }) => {
-      const port = byId
-        .get(to.node)
-        ?.ports?.find((p) => p.input && p.id === to.port);
-      return {
-        from: from.node,
-        to: to.node,
-        order: port?.y ?? 0,
-        branch:
-          loops.has(from.node) &&
-          ["send", "index", "count"].includes(from.port),
-      };
-    });
+  const loops = loopIds(g);
+  const links = g.cables.map((c) => {
+    const { from, to } = c;
+    const link = loopLink(c, loops);
+    const port = byId
+      .get(to.node)
+      ?.ports?.find((p) => p.input && p.id === to.port);
+    return {
+      from: from.node,
+      to: to.node,
+      order: port?.y ?? 0,
+      branch: link.perItem,
+      feedback: link.feedback,
+    };
+  });
   const moving = new Set(scope === "Scene" ? g.nodes.map((n) => n.id) : ids);
   if (scope === "Upstream" || scope === "Downstream") {
     for (const id of moving)
@@ -58,7 +55,12 @@ function compute(
       for (const member of a.members) moving.delete(member);
   }
   if (!moving.size) throw Error("Select unframed nodes to arrange.");
-  return layered(boxes, links, moving, { vertical, gap });
+  return layered(
+    boxes,
+    links.filter((l) => !l.feedback),
+    moving,
+    { vertical, gap },
+  );
 }
 function Preview({
   boxes,

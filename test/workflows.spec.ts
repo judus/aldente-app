@@ -50,6 +50,19 @@ test("save as keeps the original, undo respects save boundaries and tabs survive
   await button(p, "Open North Atlantic").click();
   await expect(p.getByRole("tab")).toHaveCount(2);
 });
+test("a note alone survives reload and prompts before closing", async ({
+  page: p,
+}) => {
+  await button(p, "New workflow").click();
+  await p.getByTitle("Add note").click();
+  await p.getByLabel("Note text").fill("Plan this workflow");
+  await expect(p.locator("footer")).toContainText("Draft stored locally");
+  await p.reload();
+  await expect(p.locator(".sticky-text")).toHaveText("Plan this workflow");
+  await button(p, "Close Untitled").click();
+  await button(p, "Cancel").click();
+  await expect(p.locator(".sticky-text")).toHaveText("Plan this workflow");
+});
 test("new, save, find, rename, favorite and confirm deletion", async ({
   page: p,
 }) => {

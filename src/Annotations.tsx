@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import { Bookmark, StickyNote, X } from "lucide-react";
-import type { Annotation } from "@werft/graph-model";
+import { workflowBytes, type Annotation } from "@werft/graph-model";
 import type { EditorAPI } from "@werft/graph-web";
 import type { Session } from "./useProject.js";
 import { Flyout } from "./LayoutTools.js";
@@ -48,6 +48,9 @@ export function AnnotationInspector({
   }
   return (
     <div className="appearance annotation-fields">
+      <small>
+        Workflow limit · {workflowBytes / 1024} KiB including annotations
+      </small>
       <label>
         {item.kind === "note" ? "Note text" : "Frame title"}
         {item.kind === "note" ? (
