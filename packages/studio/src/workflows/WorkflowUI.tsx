@@ -25,7 +25,7 @@ import { Modal } from "../shared/Modal.js";
 export function Tabs({ w }: { w: Manager }) {
   const selected = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    document.title = w.active.name + " · AlDente Graph";
+    document.title = w.active.name + " · AlDente Studio";
     selected.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
   }, [w.active.id, w.active.name]);
   return (

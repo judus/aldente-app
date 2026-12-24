@@ -102,6 +102,7 @@ export async function startHost(t) {
       .getByRole("button", { name: setup ? "Create account" : "Sign in" })
       .click();
     await expect(page.getByRole("tab")).toBeVisible();
+    await expect(page).toHaveTitle(/ · AlDente Studio$/);
     return page;
   }
   return { cwd, dir, origin, env, open };

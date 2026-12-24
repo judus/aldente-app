@@ -183,7 +183,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     >
       <header className="bar">
         <div className="brand">
-          <strong>AlDente</strong> {server ? "Studio" : "Graph"}
+          <strong>AlDente</strong> Studio
         </div>
         <Tabs w={w} />
         <div className="actions">

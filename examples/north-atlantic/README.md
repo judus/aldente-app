@@ -6,7 +6,7 @@ The service listens on 127.0.0.1 at port 8010 by default. Override with PORT. It
 
 ## Source map
 
-[server.ts](src/server.ts) handles the HTTP boundary. [index.ts](src/index.ts) compiles and evaluates the poster workflow and validates results using [catalog.ts](src/catalog.ts). The production Studio API and worker are in the separate `graph-laravel` package.
+[server.ts](src/server.ts) handles the HTTP boundary. [index.ts](src/index.ts) compiles and evaluates the poster workflow and validates results using [catalog.ts](src/catalog.ts). The production Studio API and worker are in the `maduser/aldente` Composer package.
 
 ## Contract
 
@@ -41,6 +41,6 @@ POST /runs accepts application/json. Send the demo's exported workflow directly.
 }
 ```
 
-The response is an array of print records with an expanded node ID and a poster containing the resolved text, waves and palette values for connected sources. The browser draws and exports SVG. Empty inputs deliberately omit that layer. See [schema](../graph-model/src/schema.ts), [node definitions](src/catalog.ts) and [HTTP tests](test/run.test.mjs).
+The response is an array of print records with an expanded node ID and a poster containing the resolved text, waves and palette values for connected sources. The browser draws and exports SVG. Empty inputs deliberately omit that layer. See [schema](../../packages/graph/src/schema.ts), [node definitions](src/catalog.ts) and [HTTP tests](test/run.test.mjs).
 
 Format 1 contains shared composition definitions referenced by type ID. Parameters map to internal controls and public sockets map to internal endpoints. Omitted overrides inherit current definition defaults. Each expansion gets an instance-qualified ID. Cycles, incompatible connections, duplicate input assignments, dangling references and overrides outside the declared domain are invalid. Limits include 256 KiB per request, 64 definitions and 500 nodes counted through expansion including instances. Rejected requests return an error object with HTTP 400, 413 or 415. The service is stateless.

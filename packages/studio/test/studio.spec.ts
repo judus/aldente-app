@@ -184,6 +184,7 @@ test("compose multiple sources, nest, round trip through JSON and execute", asyn
   const event = p.waitForEvent("download");
   await p.getByText("Export JSON").click();
   const file = await event;
+  expect(file.suggestedFilename()).toBe("North Atlantic.aldente.json");
   const path = await file.path();
   await p.getByText("New workflow").click();
   await expect(headers).toHaveCount(0);

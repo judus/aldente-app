@@ -11,8 +11,8 @@ export function mountStudio() {
           <section className="startup" role="status">
             <h2>Waiting to upgrade workflow storage</h2>
             <p>
-              Save your work and close other AlDente Graph tabs in this browser.
-              The upgrade will continue automatically.
+              Save your work and close other AlDente Studio tabs in this
+              browser. The upgrade will continue automatically.
             </p>
           </section>,
         ),
