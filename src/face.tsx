@@ -157,6 +157,17 @@ function Socket({
     </div>
   );
 }
+// Pick the higher contrast foreground for user-supplied sRGB colours.
+function foreground(tint?: string) {
+  if (!tint || !/^#[0-9a-f]{6}$/i.test(tint)) return;
+  const linear = (i: number) => {
+    const v = parseInt(tint.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5) > 0.179
+    ? "#000"
+    : "#fff";
+}
 export function Face({ data, selected }: NodeProps<FlowNode>) {
   const { card: c } = data;
   const host = useHost();
@@ -253,7 +264,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
                 height: drag.height,
                 zIndex: 2,
               }
-            : { background: c.tint }
+            : { background: c.tint, color: foreground(c.tint) }
         }
       >
         {!drag && (
