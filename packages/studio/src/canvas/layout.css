@@ -1,0 +1,235 @@
+.camera,
+.selected-tools {
+  max-width: calc(100% - 22px);
+  flex-wrap: wrap;
+}
+.camera .layout-tool:first-of-type,
+.selected-tools .layout-tool {
+  border-left: 1px solid var(--line);
+  padding-left: 3px;
+  margin-left: 3px;
+}
+.layout-tool {
+  position: relative;
+}
+.layout-tool > button {
+  gap: 3px;
+}
+.layout-tool > button svg:last-child {
+  width: 12px;
+}
+.layout-tool .cable-icon {
+  width: 26px;
+  height: 18px;
+}
+.layout-options {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 0;
+  width: 228px;
+  padding: 6px;
+  max-height: min(380px, 65vh);
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px #0006;
+  font-size: 13px;
+  color: #cadae7;
+}
+.camera .layout-tool:not(:first-of-type) .layout-options,
+.selected-tools .layout-tool:last-of-type .layout-options {
+  right: 0;
+  left: auto;
+}
+.selected-tools .layout-options {
+  top: calc(100% + 12px);
+  bottom: auto;
+}
+.layout-options label,
+.layout-options button {
+  width: 100%;
+  min-height: 34px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.layout-options label {
+  padding: 4px 8px;
+}
+.layout-options label:hover {
+  background: #ffffff0b;
+  border-radius: 6px;
+}
+.layout-options select {
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #10161e;
+  padding: 3px;
+}
+.layout-options input {
+  margin: 0;
+}
+.layout-options button:nth-child(7),
+.layout-options small {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.layout-options small {
+  display: block;
+  padding: 8px;
+  color: #a4b8c8;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.camera [aria-pressed="true"],
+.layout-tool [aria-expanded="true"],
+.actions .inspector-toggle[aria-pressed="true"] {
+  color: var(--blue);
+  background: #204257;
+}
+.actions .inspector-toggle {
+  margin-left: 6px;
+}
+.panel.inspector {
+  width: 300px;
+  border-width: 0 0 0 1px;
+}
+@media (max-width: 900px) {
+  .panel.inspector {
+    left: auto;
+    right: 0;
+  }
+  .desk:has(.panel:not(.inspector)):has(.inspector) .panel {
+    max-width: calc((100% - 43px) / 2);
+  }
+}
+@media (max-width: 600px) {
+  .camera .layout-tool {
+    position: static;
+  }
+  .camera .layout-options {
+    max-width: 100%;
+  }
+}
+.wg-card[data-sized="true"]
+  .wg-body
+  > :is(.schema-stack, .node-preview, .poster),
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(.wg-field.text),
+.wg-card[data-sized="true"] .schema-field .wg-field.text,
+.wg-card[data-sized="true"] .wg-field.text textarea {
+  flex: 1 0 auto;
+}
+.wg-card[data-sized="true"] .node-preview {
+  max-height: none;
+  min-height: 80px;
+  flex-basis: 120px;
+}
+.wg-card[data-sized="true"] .schema-stack > .schema-field:has(.wg-field.text),
+.wg-card[data-sized="true"] .schema-field .wg-field.text {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.wg-card[data-sized="true"] .schema-field .wg-field.text > span:first-child {
+  flex: 0 0 auto;
+}
+
+.camera button[aria-pressed="true"] {
+  background: #21445c;
+  color: #83dcff;
+}
+
+.appearance {
+  padding: 18px;
+  display: grid;
+  gap: 16px;
+  min-width: min(320px, 75vw);
+}
+.appearance label,
+.appearance > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.appearance input,
+.appearance textarea {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #101820;
+  color: inherit;
+  padding: 6px;
+}
+.appearance input[type="color"] {
+  padding: 1px;
+  height: 28px;
+}
+.tint-row button {
+  width: 30px;
+  height: 30px;
+}
+.tint-row button[aria-pressed="true"] {
+  outline: 2px solid white;
+}
+
+.sticky-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 50px;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 6px;
+  color: #f4e7cb;
+}
+.appearance.annotation-fields {
+  padding: 0;
+  min-width: 0;
+}
+.annotation-fields label {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.annotation-fields textarea,
+.annotation-fields input[type="text"],
+.bookmark button:first-child {
+  width: 100%;
+}
+.bookmark {
+  display: flex;
+  overflow-wrap: anywhere;
+}
+.bookmark button:last-child {
+  width: auto;
+}
+
+.auto-layout {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  width: min(720px, 80vw);
+}
+.auto-layout > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.auto-layout svg {
+  width: 100%;
+  height: min(48vh, 440px);
+  background: #0c141e;
+  border-radius: 8px;
+}
+.auto-layout select {
+  background: #243648;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 6px;
+}

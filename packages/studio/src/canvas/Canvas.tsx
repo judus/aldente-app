@@ -1,0 +1,272 @@
+import { loopIds } from "../graph/loops.js";
+import { cableInspection } from "../execution/trace.js";
+import { RoutingControls } from "../nodes/Routing.js";
+import { PdfPreview } from "../results/PdfPreview.js";
+import { SavedFile, saveExtensions } from "../results/Results.js";
+import { DebugButton } from "../execution/RunPanel.js";
+import type { Queue } from "../execution/useQueue.js";
+import { availableUpdate } from "../compositions/compositionLibrary.js";
+import { duplicate } from "../graph/selection.js";
+import { moveItems, items, connect } from "../graph/document.js";
+import type { CableDrop } from "@werft/graph-web";
+import { Controls, type SetField } from "../nodes/Controls.js";
+import { useMemo } from "react";
+import {
+  Editor,
+  type LayoutOptions,
+  type Card,
+  type Viewport,
+  type EditorAPI,
+  type Point,
+} from "@werft/graph-web";
+import { same } from "@werft/graph-web/compositions";
+import { demo, server, catalog, describe } from "../host/host.js";
+import { type Socket, type Block } from "@werft/graph-model";
+import { Boxes, ChevronRight, Link2 } from "lucide-react";
+import type { Session } from "../graph/useProject.js";
+const inks: Record<string, string> = {
+  "Werft\\Graph\\NodeError": "#ff827f",
+  string: "#c6a2ff",
+  bool: "#ffad68",
+  int: "#51dfcd",
+  ...demo?.inks,
+};
+function port(p: Socket) {
+  return { ...p, color: inks[p.signal] ?? "#8adeff" };
+}
+export const cardWidth = (type: string) =>
+  demo?.widths[type] ?? (type === "preview_pdf_v1" ? 420 : 300);
+export type CanvasProps = {
+  session: Session;
+  layout: LayoutOptions;
+  queue: Queue;
+  api: (api: EditorAPI) => void;
+  view: Viewport | undefined;
+  onView: (view: Viewport) => void;
+  menu: (point: Point, id?: string) => void;
+  add: (point: Point, screen: Point) => void;
+  drop: (event: CableDrop) => void;
+  inspect: (id: string) => void;
+};
+export function Canvas({
+  session: s,
+  layout,
+  queue,
+  api,
+  view,
+  onView,
+  menu,
+  add,
+  drop,
+  inspect,
+}: CanvasProps) {
+  const { graph, doc } = s;
+  const { values, instance, compatible, port: socket } = describe(doc);
+  const outputs = useMemo(
+    () => demo?.execute({ ...doc, root: graph }) ?? [],
+    [doc, graph],
+  );
+  function open(n: Block) {
+    if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
+    else s.open(n.type, n.id);
+  }
+  const loops = loopIds(graph);
+  const cards: Card[] = graph.nodes.map((n) => {
+    const def = instance(graph, n);
+    const v = values(n);
+    const set: SetField = (field, value) => s.setValue(n.id, field, value);
+    const builtin = Object.hasOwn(catalog, n.type);
+    const link = doc.definitions.find((d) => d.id === n.type)?.publication;
+    const newer = availableUpdate(s.library, n.type, link);
+    const preview = queue.here?.pdfPreviews.findLast(
+      (p) => p.node === s.address(n.id),
+    );
+    const stored = queue.here?.files.find(
+      (file) => file.node === s.address(n.id),
+    );
+    return {
+      id: n.id,
+      position: n.position,
+      title: n.title ?? def.title,
+      headerAction:
+        server && s.placed ? (
+          <DebugButton
+            q={queue}
+            title={n.title ?? def.title}
+            id={s.address(n.id)}
+          />
+        ) : null,
+      bottomPorts: def.bottomPorts,
+      inputs: def.inputs.map((p) => {
+        if (p.signal !== "$R") return port(p);
+        const cable = graph.cables.find(
+          (c) => c.to.node === n.id && c.to.port === p.id,
+        );
+        const signal = cable
+          ? socket(graph, cable.from, "outputs").signal
+          : p.signal;
+        return port({ ...p, signal });
+      }),
+      outputs: def.outputs.map(port),
+      width: cardWidth(n.type),
+      size: n.size,
+      collapsed: n.collapsed,
+      minimum: { width: 220 },
+      tint:
+        n.tint ??
+        demo?.tints[n.type] ??
+        (def.category === "Loops" ? "#255455" : "#34496a"),
+      body: demo?.body(n, def, v, set, outputs) ?? (
+        <>
+          {link ? (
+            <button className="inside linked nodrag" onClick={() => open(n)}>
+              <Link2 size={16} />
+              Linked · v{link.version}
+              {newer && <small>v{newer.version} available</small>}
+              <ChevronRight size={16} />
+            </button>
+          ) : (
+            !builtin && (
+              <button className="inside nodrag" onClick={() => open(n)}>
+                <Boxes size={16} />
+                Edit composition
+                <ChevronRight size={16} />
+              </button>
+            )
+          )}
+          {n.type === "preview_pdf_v1" && !n.collapsed && (
+            <PdfPreview
+              key={preview?.id}
+              url={
+                server && queue.here && preview
+                  ? server.base +
+                    "/runs/" +
+                    queue.here.id +
+                    "/previews/" +
+                    preview.id
+                  : undefined
+              }
+            />
+          )}
+          {n.type === "preview_text_v1" && (
+            <pre className="node-preview nodrag">
+              {String(
+                queue.here?.capture
+                  ? (queue.observations.get(s.address(n.id))?.outputs.result ??
+                      "Unavailable")
+                  : (queue.here?.outputs.findLast(
+                      (o) => o.preview && o.id === s.address(n.id) + "/result",
+                    )?.value ?? "Run to preview"),
+              )}
+            </pre>
+          )}
+          <Controls
+            inlineInputs
+            spec={def}
+            graph={graph}
+            id={n.id}
+            v={v}
+            set={set}
+          />
+          <RoutingControls s={s} node={n} spec={def} />
+          {Object.hasOwn(saveExtensions, n.type) && (
+            <small className="save-hint">
+              {v.workflow !== "off"
+                ? "Recovery includes workflow controls and run inputs. "
+                : ""}
+              {"Use subfolders and tokens, e.g. myfolder/file-<DD-MM-YYYY>." +
+                saveExtensions[n.type]}
+            </small>
+          )}
+          {stored && <SavedFile file={stored} />}
+          {demo?.swatches(n.type, v)}
+        </>
+      ),
+    };
+  });
+  for (const a of graph.annotations ?? []) {
+    cards.push({
+      fixedOpen: true,
+      id: a.id,
+      position: a.position,
+      size: a.size,
+      width: a.kind === "note" ? 240 : 400,
+      inputs: [],
+      outputs: [],
+      title: a.kind === "note" ? "Note" : a.text,
+      tint: a.tint,
+      ...(a.kind === "frame" ? { backdrop: true, members: a.members } : {}),
+      body:
+        a.kind === "note" ? <div className="sticky-text">{a.text}</div> : null,
+    });
+  }
+  return (
+    <Editor
+      cards={cards}
+      layout={layout}
+      onCollapse={(id, collapsed) =>
+        s.edit((g) => {
+          const node = g.nodes.find((n) => n.id === id);
+          if (!node) throw Error("Missing node");
+          if (collapsed) node.collapsed = true;
+          else delete node.collapsed;
+        })
+      }
+      onResize={(id, position, size) =>
+        s.edit((g) => {
+          const node = items(g).find((n) => n.id === id);
+          if (!node) throw Error("Missing node");
+          node.position = position;
+          if (size) node.size = size;
+          else delete node.size;
+        })
+      }
+      onWaypoints={(cable, points) =>
+        s.edit((g) => {
+          const target = g.cables.find((c) => same(c.to, cable.to));
+          if (!target) throw Error("Missing cable");
+          if (points.length) target.waypoints = points;
+          else delete target.waypoints;
+        })
+      }
+      cables={graph.cables}
+      selection={s.ids}
+      onSelect={s.select}
+      api={api}
+      initialView={view}
+      onView={onView}
+      onOpen={(id) => {
+        const n = graph.nodes.find((n) => n.id === id);
+        if (n) open(n);
+        else inspect(id);
+      }}
+      onMove={(positions) => s.edit((g) => moveItems(g, positions))}
+      onDuplicate={(ids, offset) => s.edit((g) => duplicate(g, ids, offset))}
+      inspection={(c) =>
+        queue.observations.size
+          ? cableInspection(
+              queue.observations,
+              s.address,
+              loops,
+              c,
+              socket(graph, c.from, "outputs").signal,
+            )
+          : undefined
+      }
+      hint={(c) => compatible(graph, c)}
+      onConnect={(c) =>
+        s.edit((g) => {
+          connect(g, c);
+        })
+      }
+      onDisconnect={(end) =>
+        s.edit((g) => {
+          g.cables = g.cables.filter((c) => !same(c.to, end));
+        })
+      }
+      onMenu={menu}
+      onAdd={add}
+      onCableDrop={drop}
+    />
+  );
+}

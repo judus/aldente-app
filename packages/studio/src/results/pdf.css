@@ -1,0 +1,71 @@
+.pdf-preview {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  min-width: 0;
+  background: #0b131c;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  font-size: 13px;
+  color: #b2cadd;
+}
+.wg-card[data-sized="true"] .pdf-preview {
+  height: auto;
+  flex: 1 0 210px;
+}
+.wg-card[data-sized="true"] .pdf-preview ~ .schema-stack {
+  flex-grow: 0;
+}
+.pdf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
+  padding: 4px;
+}
+.pdf-toolbar span {
+  font-variant-numeric: tabular-nums;
+  min-width: 42px;
+  text-align: center;
+}
+.pdf-toolbar button {
+  padding: 3px;
+  background: transparent;
+  display: flex;
+  color: inherit;
+}
+.pdf-toolbar button svg {
+  width: 16px;
+  height: 16px;
+}
+.pdf-toolbar button:nth-last-child(3) {
+  margin-left: auto;
+}
+.pdf-toolbar button:enabled:hover {
+  color: #6edcff;
+  background: #1d3040;
+}
+.pdf-page,
+.pdf-empty {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.pdf-page {
+  scrollbar-gutter: stable both-edges;
+  scrollbar-width: thin;
+}
+.pdf-page canvas {
+  display: block;
+  height: auto;
+  max-width: none;
+}
+.pdf-empty {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+}

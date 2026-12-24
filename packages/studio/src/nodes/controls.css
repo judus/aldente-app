@@ -1,0 +1,147 @@
+.schema-stack,
+.schema-row {
+  display: flex;
+  gap: var(--wg-field-gap, 6px);
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  color: #b6c8d7;
+}
+.schema-stack hr {
+  border: none;
+  border-top: 1px solid #455465;
+  width: 100%;
+  margin: 3px 0;
+}
+.schema-stack summary {
+  cursor: pointer;
+  padding: min(5px, var(--wg-field-gap, 6px)) 0;
+  color: #d4e2ef;
+}
+.schema-row {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.schema-row > * {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+.schema-slider {
+  flex-wrap: wrap;
+}
+.schema-slider input {
+  width: 100%;
+  flex-basis: 100%;
+  order: 3;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+.schema-slider output {
+  font-variant-numeric: tabular-nums;
+}
+.schema-stack .wg-field select option {
+  background: #182331;
+}
+.panel .schema-stack .wg-field {
+  margin: 0;
+}
+.schema-field {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.schema-field > fieldset {
+  display: contents;
+}
+.schema-field > fieldset:disabled > * {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.schema-row > :has(.wg-input-slot) {
+  flex-basis: 100%;
+}
+.schema-field .wg-field > span:first-child {
+  flex-basis: auto;
+}
+.schema-field .wg-field input,
+.schema-field .wg-field select {
+  width: 0;
+}
+.schema-field .wg-field input[type="range"] {
+  flex-basis: 100%;
+  width: 100%;
+}
+
+.schema-field .color > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.schema-field .color input[type="text"] {
+  width: 8ch;
+  flex: none;
+  font: 13px monospace;
+  padding: 2px 0;
+}
+.schema-field .color input[aria-invalid="true"] {
+  color: #ff9f93;
+}
+.schema-field .color input[type="color"] {
+  flex: none;
+  width: 30px;
+  height: min(23px, calc(var(--wg-field-height, 32px) - 6px));
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.color input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color input::-webkit-color-swatch {
+  border: 1px solid #ffffff36;
+  border-radius: 4px;
+}
+.schema-field .wg-field.line {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.schema-field .wg-field.line input {
+  width: 100%;
+  text-align: left;
+  flex: none;
+  padding: 2px 0;
+  text-overflow: ellipsis;
+}
+
+.wg-editor:is([data-density="compact"], [data-density="dense"]) .schema-field {
+  & :is(.wg-field.line, .schema-slider) {
+    display: grid;
+    gap: 6px;
+    align-items: center;
+  }
+  & .wg-field.line {
+    grid-template-columns: minmax(0, max-content) minmax(56%, 1fr);
+  }
+  & .schema-slider {
+    grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) auto;
+  }
+  & :is(.wg-field.line, .schema-slider) > span:first-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  & .wg-field.line input,
+  & .color input[type="text"] {
+    padding-block: 0;
+  }
+  & .schema-slider input {
+    order: 0;
+    margin: 0;
+  }
+}

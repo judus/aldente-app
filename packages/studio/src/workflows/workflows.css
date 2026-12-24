@@ -1,0 +1,212 @@
+.tabline,
+.tabs,
+.tab,
+.save-actions,
+.list-heading,
+.workflow-prompt > div,
+.browser li {
+  display: flex;
+  align-items: center;
+}
+.tabline {
+  flex: 1;
+  min-width: 0;
+  gap: 5px;
+}
+.tabs {
+  min-width: 0;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tab {
+  background: #121c26;
+  border: 1px solid #2d3c49;
+  flex: none;
+  border-radius: 7px;
+  padding-right: 4px;
+}
+.tab.active {
+  background: #263947;
+  border-color: #456578;
+  box-shadow: inset 0 -2px var(--blue);
+}
+.tab button[role="tab"] {
+  padding: 8px 6px 8px 11px;
+  gap: 8px;
+}
+.tab button[role="tab"] span,
+.open-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tab span {
+  max-width: 180px;
+}
+.tab svg,
+.browser button svg {
+  width: 15px;
+  height: 15px;
+}
+.tab.active button[role="tab"] {
+  color: #eff9ff;
+}
+.tab.active button[role="tab"] svg {
+  color: var(--blue);
+}
+.tab button.tab-close {
+  padding: 4px;
+  color: #abc0d0;
+}
+.tab button:focus-visible {
+  outline-offset: -2px;
+}
+.draft {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffb477;
+}
+.save-actions {
+  padding-left: 4px;
+  margin-left: 3px;
+  border-left: 1px solid var(--line);
+}
+.crumbs {
+  background: #131e28;
+  padding: 0 12px 0 54px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.panel:has(.browser) {
+  width: min(312px, calc(100vw - 44px));
+}
+.file-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 18px;
+}
+.file-actions button {
+  font-size: 13px;
+  justify-content: flex-start;
+  background: #243341;
+  padding: 9px;
+}
+.list-heading {
+  justify-content: space-between;
+}
+.list-heading button {
+  font-size: 12px;
+  color: #9db4c6;
+}
+.browser ul {
+  padding: 0;
+  margin: 0;
+}
+.browser li {
+  padding: 4px 2px;
+  margin-bottom: 3px;
+  border-radius: 7px;
+}
+.browser li:hover {
+  background: #24313f;
+}
+.browser li.current {
+  background: #224257;
+}
+.browser li button:not(.open-file) {
+  padding: 6px;
+  color: #9eb4c5;
+}
+.browser li button[aria-pressed="true"] svg {
+  color: #ffd38f;
+  fill: currentColor;
+}
+.browser li button:hover {
+  color: #fff;
+}
+.browser .files {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.open-file {
+  min-width: 0;
+  flex: 1;
+  display: block;
+  text-align: left;
+  padding: 3px 4px;
+}
+.open-file span,
+.open-file small {
+  display: block;
+}
+.open-file small {
+  color: #a4bacb;
+  margin-top: 4px;
+  font-size: 11px;
+}
+.workflow-prompt input {
+  margin: 7px 0 4px;
+}
+.workflow-prompt > div {
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.workflow-prompt .danger,
+.workflow-prompt [role="alert"] {
+  color: #ffa496;
+}
+.workflow-prompt .danger {
+  background: #4e2a31;
+}
+.workflow-prompt p,
+.notice {
+  overflow-wrap: anywhere;
+}
+.startup {
+  max-width: 480px;
+  margin: 10vh auto;
+  padding: 30px;
+}
+@media (max-width: 740px) {
+  .bar .brand {
+    display: none;
+  }
+  .bar .actions {
+    gap: 0;
+  }
+  .bar .actions .add {
+    margin: 0;
+  }
+  .bar .actions button {
+    padding: 6px;
+  }
+  .tab span {
+    max-width: 110px;
+  }
+  .tabs {
+    scrollbar-width: none;
+  }
+  .tab button[role="tab"] svg {
+    display: none;
+  }
+  .tab button[role="tab"] {
+    padding: 7px 4px;
+  }
+}
+@media (max-width: 500px) {
+  .bar .actions > button[title="Undo"],
+  .bar .actions > button[title="Redo"],
+  .save-actions button:last-child {
+    display: none;
+  }
+  .bar .actions .run svg {
+    display: none;
+  }
+  .tab span {
+    max-width: 80px;
+  }
+}

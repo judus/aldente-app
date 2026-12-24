@@ -1,0 +1,59 @@
+.artifact {
+  margin: 12px 0;
+}
+.picture,
+.picture:disabled {
+  padding: 0;
+  width: 100%;
+  opacity: 1;
+}
+dialog:has(.artifact) {
+  width: min(680px, 90vw, 80vh);
+}
+.poster,
+.scope {
+  display: block;
+  width: 100%;
+}
+.wg-body .poster {
+  margin-top: 10px;
+}
+.chips,
+.switcher,
+.meters {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0 0;
+}
+.chips div {
+  flex: 1;
+  height: 30px;
+  border-radius: 4px;
+}
+.scope {
+  background: #081b20;
+  border-radius: 5px;
+}
+.switcher button {
+  flex: 1;
+  padding: 4px;
+  background: #343638;
+}
+.switcher [aria-pressed="true"] {
+  background: #00678b;
+}
+.meters {
+  flex-wrap: wrap;
+  color: #b6c8d7;
+  font-size: 13px;
+  gap: 8px;
+}
+.fader {
+  width: 100%;
+  justify-content: space-between;
+  min-height: 29px;
+}
+.fader input {
+  width: 70%;
+  cursor: pointer;
+}

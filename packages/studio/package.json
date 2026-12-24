@@ -1,0 +1,46 @@
+{
+  "name": "@werft/demo",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "format": "prettier --write .",
+    "check": "npm --prefix ../library run check && npm --prefix ../graph-model run check && npm --prefix ../backend run check && prettier --check . && eslint src test studio.mjs && npm run build && playwright test",
+    "dev": "vite --port 3410 --strictPort",
+    "setup": "npm --prefix ../library ci && npm --prefix ../library run build && npm --prefix ../graph-model ci && npm --prefix ../graph-model run build && npm --prefix ../backend ci && npm --prefix ../backend run build && npm ci",
+    "start": "node studio.mjs",
+    "build:laravel": "tsc --noEmit && vite build --mode laravel --base ./ --manifest --outDir ../graph-laravel/resources/studio --emptyOutDir",
+    "check:laravel": "npm run build:laravel && eslint laravel.test.mjs test/laravel && node --test laravel.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@werft/poster-engine": "file:../backend",
+    "eslint": "^10.17.0",
+    "prettier": "^3.6.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vite": "^7"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-php": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.4",
+    "@lezer/highlight": "^1.2.5",
+    "@werft/graph-model": "file:../graph-model",
+    "@werft/graph-web": "file:../library",
+    "codemirror": "^6.0.2",
+    "idb": "^8.0.4",
+    "lucide-react": "^0.577.0",
+    "pdfjs-dist": "6.5.438",
+    "react": "^19",
+    "react-dom": "^19",
+    "zod": "^4.6.7"
+  }
+}

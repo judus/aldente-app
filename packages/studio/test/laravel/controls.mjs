@@ -1,0 +1,60 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect } from "@playwright/test";
+import { button, block, wire, importGraph } from "./graph.mjs";
+
+export async function checkCustomControls(page, env) {
+  writeFileSync(
+    join(env.WERFT_NODE_DIRECTORY, "Swatch.php"),
+    String.raw`<?php
+declare(strict_types=1);
+namespace Werft\Nodes;
+use Werft\Graph;
+final class Swatch implements Graph\NodeInterface
+{
+ public static function getSchema(): Graph\NodeSchema
+ {
+  return Graph\NodeSchema::create('swatch',controls:[
+    new Graph\UI\Slider('scale',90,110,1,100,'Text size %'),
+    new Graph\UI\ColorInput('accent','#123456','Accent',true),
+    new Graph\UI\LineInput('caption','','Long label for one short line',true),
+  ],outputs:[new Graph\Output('document','string')]);
+ }
+ public function execute(Graph\ExecutionContextInterface $context):array
+ {
+  return ['document'=>$context->getString('accent')];
+ }
+}
+`,
+  );
+  await expect(page.locator("footer")).toContainText("Draft on server");
+  await page.reload();
+  await importGraph(
+    page,
+    "Colors",
+    [block("s", "swatch", 0, 0), block("o", "output_text", 410, 0)],
+    [wire("s", "document", "o", "text")],
+  );
+  const swatch = page.locator(".wg-card").filter({ hasText: "Swatch" });
+  for (const selector of [
+    ".schema-slider",
+    ".wg-field.line",
+    ".wg-field.color",
+  ]) {
+    await expect(swatch.locator(selector)).toHaveCSS("height", "26px");
+  }
+  const hex = swatch.getByRole("textbox", { name: "Accent", exact: true });
+  await hex.fill("#f0a");
+  await expect(hex).toHaveAttribute("aria-invalid", "true");
+  await hex.fill("#c0ffee");
+  await expect(hex).toHaveValue("#C0FFEE");
+  await expect(swatch.getByLabel("Pick Accent")).toHaveValue("#c0ffee");
+  await swatch.getByLabel("Pick Accent").fill("#102030");
+  await expect(hex).toHaveValue("#102030");
+  const documentLabel = swatch.locator(".wg-port.out span");
+  expect(
+    await documentLabel.evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).toBe(true);
+  await button(page, "Queue").click();
+  await expect(page.locator(".monitor .release pre")).toHaveText("#102030");
+}
