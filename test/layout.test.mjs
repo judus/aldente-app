@@ -24,17 +24,27 @@ test("arrange uses measured edges and distributes gaps between unequal widths", 
   assert.equal(arrange(boxes, "top").size, 0);
   assert.equal(arrange(boxes.slice(0, 2), "horizontal").size, 0);
 });
-test("magnetic socket guides respect zoom, grid priority and group offsets", () => {
+test("the global switch gates grid and guide snapping while preserving group offsets", () => {
   const moved = new Map([
     ["b", { x: 121, y: 34 }],
     ["c", { x: 271, y: 34 }],
   ]);
-  const drag = (zoom, snap) =>
-    guideMove(moved, boxes, "b", { ...defaultLayout, snap }, zoom);
-  assert.equal(drag(1, false).positions.get("c").y, 38);
-  assert.equal(drag(1, false).guides[0].socket, true);
-  assert.equal(drag(2, false).guides.length, 0);
-  assert.deepEqual(drag(1, true).positions.get("c"), { x: 270, y: 40 });
+  const drag = (zoom, options) =>
+    guideMove(moved, boxes, "b", { ...defaultLayout, ...options }, zoom);
+  const magnetic = { snap: true, snapTarget: "guides" };
+  assert.deepEqual(drag(1, { ...magnetic, snap: false }).positions, moved);
+  assert.equal(drag(1, magnetic).positions.get("c").y, 38);
+  assert.equal(drag(1, magnetic).guides[0].socket, true);
+  assert.equal(drag(2, magnetic).guides.length, 0);
+  assert.equal(drag(1, { ...magnetic, guides: false }).guides.length, 0);
+  assert.equal(
+    drag(1, { ...magnetic, guides: false }).positions.get("b").y,
+    38,
+  );
+  assert.deepEqual(drag(1, { snap: true }).positions.get("c"), {
+    x: 270,
+    y: 40,
+  });
 });
 test("composition extraction and expansion keep crossing routes and offset internal points", () => {
   const cable = (a, b) => ({

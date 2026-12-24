@@ -1,7 +1,12 @@
 import { useReactFlow } from "@xyflow/react";
 import { useGesture } from "./gesture.js";
 import type { Point } from "./compositions.js";
-import { resizeAxis, type LayoutOptions, type Size } from "./layout.js";
+import {
+  gridStep,
+  resizeAxis,
+  type LayoutOptions,
+  type Size,
+} from "./layout.js";
 import type { Card } from "./editor.js";
 
 export type Resize = { id: string; position: Point; size: Size };
@@ -51,7 +56,7 @@ export function Grips({ card, options, preview, save }: Props) {
                 const dx = (e.clientX - event.clientX) / zoom,
                   dy = (e.clientY - event.clientY) / zoom;
                 if (!next && Math.abs(dx) + Math.abs(dy) < 2) return;
-                const step = options.snap && !e.altKey ? options.spacing : 0;
+                const step = gridStep(options);
                 const across = horizontal
                   ? resizeAxis(x, width, dx, side === "left", minWidth, step)
                   : undefined;

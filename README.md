@@ -58,7 +58,7 @@ Pass a `layout` based on `defaultLayout` for independent grid visibility, spacin
 
 - Supply `onResize(id, position, size)` for standard cards. Store the position and optional `size` on the instance. An absent size resets to `width` and natural height. Supply `minimum` for a custom width or height floor. The body may grow taller to fit its controls. Custom fixed-coordinate faces keep their own geometry.
 - Supply `onWaypoints(cable, points)` to edit ordered graph coordinates. Omit `waypoints` when the array is empty. In `onMove`, run `moveCable(cable, positions, cardsById)` against the original positions before applying the move. This translates internal waypoints when both endpoints move by the same amount.
-- Call `api.arrange(action)` on a measured selection for left, center, right, top, middle or bottom alignment and horizontal or vertical distribution. The result goes through `onMove`. Hold Alt to bypass guides and snapping while dragging.
+- Call `api.arrange(action)` on a measured selection for left, center, right, top, middle or bottom alignment and horizontal or vertical distribution. The result goes through `onMove`. Use `snap` to enable snapping across the editor. Set `snapTarget` to `grid` for placement, moves, resizing and waypoints or `guides` for alignment during node moves. The `guides` flag controls line visibility independently.
 
 ## Optional composition operations
 

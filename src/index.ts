@@ -3,6 +3,7 @@ export * from "./fields.js";
 export {
   defaultLayout,
   nodeDensities,
+  gridStep,
   snapPoint,
   type Arrangement,
   type LayoutOptions,

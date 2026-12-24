@@ -141,31 +141,7 @@ function Surface(p: EditorProps) {
   const [guides, show] = useState<Guide[]>([]);
   const additive = useRef<string[]>([]);
   const abortedMove = useRef(false);
-  const alt = useRef(false);
   const anchor = useRef("");
-  useLayoutEffect(() => {
-    function modifier(e: KeyboardEvent | globalThis.MouseEvent) {
-      alt.current = e.altKey;
-    }
-    function clear() {
-      alt.current = false;
-      if (anchor.current) {
-        abortedMove.current = true;
-        setDrag(new Map());
-        show([]);
-      }
-    }
-    window.addEventListener("mousemove", modifier, true);
-    window.addEventListener("keydown", modifier);
-    window.addEventListener("keyup", modifier);
-    window.addEventListener("blur", clear);
-    return () => {
-      window.removeEventListener("mousemove", modifier, true);
-      window.removeEventListener("keydown", modifier);
-      window.removeEventListener("keyup", modifier);
-      window.removeEventListener("blur", clear);
-    };
-  }, []);
   const cancel = useMemo(
     () => () => {
       const state = store.getState();
@@ -179,18 +155,24 @@ function Surface(p: EditorProps) {
     [store],
   );
   useLayoutEffect(() => {
+    function abortMove() {
+      if (!anchor.current) return;
+      abortedMove.current = true;
+      setDrag(new Map());
+      show([]);
+    }
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
         cancel();
-        if (anchor.current) {
-          abortedMove.current = true;
-          setDrag(new Map());
-          show([]);
-        }
+        abortMove();
       }
     }
     window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
+    window.addEventListener("blur", abortMove);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("blur", abortMove);
+    };
   }, [cancel]);
   const [drag, setDrag] = useState(new Map<string, Point>());
   // Preserve measured geometry on controlled updates. Dropping it briefly hides
@@ -421,11 +403,14 @@ function Surface(p: EditorProps) {
               if (!first) return;
               const lead = moved.has(anchor.current) ? anchor.current : first;
               const move =
-                alt.current || (finished && !anchor.current)
+                finished && !anchor.current
                   ? { positions: moved, guides: [] }
                   : guideMove(
                       moved,
-                      options.guides ? boxes() : [],
+                      options.guides ||
+                        (options.snap && options.snapTarget === "guides")
+                        ? boxes()
+                        : [],
                       lead,
                       options,
                       flow.getZoom(),

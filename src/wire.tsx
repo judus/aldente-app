@@ -93,13 +93,9 @@ export function Wire({
   const points = preview ?? data.cable.waypoints ?? [];
   const start = { x: sourceX, y: sourceY },
     end = { x: targetX, y: targetY };
-  const position = (event: {
-    clientX: number;
-    clientY: number;
-    altKey: boolean;
-  }) => {
+  const position = (event: { clientX: number; clientY: number }) => {
     const p = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    return event.altKey ? p : snapPoint(p, layout);
+    return snapPoint(p, layout);
   };
   return (
     <>

@@ -23,6 +23,7 @@ export type LayoutOptions = {
   grid: boolean;
   spacing: number;
   snap: boolean;
+  snapTarget: "grid" | "guides";
   guides: boolean;
   cables: "bezier" | "straight" | "step" | "smoothstep";
 };
@@ -31,12 +32,16 @@ export const defaultLayout: LayoutOptions = {
   grid: true,
   spacing: 20,
   snap: false,
+  snapTarget: "grid",
   guides: true,
   cables: "bezier",
 };
+export function gridStep(options: LayoutOptions) {
+  return options.snap && options.snapTarget === "grid" ? options.spacing : 0;
+}
 export function snapPoint(p: Point, options: LayoutOptions): Point {
-  if (!options.snap) return p;
-  const step = options.spacing;
+  const step = gridStep(options);
+  if (!step) return p;
   return { x: Math.round(p.x / step) * step, y: Math.round(p.y / step) * step };
 }
 
@@ -163,18 +168,19 @@ export function guideMove(
   const snapped = snapPoint(point, options);
   const shift = { x: snapped.x - point.x, y: snapped.y - point.y };
   const box = boxes.find((b) => b.id === anchor);
-  if (options.guides && box) {
+  const magnetic = options.snap && options.snapTarget === "guides";
+  if ((options.guides || magnetic) && box) {
     const stationary = boxes.filter((b) => !moved.has(b.id));
     for (const axis of ["x", "y"] as const) {
       const match = nearest(
         axis,
         { ...box, ...snapped },
         stationary,
-        options.snap ? 0.001 : 5 / zoom,
+        magnetic ? 5 / zoom : 0.5 / zoom,
       );
       if (match) {
-        guides.push(match);
-        if (!options.snap) shift[axis] += match.delta;
+        if (options.guides) guides.push(match);
+        if (magnetic) shift[axis] += match.delta;
       }
     }
   }
