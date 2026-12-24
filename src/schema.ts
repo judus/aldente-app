@@ -24,6 +24,15 @@ const graph = z.strictObject({
     .array(
       z.strictObject({
         id,
+        title: z
+          .string()
+          .max(80)
+          .regex(/^[^\r\n]*\S[^\r\n]*$/)
+          .optional(),
+        tint: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
         position: point,
         size: z
           .strictObject({ width: extent, height: extent.optional() })
