@@ -14,6 +14,7 @@ import { snapPoint, type LayoutOptions } from "./layout.js";
 import { useGesture } from "./gesture.js";
 
 type Data = {
+  label: string | undefined;
   cable: Cable;
   layout: LayoutOptions;
   change: ((points: Point[]) => void) | undefined;
@@ -114,6 +115,7 @@ export function Wire({
             change(next);
           }}
         >
+          {data.label && <title>{data.label}</title>}
           <BaseEdge
             path={segment(
               points[i - 1] ?? start,

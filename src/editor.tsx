@@ -90,6 +90,9 @@ export type EditorProps = {
   onMove: (changes: Map<string, Point>) => void;
   onConnect: (c: Cable) => void;
   onDisconnect: (input: Endpoint) => void;
+  inspection?: (
+    c: Cable,
+  ) => { label: string; state: "active" | "inactive" | "unknown" } | undefined;
   hint?: (c: Cable) => boolean;
   onOpen?: (id: string) => void;
   onMenu?: (screen: Point, node?: string) => void;
@@ -292,9 +295,11 @@ function Surface(p: EditorProps) {
   const byId = new Map(p.cards.map((c) => [c.id, c]));
   const edges: WireEdge[] = p.cables.map((cable) => {
     const { from, to } = cable;
+    const inspection = p.inspection?.(cable);
     return {
       type: "wire",
       data: {
+        label: inspection?.label,
         layout: options,
         cable: moveCable(cable, drag, byId),
         change: p.onWaypoints
@@ -310,7 +315,9 @@ function Surface(p: EditorProps) {
       style: {
         stroke: byId.get(from.node)?.outputs.find((x) => x.id === from.port)
           ?.color,
-        strokeWidth: 2.2,
+        strokeWidth: inspection?.state === "active" ? 3 : 2.2,
+        opacity: inspection?.state === "inactive" ? 0.22 : 1,
+        strokeDasharray: inspection?.state === "inactive" ? "6 6" : undefined,
       },
     };
   });
