@@ -75,3 +75,43 @@ test("snap either edge to grid coordinates and respect the minimum size", () => 
     extent: 100,
   });
 });
+
+import { layered } from "../dist/layered.js";
+test("layered geometry reserves nested bands, preserves obstacles and repeats exactly", () => {
+  const boxes = [
+    "source",
+    "loop",
+    "out",
+    "child",
+    "body",
+    "sideEffect",
+    "isolated",
+    "fixed",
+  ].map((id, i) => ({ ...box(id, 0, 130 + i * 5), height: 60 + i * 6 }));
+  const links = [
+    ["source", "loop"],
+    ["loop", "out"],
+    ["loop", "child", true],
+    ["child", "body", true],
+    ["child", "sideEffect"],
+  ].map(([from, to, branch = false]) => ({ from, to, branch, order: 0 }));
+  const moving = new Set(boxes.slice(0, -1).map((b) => b.id));
+  for (const vertical of [false, true]) {
+    const plan = (b) => layered(b, links, moving, { vertical, gap: 80 });
+    const positions = plan(boxes);
+    assert.equal(positions.has("fixed"), false);
+    const final = boxes.map((b) => ({ ...b, ...positions.get(b.id) }));
+    assert.deepEqual(plan(final), positions);
+    const axis = vertical ? "x" : "y";
+    assert.ok(positions.get("child")[axis] > positions.get("loop")[axis]);
+    assert.ok(positions.get("body")[axis] > positions.get("child")[axis]);
+    for (const [i, a] of final.entries())
+      for (const b of final.slice(i + 1))
+        assert.ok(
+          a.x + a.width <= b.x ||
+            a.y + a.height <= b.y ||
+            b.x + b.width <= a.x ||
+            b.y + b.height <= a.y,
+        );
+  }
+});

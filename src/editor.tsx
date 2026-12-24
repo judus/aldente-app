@@ -216,6 +216,15 @@ function Surface(p: EditorProps) {
             id: c.id,
             ...c.position,
             width: node.measured.width,
+            ports: [...(bounds?.target ?? []), ...(bounds?.source ?? [])].map(
+              (h) => ({
+                id: h.id ?? "",
+                side: h.position,
+                x: h.x + h.width / 2,
+                y: h.y + h.height / 2,
+                input: h.type === "target",
+              }),
+            ),
             height: node.measured.height,
             inputs:
               bounds?.target

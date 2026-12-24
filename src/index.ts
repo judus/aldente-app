@@ -10,3 +10,4 @@ export {
   type Bounds,
 } from "./layout.js";
 export type { Point, Endpoint, Cable } from "./compositions.js";
+export { layered, type Link } from "./layered.js";

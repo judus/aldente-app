@@ -4,6 +4,7 @@ export type Bounds = Point & {
   id: string;
   width: number;
   height: number;
+  ports?: { id: string; side: string; x: number; y: number; input: boolean }[];
   inputs: number[];
   outputs: number[];
 };
