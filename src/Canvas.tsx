@@ -4,13 +4,12 @@ import { SavedFile, saveExtensions } from "./Results.js";
 import { DebugButton } from "./RunPanel.js";
 import type { Queue } from "./useQueue.js";
 import { availableUpdate } from "./compositionLibrary.js";
-import { items, connect } from "./document.js";
+import { moveItems, items, connect } from "./document.js";
 import type { CableDrop } from "@werft/graph-web";
 import { Controls, type SetField } from "./Controls.js";
 import { useMemo } from "react";
 import {
   Editor,
-  moveCable,
   type LayoutOptions,
   type Card,
   type Viewport,
@@ -233,14 +232,7 @@ export function Canvas({
         if (n) open(n);
         else inspect(id);
       }}
-      onMove={(positions) =>
-        s.edit((g) => {
-          const nodes = new Map(g.nodes.map((n) => [n.id, n]));
-          g.cables = g.cables.map((c) => moveCable(c, positions, nodes));
-          for (const n of items(g))
-            n.position = positions.get(n.id) ?? n.position;
-        })
-      }
+      onMove={(positions) => s.edit((g) => moveItems(g, positions))}
       hint={(c) => compatible(graph, c)}
       onConnect={(c) =>
         s.edit((g) => {

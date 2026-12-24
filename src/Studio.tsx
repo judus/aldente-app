@@ -1,3 +1,4 @@
+import { AutoArrange } from "./AutoArrange.js";
 import { SceneTools, createFrame } from "./Annotations.js";
 import { empty } from "./document.js";
 import { Appearance } from "./Appearance.js";
@@ -570,6 +571,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               <Maximize />
             </button>
             <LayoutTools {...preferences} />
+            <AutoArrange api={api} s={s} />
             <SceneTools
               s={s}
               api={api}

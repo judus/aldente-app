@@ -1,3 +1,4 @@
+import { moveCable, type Point } from "@werft/graph-web";
 import { loopPorts } from "./loops.js";
 import { block, uid } from "./blocks.js";
 import { localize } from "./compositionLibrary.js";
@@ -26,6 +27,11 @@ export function items(g: Scene) {
 }
 export function empty(g: Scene) {
   return !g.nodes.length && !g.annotations?.length;
+}
+export function moveItems(g: Scene, positions: Map<string, Point>) {
+  const nodes = new Map(g.nodes.map((n) => [n.id, n]));
+  g.cables = g.cables.map((c) => moveCable(c, positions, nodes));
+  for (const n of items(g)) n.position = positions.get(n.id) ?? n.position;
 }
 export function remove(g: Scene, ids: string[]) {
   if (g.annotations) {

@@ -206,3 +206,30 @@
 .bookmark button:last-child {
   width: auto;
 }
+
+.auto-layout {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  width: min(720px, 80vw);
+}
+.auto-layout > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.auto-layout svg {
+  width: 100%;
+  height: min(48vh, 440px);
+  background: #0c141e;
+  border-radius: 8px;
+}
+.auto-layout select {
+  background: #243648;
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 6px;
+  border-radius: 6px;
+}

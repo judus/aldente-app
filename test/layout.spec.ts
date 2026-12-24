@@ -381,3 +381,25 @@ test("frame motion, independent removal, notes and camera bookmarks", async ({
   await p.reload();
   await expect(p.locator(".sticky-text")).toHaveText("Remember this");
 });
+
+test("auto layout previews, applies a selection and undoes in a single step", async ({
+  page: p,
+}) => {
+  const a = card(p, "type"),
+    b = card(p, "colors"),
+    fixed = card(p, "poster");
+  await a.locator(".wg-header").click();
+  await b.locator(".wg-header").click({ modifiers: ["Shift"] });
+  const before = await box(a),
+    other = await box(fixed);
+  await p.getByTitle("Auto arrange").click();
+  await expect(p.getByLabel("Arrange scope")).toHaveValue("Selection");
+  await p.getByText("Cancel", { exact: true }).click();
+  expect(await box(a)).toEqual(before);
+  await p.getByTitle("Auto arrange").click();
+  await p.getByRole("button", { name: "Apply layout" }).click();
+  await expect.poll(async () => (await box(a)).y).not.toEqual(before.y);
+  expect(await box(fixed)).toEqual(other);
+  await p.getByTitle("Undo").click();
+  await expect.poll(() => box(a)).toEqual(before);
+});
