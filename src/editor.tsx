@@ -44,7 +44,13 @@ import {
 import { Grips, type Resize } from "./resize.js";
 import { Wire, type WireEdge } from "./wire.js";
 export type { Viewport };
-export type Port = { id: string; label: string; color: string; at?: Point };
+export type Port = {
+  id: string;
+  label: string;
+  color: string;
+  at?: Point;
+  rightAfter?: string;
+};
 export type Card = {
   id: string;
   position: Point;
@@ -168,6 +174,7 @@ function Socket({
   const start = useStore(
     (s) => s.connection.fromHandle ?? s.connectionClickStartHandle,
   );
+  const right = !input || port.rightAfter !== undefined;
   const handleType = input ? "target" : "source";
   const connections = useNodeConnections({ handleType, handleId: port.id });
   const end = { node, port: port.id };
@@ -199,7 +206,10 @@ function Socket({
   return (
     <div
       className={
-        "wg-port " + (input ? "in" : "out") + (port.at ? " exact" : "")
+        "wg-port " +
+        (input ? "in" : "out") +
+        (right ? " wg-right-port" : "") +
+        (port.at ? " exact" : "")
       }
       style={style}
       title={port.label}
@@ -216,7 +226,7 @@ function Socket({
         id={port.id}
         type={handleType}
         data-connected={connections.length > 0}
-        position={input ? Position.Left : Position.Right}
+        position={right ? Position.Right : Position.Left}
         aria-label={port.label}
       >
         <svg className="wg-socket" viewBox="-9 -9 18 18" aria-hidden="true">
@@ -253,9 +263,16 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
     lastLayout.current = { layout, visible };
     update(c.id);
   }, [c.id, layout, update, visible]);
+  const left = c.inputs.filter((p) => p.rightAfter === undefined);
+  const right = c.outputs.flatMap((out) => [
+    out,
+    ...c.inputs.filter((p) => p.rightAfter === out.id),
+  ]);
+  if (left.length + right.length !== c.inputs.length + c.outputs.length)
+    throw Error("Place each right-hand input after an existing output.");
   const ports = (
     <div className="wg-ports">
-      {[c.inputs, c.outputs].map((list, i) => (
+      {[left, right].map((list, i) => (
         <div key={i}>
           {list.map((p) => {
             const slot = i === 0 && !c.collapsed && !p.at && visible.get(p.id);
@@ -265,7 +282,15 @@ function Face({ data, selected }: NodeProps<FlowNode>) {
                 slot,
                 p.id,
               );
-            return <Socket key={p.id} node={c.id} port={p} input={!i} />;
+            const input = i === 0 || p.rightAfter !== undefined;
+            return (
+              <Socket
+                key={(input ? "in:" : "out:") + p.id}
+                node={c.id}
+                port={p}
+                input={input}
+              />
+            );
           })}
         </div>
       ))}

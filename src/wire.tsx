@@ -6,6 +6,7 @@ import {
   getSmoothStepPath,
   Position,
   useReactFlow,
+  useStore,
   type Edge,
   type EdgeProps,
 } from "@xyflow/react";
@@ -26,6 +27,7 @@ function segment(
   style: LayoutOptions["cables"],
   first: boolean,
   last: boolean,
+  targetPosition: Position,
 ) {
   const backwards = a.x > b.x;
   const ends = {
@@ -34,7 +36,11 @@ function segment(
     targetX: b.x,
     targetY: b.y,
     sourcePosition: !first && backwards ? Position.Left : Position.Right,
-    targetPosition: !last && backwards ? Position.Right : Position.Left,
+    targetPosition: last
+      ? targetPosition
+      : backwards
+        ? Position.Right
+        : Position.Left,
   };
   switch (style) {
     case "straight":
@@ -49,6 +55,43 @@ function segment(
   }
 }
 
+// With two right-hand sockets a direct line would disappear behind the source.
+// Hand-placed waypoints always take precedence over this automatic route.
+function returnPath(
+  a: Point,
+  b: Point,
+  bottom: number,
+  style: LayoutOptions["cables"],
+  local: boolean,
+) {
+  const start = `M ${a.x} ${a.y}`;
+  const round = style === "bezier" || style === "smoothstep";
+  if (local) {
+    const dy = b.y - a.y;
+    if (round) return `${start} c 52 0 52 ${dy} 0 ${dy}`;
+    return `${start} h 36 V ${b.y} H ${b.x}`;
+  }
+  const left = b.x + 36;
+  const right = a.x + 36;
+  const y = Math.max(bottom + 24, b.y + 26);
+  const r = round
+    ? Math.min(
+        style === "bezier" ? 20 : 10,
+        (right - left) / 2,
+        (y - a.y) / 2,
+        (y - b.y) / 2,
+      )
+    : 0;
+  return [
+    start,
+    `H ${right - r} Q ${right} ${a.y} ${right} ${a.y + r}`,
+    `V ${y - r} Q ${right} ${y} ${right - r} ${y}`,
+    `H ${left + r} Q ${left} ${y} ${left} ${y - r}`,
+    `V ${b.y + r} Q ${left} ${b.y} ${left - r} ${b.y}`,
+    `H ${b.x}`,
+  ].join(" ");
+}
+
 export function Wire({
   data,
   style,
@@ -56,6 +99,9 @@ export function Wire({
   sourceY,
   targetX,
   targetY,
+  targetPosition,
+  source,
+  target,
 }: EdgeProps<WireEdge>) {
   const [preview, setPreview] = useState<Point[]>();
   const gesture = useGesture();
@@ -73,6 +119,15 @@ export function Wire({
     const p = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
     return event.altKey ? p : snapPoint(p, layout);
   };
+  const automatic =
+    targetPosition === Position.Right && !points.length && sourceX >= targetX;
+  const bottom = useStore((state) => {
+    if (!automatic) return 0;
+    const n = state.nodeLookup.get(source);
+    return n
+      ? n.internals.positionAbsolute.y + (n.measured.height ?? 0)
+      : sourceY;
+  });
   return (
     <>
       {[...points, end].map((point, i) => (
@@ -88,13 +143,24 @@ export function Wire({
           }}
         >
           <BaseEdge
-            path={segment(
-              points[i - 1] ?? start,
-              point,
-              layout.cables,
-              i === 0,
-              i === points.length,
-            )}
+            path={
+              automatic
+                ? returnPath(
+                    start,
+                    end,
+                    bottom,
+                    layout.cables,
+                    source === target,
+                  )
+                : segment(
+                    points[i - 1] ?? start,
+                    point,
+                    layout.cables,
+                    i === 0,
+                    i === points.length,
+                    targetPosition,
+                  )
+            }
             style={style}
             interactionWidth={16}
           />
