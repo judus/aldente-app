@@ -218,7 +218,13 @@ function Socket({
         data-connected={connections.length > 0}
         position={input ? Position.Left : Position.Right}
         aria-label={port.label}
-      />
+      >
+        <svg className="wg-socket" viewBox="-9 -9 18 18" aria-hidden="true">
+          <circle className="wg-socket-halo" />
+          <circle className="wg-socket-ring" />
+          {connections.length > 0 && <circle className="wg-socket-dot" />}
+        </svg>
+      </Handle>
     </div>
   );
 }

@@ -75,7 +75,12 @@ export function Field(p: FieldProps) {
             role="switch"
             aria-checked={p.value}
             onClick={() => p.onChange(!p.value)}
-          />
+          >
+            <svg viewBox="0 0 34 19" aria-hidden="true">
+              <rect width="34" height="19" rx="9.5" />
+              <circle cx={p.value ? 24.5 : 9.5} cy="9.5" r="6.5" />
+            </svg>
+          </button>
         );
       case "line":
         return (

@@ -10,6 +10,7 @@ import {
 import "@werft/graph-web/style.css";
 function Demo() {
   const [value, set] = useState(3);
+  const [enabled, setEnabled] = useState(false);
   const [links, link] = useState<Cable[]>([]);
   const [selection, select] = useState<string[]>([]);
   const [collapsed, fold] = useState(false);
@@ -51,6 +52,12 @@ function Demo() {
       body: (
         <>
           <output>{value}</output>
+          <Field
+            kind="toggle"
+            label="Enabled"
+            value={enabled}
+            onChange={setEnabled}
+          />
           <details>
             <summary>Parameters</summary>
             <div style={{ position: "relative" }}>

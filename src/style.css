@@ -165,28 +165,26 @@
 .wg-editor .custom .react-flow__handle {
   left: 0;
 }
-.wg-editor .wg-port .react-flow__handle::after {
-  content: "";
-  position: absolute;
-  box-sizing: border-box;
-  width: var(--wg-socket-size, 12px);
-  aspect-ratio: 1;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: var(--wg-background, #10161e);
+/* Paint concentric shapes in one coordinate system at fractional scales. */
+.wg-socket {
+  --wg-socket-radius: calc(var(--wg-socket-size, 12px) / 2);
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-.wg-editor .react-flow__handle[data-connected="true"]::before {
-  position: relative;
-  z-index: 1;
-  content: "";
-  width: calc(var(--wg-socket-size, 12px) - 6px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: currentColor;
+.react-flow__handle:hover .wg-socket-halo {
+  r: calc(var(--wg-socket-radius) + 3px);
+  fill: #fff3;
 }
-.wg-editor .wg-port .react-flow__handle:hover::after {
-  box-shadow: 0 0 0 3px #fff3;
+.wg-socket-ring {
+  r: calc(var(--wg-socket-radius) - 0.5px);
+  stroke: currentColor;
+  fill: var(--wg-background, #10161e);
+}
+.wg-socket-dot {
+  r: calc(var(--wg-socket-radius) - 3px);
+  fill: currentColor;
 }
 .wg-body {
   padding: var(--wg-body-padding, 6px 10px 11px);
@@ -278,24 +276,24 @@
   padding-left: 13%;
 }
 .wg-field [role="switch"] {
-  background: #495461;
-  padding: 3px;
+  padding: 0;
+  flex: none;
   width: 34px;
+  height: 19px;
   border-radius: 15px;
 }
-.wg-field [role="switch"]:before {
-  content: "";
+.wg-field [role="switch"] svg {
   display: block;
-  background: #10161e;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: #495461;
 }
-.wg-field [aria-checked="true"] {
-  background: var(--accent);
+.wg-field [role="switch"][aria-checked="true"] svg {
+  fill: var(--accent);
 }
-.wg-field [aria-checked="true"]:before {
-  margin-left: auto;
+.wg-field [role="switch"] circle {
+  fill: #10161e;
 }
 .wg-editor .wg-port.exact {
   padding: 0;

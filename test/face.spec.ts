@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator } from "@playwright/test";
 test("custom socket coordinates and field interaction survive zoom", async ({
   page: p,
 }) => {
@@ -19,7 +19,7 @@ test("custom socket coordinates and field interaction survive zoom", async ({
     p
       .locator(".react-flow__handle")
       .evaluateAll((handles) =>
-        handles.map((h) => getComputedStyle(h, "::before").content !== "none"),
+        handles.map((h) => h.querySelector(".wg-socket-dot") !== null),
       );
   await expect.poll(dots).toEqual([false, false]);
   await socket.click();
@@ -80,4 +80,41 @@ test("one live input follows its row, closed group and folded node at zoom", asy
   await check(true);
   await sink.click({ button: "right" });
   await expect(edge).toHaveCount(0);
+});
+
+test("socket and switch stay centered at fractional scale", async ({
+  page,
+}) => {
+  await page.goto("/test/fixture.html");
+  const socket = page.getByLabel("Signal");
+  await socket.dragTo(page.getByLabel("Receive"));
+  await expect(socket.locator(".wg-socket-dot")).toBeVisible();
+  await page.addStyleTag({ content: "html { zoom: 1.2 }" });
+
+  const bounds = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw Error("Missing geometry");
+    return { ...box, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
+  };
+  const handle = await bounds(socket);
+  for (const part of [".wg-socket-ring", ".wg-socket-dot"]) {
+    const shape = await bounds(socket.locator(part));
+    expect(shape.width).toBeGreaterThan(0);
+    expect(shape.width).toBeCloseTo(shape.height);
+    expect(shape.cx).toBeCloseTo(handle.cx);
+    expect(shape.cy).toBeCloseTo(handle.cy);
+  }
+
+  const toggle = page.getByRole("switch", { name: "Enabled" });
+  const track = await bounds(toggle.locator("rect"));
+  for (const checked of [false, true]) {
+    if (checked) await toggle.press("Space");
+    await expect(toggle).toBeChecked({ checked });
+    const thumb = await bounds(toggle.locator("circle"));
+    expect(thumb.cy).toBeCloseTo(track.cy);
+    const inset = track.height / 2;
+    expect(thumb.cx).toBeCloseTo(
+      track.x + (checked ? track.width - inset : inset),
+    );
+  }
 });
