@@ -19,7 +19,28 @@ const bindings = z.array(z.strictObject({ id, target: endpoint })).max(128);
 const coord = z.number().min(-1e6).max(1e6);
 const point = z.strictObject({ x: coord, y: coord });
 const extent = z.number().min(1).max(8192);
+const appearance = {
+  id,
+  position: point,
+  size: z.strictObject({ width: extent, height: extent.optional() }).optional(),
+  tint: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+};
+const annotation = z.discriminatedUnion("kind", [
+  z.strictObject({
+    ...appearance,
+    kind: z.literal("note"),
+    text: z.string().max(4096),
+  }),
+  z.strictObject({
+    ...appearance,
+    kind: z.literal("frame"),
+    text: z.string().min(1).max(80),
+    members: z.array(id).max(500),
+  }),
+]);
+export type Annotation = z.infer<typeof annotation>;
 const graph = z.strictObject({
+  annotations: z.array(annotation).max(128).optional(),
   nodes: z
     .array(
       z.strictObject({

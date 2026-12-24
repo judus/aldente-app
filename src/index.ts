@@ -21,6 +21,7 @@ import {
 export * from "./catalog.js";
 export {
   workflowBytes,
+  type Annotation,
   type Project,
   type Scene,
   type Block,
@@ -308,6 +309,16 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     for (const d of doc.definitions)
       if (!counts.has(d.id)) counts.set(d.id, sizeOf(d.graph));
     function validate(g: Scene) {
+      unique([...g.nodes, ...(g.annotations ?? [])]);
+      const assigned = new Set<string>();
+      for (const a of g.annotations ?? [])
+        if (a.kind === "frame")
+          for (const id of a.members) {
+            find(g, id);
+            if (assigned.has(id))
+              throw Error("A node can belong to only one frame");
+            assigned.add(id);
+          }
       const loops = new Set<string>();
       const edges = new Map<string, string[]>();
       function connect(a: string, b: string) {
