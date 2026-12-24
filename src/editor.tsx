@@ -78,7 +78,6 @@ export type CableDrop = {
   position: Point;
 };
 export type EditorProps = {
-  pan?: boolean;
   cards: Card[];
   layout?: LayoutOptions;
   onCollapse?: (id: string, collapsed: boolean) => void;
@@ -363,8 +362,7 @@ function Surface(p: EditorProps) {
           zoomOnDoubleClick={false}
           deleteKeyCode={null}
           panActivationKeyCode={null}
-          panOnDrag={p.pan ? [0, 1] : [1]}
-          selectionOnDrag={!p.pan}
+          panOnDrag
           onSelectionStart={(e) => {
             additive.current = e.shiftKey ? p.selection : [];
           }}

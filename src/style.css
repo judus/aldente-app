@@ -40,6 +40,15 @@
   --xy-selection-background-color: #56c6ea18;
   --xy-selection-border: 1px solid var(--accent);
 }
+.wg-editor .react-flow__pane {
+  cursor: default;
+}
+.wg-editor .react-flow__pane.selection {
+  cursor: crosshair;
+}
+.wg-editor .react-flow__pane.dragging {
+  cursor: grabbing;
+}
 .wg-editor .react-flow__attribution {
   background: transparent;
   color: #92a6ba;

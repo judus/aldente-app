@@ -66,4 +66,4 @@ The `@werft/graph-web/compositions` subpath is pure TypeScript with no React or 
 
 ### Pointer tools
 
-Cards accept drags from non-interactive surfaces. Mark interactive body regions with `nodrag`, including custom controls. A custom face keeps its explicit drag rectangle. Default left-drag selects intersecting cards. Shift adds to selection and middle-drag pans. Pass `pan` for left-drag navigation instead. Call `api.fitSelection()` to frame selected cards or the whole scene.
+Cards accept drags from non-interactive surfaces. Mark interactive body regions with `nodrag`, including custom controls. A custom face keeps its explicit drag rectangle. Left-drag the canvas to pan. Shift-drag adds intersecting cards to the selection. Shift-click toggles a card. Call `api.fitSelection()` to frame selected cards or the whole scene.
