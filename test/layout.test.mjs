@@ -24,6 +24,13 @@ test("arrange uses measured edges and distributes gaps between unequal widths", 
   assert.equal(arrange(boxes, "top").size, 0);
   assert.equal(arrange(boxes.slice(0, 2), "horizontal").size, 0);
 });
+test("a copy can align with its stationary original", () => {
+  const moved = new Map([["a", { x: 3, y: 120 }]]);
+  const options = { ...defaultLayout, snap: true, snapTarget: "guides" };
+  const drag = (copy) => guideMove(moved, [boxes[0]], "a", options, 1, copy);
+  assert.equal(drag(true).positions.get("a").x, 0);
+  assert.equal(drag(false).positions.get("a").x, 3);
+});
 test("the global switch gates grid and guide snapping while preserving group offsets", () => {
   const moved = new Map([
     ["b", { x: 121, y: 34 }],

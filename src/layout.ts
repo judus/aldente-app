@@ -161,6 +161,7 @@ export function guideMove(
   anchor: string,
   options: LayoutOptions,
   zoom: number,
+  copying = false,
 ) {
   const guides: Guide[] = [];
   const point = moved.get(anchor);
@@ -170,7 +171,7 @@ export function guideMove(
   const box = boxes.find((b) => b.id === anchor);
   const magnetic = options.snap && options.snapTarget === "guides";
   if ((options.guides || magnetic) && box) {
-    const stationary = boxes.filter((b) => !moved.has(b.id));
+    const stationary = copying ? boxes : boxes.filter((b) => !moved.has(b.id));
     for (const axis of ["x", "y"] as const) {
       const match = nearest(
         axis,

@@ -447,3 +447,28 @@
 .wg-backdrop .wg-grip {
   pointer-events: auto;
 }
+
+.wg-editor[data-copying] .react-flow__pane,
+.wg-editor[data-copying] .react-flow__nodesselection-rect,
+.wg-editor[data-copying] .react-flow__node * {
+  cursor: copy;
+}
+.wg-copy-preview {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1001;
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--wg-radius, 10px);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  overflow: hidden;
+}
+.wg-copy-preview > span {
+  display: block;
+  padding: var(--wg-header-padding, 10px 13px);
+  background: var(--accent);
+  color: #10161e;
+  font-size: var(--wg-title-size, 16px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}

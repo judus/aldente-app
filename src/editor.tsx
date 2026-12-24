@@ -87,6 +87,8 @@ export type EditorProps = {
   selection: string[];
   onSelect: (ids: string[]) => void;
   onMove: (changes: Map<string, Point>) => void;
+  /** Alt-drag commits once, with source IDs and one snapped graph-space translation. */
+  onDuplicate?: (ids: string[], offset: Point) => void;
   onConnect: (c: Cable) => void;
   onDisconnect: (input: Endpoint) => void;
   inspection?: (
@@ -138,10 +140,19 @@ function Surface(p: EditorProps) {
   const cancelled = useRef(false);
   const options = p.layout ?? defaultLayout;
   const [resize, preview] = useState<Resize>();
-  const [guides, show] = useState<Guide[]>([]);
+  const [motion, setMotion] = useState<{
+    positions: Map<string, Point>;
+    guides: Guide[];
+    copy: boolean;
+  }>();
+  const drag = motion?.copy ? undefined : motion?.positions;
+  const guides = motion?.guides;
   const additive = useRef<string[]>([]);
-  const abortedMove = useRef(false);
-  const anchor = useRef("");
+  const gesture = useRef<{
+    anchor: string;
+    copy: boolean;
+    aborted: boolean;
+  } | null>(null);
   const cancel = useMemo(
     () => () => {
       const state = store.getState();
@@ -156,10 +167,9 @@ function Surface(p: EditorProps) {
   );
   useLayoutEffect(() => {
     function abortMove() {
-      if (!anchor.current) return;
-      abortedMove.current = true;
-      setDrag(new Map());
-      show([]);
+      if (!gesture.current) return;
+      gesture.current.aborted = true;
+      setMotion(undefined);
     }
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -174,7 +184,6 @@ function Surface(p: EditorProps) {
       window.removeEventListener("blur", abortMove);
     };
   }, [cancel]);
-  const [drag, setDrag] = useState(new Map<string, Point>());
   // Preserve measured geometry on controlled updates. Dropping it briefly hides
   // the node on selection and directs a second click to the pane below.
   const dimensions = useRef(
@@ -267,7 +276,7 @@ function Surface(p: EditorProps) {
     position:
       resize?.id === card.id
         ? resize.position
-        : (drag.get(card.id) ?? card.position),
+        : (drag?.get(card.id) ?? card.position),
     selected: p.selection.includes(card.id),
     ...(card.custom ? { dragHandle: ".wg-header" } : {}),
     ...(card.backdrop ? { className: "wg-backdrop", zIndex: -1 } : {}),
@@ -282,7 +291,7 @@ function Surface(p: EditorProps) {
       data: {
         label: inspection?.label,
         layout: options,
-        cable: moveCable(cable, drag, byId),
+        cable: drag ? moveCable(cable, drag, byId) : cable,
         change: p.onWaypoints
           ? (points: Point[]) => p.onWaypoints?.(cable, points)
           : undefined,
@@ -311,6 +320,7 @@ function Surface(p: EditorProps) {
       <div
         className="wg-editor"
         data-density={options.density}
+        data-copying={motion?.copy || undefined}
         ref={surface}
         onContextMenuCapture={(e) => {
           if (cancel()) {
@@ -331,9 +341,15 @@ function Surface(p: EditorProps) {
         <ReactFlow<FlowNode, WireEdge>
           connectionLineType={lines[options.cables]}
           edgeTypes={edgeTypes}
-          onNodeDragStart={(_, n) => {
-            abortedMove.current = false;
-            anchor.current = n.id;
+          onNodeDragStart={(event, node) => {
+            gesture.current = {
+              anchor: node.id,
+              copy: !!p.onDuplicate && event.altKey,
+              aborted: false,
+            };
+          }}
+          onNodeDragStop={() => {
+            gesture.current = null;
           }}
           elevateNodesOnSelect={false}
           nodes={nodes}
@@ -380,13 +396,13 @@ function Surface(p: EditorProps) {
             if (changed)
               p.onSelect([...new Set([...additive.current, ...selection])]);
             if (moved.size) {
-              if (abortedMove.current) {
-                if (finished) {
-                  anchor.current = "";
-                  abortedMove.current = false;
-                }
-                return;
+              const action = gesture.current;
+              if (finished) {
+                gesture.current = null;
+                setMotion(undefined);
               }
+              if (action?.aborted) return;
+              const copy = action?.copy ?? false;
               for (const [id, point] of moved) {
                 const parent = byId.get(id);
                 if (!parent?.members) continue;
@@ -401,9 +417,10 @@ function Surface(p: EditorProps) {
               }
               const first = moved.keys().next().value;
               if (!first) return;
-              const lead = moved.has(anchor.current) ? anchor.current : first;
+              const lead =
+                action && moved.has(action.anchor) ? action.anchor : first;
               const move =
-                finished && !anchor.current
+                finished && !action
                   ? { positions: moved, guides: [] }
                   : guideMove(
                       moved,
@@ -414,11 +431,19 @@ function Surface(p: EditorProps) {
                       lead,
                       options,
                       flow.getZoom(),
+                      copy,
                     );
-              if (finished) {
-                anchor.current = "";
-                setDrag(new Map());
-                show([]);
+              if (!finished) {
+                setMotion({ ...move, copy });
+              } else if (copy) {
+                const start = byId.get(lead)?.position,
+                  end = move.positions.get(lead);
+                if (start && end && (end.x !== start.x || end.y !== start.y))
+                  p.onDuplicate?.([...moved.keys()], {
+                    x: end.x - start.x,
+                    y: end.y - start.y,
+                  });
+              } else {
                 if (
                   [...move.positions].some(([id, point]) => {
                     const initial = byId.get(id)?.position;
@@ -426,9 +451,6 @@ function Surface(p: EditorProps) {
                   })
                 )
                   p.onMove(move.positions);
-              } else {
-                setDrag(move.positions);
-                show(move.guides);
               }
             }
           }}
@@ -486,7 +508,26 @@ function Surface(p: EditorProps) {
               size={1.25}
             />
           )}
-          {!!guides.length && (
+          {motion?.copy && (
+            <ViewportPortal>
+              {p.cards.map((card) => {
+                const position = motion.positions.get(card.id);
+                const size = dimensions.current.get(card.id);
+                if (!position || !size) return null;
+                return (
+                  <div
+                    key={card.id}
+                    aria-hidden="true"
+                    className="wg-copy-preview"
+                    style={{ ...size, left: position.x, top: position.y }}
+                  >
+                    <span>+ {card.title}</span>
+                  </div>
+                );
+              })}
+            </ViewportPortal>
+          )}
+          {!!guides?.length && (
             <ViewportPortal>
               {guides.map((g) => (
                 <div
