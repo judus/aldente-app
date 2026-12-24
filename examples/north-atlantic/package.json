@@ -4,15 +4,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/server.js"
+    "build": "tsc"
   },
   "dependencies": {
-    "@maduser/aldente": "file:../..",
-    "zod": "^4.6.7"
+    "@maduser/aldente": "file:../.."
   },
   "exports": {
-    ".": "./dist/index.js",
-    "./server": "./dist/server.js"
+    ".": "./dist/index.js"
   }
 }

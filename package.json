@@ -26,14 +26,15 @@
   "scripts": {
     "build:core": "tsc -p packages/editor && tsc -p packages/graph && npm run build -w examples/north-atlantic",
     "build:studio": "cd packages/studio && tsc --noEmit && vite build --base ./ --manifest && node release.mjs",
-    "build:example": "cd packages/studio && vite build --mode poster --outDir dist-demo",
+    "build:example": "cd packages/studio && vite build --mode poster --outDir dist-demo --base ./",
     "build": "npm run build:core && npm run build:studio",
-    "start": "npm run build:core && cd packages/studio && node studio.mjs",
+    "start": "npm run build:core && cd packages/studio && vite --mode poster --host 127.0.0.1 --port 3410 --strictPort",
     "format": "prettier --write .",
     "test:browser": "(cd packages/editor && playwright test) && (cd packages/studio && playwright test)",
     "check": "prettier --check . && eslint packages examples && npm run build:core && npm run build:example && npm run build:studio && node --test packages/*/test/*.test.mjs examples/*/test/*.test.mjs && npm run test:browser",
     "check:php": "cd packages/studio && node --test laravel.test.mjs",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "bundle:demo": "npm run build:core && npm run build:example && node packages/studio/bundle-demo.mjs"
   },
   "peerDependencies": {
     "react": "^19",

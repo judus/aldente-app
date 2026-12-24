@@ -57,3 +57,66 @@ dialog:has(.artifact) {
   width: 70%;
   cursor: pointer;
 }
+.examples-button {
+  color: #9ce1fc;
+  background: #203747;
+  border: 1px solid #315268;
+  padding: 6px 10px;
+}
+.examples p {
+  color: #abc0d3;
+  margin: 12px 0 18px;
+}
+.examples button {
+  width: 100%;
+  text-align: left;
+  background: #101b26;
+  border: 1px solid #344859;
+  gap: 16px;
+  margin: 10px 0;
+  padding: 14px;
+  font-size: 13px;
+  color: #aac0d4;
+}
+.examples button:hover:not(:disabled) {
+  border-color: #61d4fd;
+}
+.examples button span {
+  flex: 1;
+}
+.examples button svg:first-child {
+  width: 22px;
+  height: 22px;
+  color: #7ed9fc;
+}
+.examples button:nth-of-type(2) svg:first-child {
+  color: #61dfce;
+}
+.examples button:nth-of-type(3) svg:first-child {
+  color: #ffb178;
+}
+.examples strong {
+  display: block;
+  font-size: 15px;
+  color: #f2f7ff;
+  margin-bottom: 3px;
+}
+.examples a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #86dfff;
+  margin-top: 10px;
+  text-decoration: none;
+}
+.examples a:hover {
+  text-decoration: underline;
+}
+dialog:has(.examples) {
+  width: min(490px, 92vw);
+}
+@media (max-width: 980px) {
+  .examples-button span {
+    display: none;
+  }
+}

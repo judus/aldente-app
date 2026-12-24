@@ -13,6 +13,7 @@ import {
   Position,
   useNodeConnections,
   useUpdateNodeInternals,
+  useStoreApi,
   useStore,
   type Node,
   type NodeProps,
@@ -176,6 +177,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
   const { card: c } = data;
   const host = useHost();
   const update = useUpdateNodeInternals();
+  const store = useStoreApi();
   const { visible, register, body } = useInputSlots();
   const layout = JSON.stringify([
     c.inputs,
@@ -196,8 +198,11 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
     )
       return;
     lastLayout.current = { layout, visible };
-    update(c.id);
-  }, [c.id, layout, update, visible]);
+    // React Flow measures the whole scene on mount. Measuring one inline
+    // socket earlier would fit the initial camera to that card alone.
+    if (store.getState().nodeLookup.get(c.id)?.internals.handleBounds)
+      update(c.id);
+  }, [c.id, layout, store, update, visible]);
   const ids = c.bottomPorts ?? [];
   const bottom = new Set(ids);
   const left = c.inputs.filter((p) => !bottom.has(p.id));

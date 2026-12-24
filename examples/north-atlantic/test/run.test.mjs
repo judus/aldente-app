@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parse, execute, readResults } from "../dist/index.js";
-import { runner } from "../dist/server.js";
+import { parse, execute, run } from "../dist/index.js";
 function node(id, type, values = {}) {
   return { id, type, values, position: { x: 0, y: 0 } };
 }
@@ -32,25 +31,13 @@ const doc = {
     },
   ],
 };
-test("HTTP runner isolates instance overrides and rejects malformed input", async (t) => {
-  const server = runner();
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  t.after(() => server.close());
-  const send = (body) =>
-    fetch("http://127.0.0.1:" + server.address().port + "/runs", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  const res = await send(doc);
-  assert.equal(res.status, 200);
-  const out = readResults(await res.json());
+test("isolate instance overrides and reject malformed input", () => {
+  const out = run(parse(doc));
   assert.deepEqual(
     out.map((x) => x.poster.text.title),
     ["Hello", "North\nAtlantic"],
   );
-  assert.equal((await send({})).status, 400);
-  assert.equal((await send("x".repeat(270000))).status, 413);
+  assert.throws(() => parse({}));
 });
 test("reject recursive references, stale bindings, duplicate ids, invalid controls and bad wiring", () => {
   for (const mutate of [
@@ -73,7 +60,6 @@ test("reject recursive references, stale bindings, duplicate ids, invalid contro
     mutate(draft);
     assert.throws(() => parse(draft));
   }
-  assert.throws(() => readResults([{ id: "p", poster: { text: {} } }]));
 });
 test("nested definition compiles and evaluates separately", () => {
   const nested = structuredClone(doc);
@@ -100,4 +86,41 @@ test("pinned snapshots are executable without a registry and require a valid ver
   assert.deepEqual(execute(parse(pinned)), execute(parse(doc)));
   pinned.definitions[0].publication.version = 0;
   assert.throws(() => parse(pinned));
+});
+function listWorkflow(json) {
+  const link = (from, port, to, input) => ({
+    from: { node: from, port },
+    to: { node: to, port: input },
+  });
+  return parse({
+    format: 1,
+    definitions: [],
+    root: {
+      nodes: [
+        node("start", "decode_list", { json }),
+        node("loop", "for_each_v1"),
+        node("size", "length"),
+        node("end", "encode_list", { pretty: false }),
+        node("out", "output_text"),
+      ],
+      cables: [
+        link("start", "result", "loop", "collection"),
+        link("loop", "send", "size", "text"),
+        link("size", "result", "loop", "return"),
+        link("loop", "results", "end", "items"),
+        link("end", "result", "out", "text"),
+      ],
+    },
+  });
+}
+test("a loop collects a typed result for each item, including empty lists", () => {
+  assert.equal(run(listWorkflow('["A","Sea","🌊"]'))[0].value, "[1,3,1]");
+  assert.equal(run(listWorkflow("[]"))[0].value, "[]");
+});
+test("reject invalid or oversized collections and a missing return", () => {
+  for (const input of ["{}", "[false]", JSON.stringify(Array(501).fill("x"))])
+    assert.throws(() => run(listWorkflow(input)), /500 strings/);
+  const broken = listWorkflow('["A"]');
+  broken.root.cables = broken.root.cables.filter((c) => c.to.port !== "return");
+  assert.throws(() => run(broken), /Return/);
 });

@@ -44,7 +44,7 @@ npm start
 
 Open http://127.0.0.1:3410. The example build goes to `packages/studio/dist-demo/`.
 
-Start runs a local Vite server and the proof runner on 127.0.0.1:8010. Set ALDENTE_RUNNER to a trusted HTTP(S) origin to use a separate runner. The browser always posts to /runs on its own origin. In deployment, serve dist as static content and proxy that route to the service. Use HTTPS outside localhost. The local servers are development tools. Rebuild the library or engine after changing their TypeScript.
+Start serves the browser demo with Vite on loopback. The release contains only static files. Serve the entire dist-demo directory over HTTPS or localhost. A bundled worker executes Run locally. The canvas previews artwork synchronously. Workflows and compositions live in IndexedDB and download links use browser blobs. Rebuild the graph and example packages after changing their TypeScript.
 
 ## Studio build
 

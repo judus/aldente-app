@@ -58,7 +58,9 @@ import { useProject } from "../graph/useProject.js";
 import { useCanvasActions } from "../canvas/useCanvasActions.js";
 import { CanvasMenu } from "../canvas/CanvasMenu.js";
 import { CanvasWorkspace } from "../canvas/CanvasWorkspace.js";
-const SourceEditor = lazy(() => import("../source/SourceEditor.js"));
+const SourceEditor =
+  import.meta.env.MODE !== "poster" &&
+  lazy(() => import("../source/SourceEditor.js"));
 type Panel =
   | "Saved files"
   | "Run queue"
@@ -186,6 +188,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           <strong>AlDente</strong> Studio
         </div>
         <Tabs w={w} />
+        {demo && <demo.Examples workflows={w} />}
         <div className="actions">
           <button title="Undo" disabled={!s.canUndo} onClick={() => history()}>
             <Undo2 />
@@ -411,7 +414,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
           close={() => openSettings(false)}
         />
       )}
-      {editor && source !== undefined && (
+      {SourceEditor && editor && source !== undefined && (
         <Suspense
           fallback={
             <Modal title="Opening editor" close={() => editSource(undefined)}>

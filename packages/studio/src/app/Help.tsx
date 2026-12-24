@@ -64,7 +64,7 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         grid to search at that spot. Right-click a selection to compose it.
         Double-click a local composition header to edit its definition.
       </p>
-      {catalog.for_each_v1 && (
+      {server && catalog.for_each_v1 && (
         <p>
           Feed For Each a collection or JSON array. Place the body below the
           loop. Wire Send to your processing nodes and connect their output back
@@ -124,8 +124,10 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         </>
       ) : (
         <p>
-          Run sends the document to the poster runner. Output snapshots are kept
-          for this session.
+          Use Examples to open a fresh workflow. In Sea to Sand, connect Send to
+          your per-item logic and return one result to For Each. Run executes a
+          snapshot in a browser worker. Use Print preview or Output text to
+          collect results. Download any you want to keep before closing the tab.
         </p>
       )}
     </>

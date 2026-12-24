@@ -1,4 +1,4 @@
-import type { Print } from "../poster/Gallery.js";
+import type { Result } from "../results/Output.js";
 import { useRef } from "react";
 import { demo } from "../host/host.js";
 import { message } from "../shared/message.js";
@@ -9,7 +9,7 @@ export function usePosterRuns(
   openGallery: () => void,
 ) {
   const [tab, set] = useTab<{
-    outputs: Print[];
+    outputs: Result[];
     busy: boolean;
   }>(w.space, () => ({ outputs: [], busy: false }));
   const current = useRef(w.active.id);
@@ -18,7 +18,7 @@ export function usePosterRuns(
     set((old) => ({ ...old, busy: true }));
     report("");
     try {
-      if (!demo) throw Error("Missing demo runner");
+      if (!demo) throw Error("Missing browser runtime");
       const items = await demo.run(w.active.doc);
       set((old) => ({
         ...old,

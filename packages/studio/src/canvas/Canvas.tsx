@@ -1,7 +1,6 @@
 import { loopIds } from "../graph/loops.js";
 import { cableInspection } from "../execution/trace.js";
 import { RoutingControls } from "../nodes/Routing.js";
-import { PdfPreview } from "../results/PdfPreview.js";
 import { SavedFile, saveExtensions } from "../results/Results.js";
 import { DebugButton } from "../execution/RunPanel.js";
 import type { Queue } from "../execution/useQueue.js";
@@ -24,6 +23,10 @@ import { demo, server, catalog, describe } from "../host/host.js";
 import { type Socket, type Block } from "@maduser/aldente/graph";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "../graph/useProject.js";
+const PdfPreview =
+  import.meta.env.MODE === "poster"
+    ? undefined
+    : (await import("../results/PdfPreview.js")).PdfPreview;
 const inks: Record<string, string> = {
   "Maduser\\Aldente\\Graph\\NodeError": "#ff827f",
   string: "#c6a2ff",
@@ -134,7 +137,7 @@ export function Canvas({
               </button>
             )
           )}
-          {n.type === "preview_pdf_v1" && !n.collapsed && (
+          {PdfPreview && n.type === "preview_pdf_v1" && !n.collapsed && (
             <PdfPreview
               key={preview?.id}
               url={

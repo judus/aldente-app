@@ -1,3 +1,4 @@
+import { dataNodes } from "./data.js";
 import type { Control, Socket, Spec } from "@maduser/aldente/graph";
 export const schemes = {
   Fjord: ["#0d3045", "#3282a1", "#ffad6b", "#75ddf5"],
@@ -104,4 +105,5 @@ export const catalog: Record<string, Spec> = {
     outputs: [],
     controls: [],
   },
+  ...dataNodes,
 };

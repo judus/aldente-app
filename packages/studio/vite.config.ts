@@ -20,9 +20,7 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   resolve: { dedupe: ["react", "react-dom", "zod"] },
-  server: {
-    proxy: { "/runs": process.env.ALDENTE_RUNNER ?? "http://127.0.0.1:8010" },
-  },
+
   worker: {
     format: "es",
     rollupOptions: { output: { entryFileNames: "assets/worker-[hash].js" } },

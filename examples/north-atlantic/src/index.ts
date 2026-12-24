@@ -1,6 +1,7 @@
-import { z } from "zod";
+import { evaluate } from "./data.js";
 import {
-  accepts,
+  type Scene,
+  type Block,
   graphEngine,
   find,
   type Project,
@@ -14,8 +15,9 @@ export const { parse } = engine;
 const { compile, describe } = engine;
 export type Poster = Partial<Record<Signal, Values>>;
 export function execute(doc: Project) {
-  const g = compile(doc);
-  const { values } = describe(doc);
+  return artwork(compile(doc), describe(doc).values);
+}
+function artwork(g: Scene, values: (n: Block) => Values) {
   return g.nodes
     .filter((n) => n.type === "print")
     .map((n) => {
@@ -28,32 +30,22 @@ export function execute(doc: Project) {
       return { id: n.id, poster };
     });
 }
-export function readResults(raw: unknown) {
-  const result = z
-    .array(
-      z.strictObject({
-        id: z.string().min(1),
-        poster: z.strictObject({
-          text: z.unknown().optional(),
-          waves: z.unknown().optional(),
-          palette: z.unknown().optional(),
-        }),
-      }),
+// Only the inexpensive artwork preview runs while dragging controls.
+// Explicit runs evaluate the entire document in the browser worker.
+export function run(doc: Project) {
+  const graph = compile(doc);
+  const { values } = describe(doc);
+  for (const cable of graph.cables) {
+    if (
+      find(graph, cable.to.node).type === "print" &&
+      find(graph, cable.from.node).type === "for_each_v1"
     )
-    .max(500)
-    .parse(raw);
-  for (const { poster } of result)
-    for (const [signal, v] of Object.entries(poster)) {
-      const spec = catalog[signal];
-      if (!spec) throw Error("Unknown signal");
-      const { controls } = spec;
-      if (
-        !v ||
-        typeof v !== "object" ||
-        Object.keys(v).length !== controls.length ||
-        controls.some((c) => !accepts(c, Reflect.get(v, c.key)))
-      )
-        throw Error("Invalid render output");
-    }
-  return result as { id: string; poster: Poster }[];
+      throw Error(
+        "Print preview needs a poster layer. Use JSON encode to inspect a collection.",
+      );
+  }
+  const results = [...artwork(graph, values), ...evaluate(graph, values)];
+  if (!results.length)
+    throw Error("Add a Print preview or Output text node before running.");
+  return results;
 }

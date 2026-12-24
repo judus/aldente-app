@@ -9,17 +9,9 @@ export default defineConfig({
     viewport: { width: 1480, height: 920 },
     channel: process.env.PW_CHANNEL ?? "chrome",
   },
-  webServer: [
-    {
-      command: "node ../../examples/north-atlantic/dist/server.js",
-      env: { PORT: "8011" },
-      port: 8011,
-    },
-    {
-      command:
-        "vite preview --outDir dist-demo --host 127.0.0.1 --port 3411 --strictPort",
-      env: { ALDENTE_RUNNER: "http://127.0.0.1:8011" },
-      url: "http://127.0.0.1:3411",
-    },
-  ],
+  webServer: {
+    command:
+      "vite preview --outDir dist-demo --host 127.0.0.1 --port 3411 --strictPort",
+    url: "http://127.0.0.1:3411",
+  },
 });

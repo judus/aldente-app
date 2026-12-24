@@ -15,6 +15,10 @@ import "@maduser/aldente/editor.css";
 import { graphEngine } from "@maduser/aldente/graph";
 ```
 
+## Browser-only demo
+
+Run `npm ci` and `npm start` for local development. `npm run bundle:demo` builds a private distribution of the static example, including the editor, local workflow storage, a browser worker and sample workflows. The public site consumes that archive independently of Laravel.
+
 ## Connected Studio
 
 Provide a dedicated page containing a single `#root` with `data-aldente="/aldente"` and a `meta[name=csrf-token]` containing the session token. The backend sets `data-source-editor` and `data-workflow-keys` on the root only when those capabilities are enabled. Server authorization remains mandatory.
@@ -28,7 +32,7 @@ Use a modern browser bundler with CSS imports and module workers. The Laravel pa
 
 ## Develop and release
 
-Use Node 24, npm and Chrome. Run `npm ci` and `npm run check` at the repository root. Start the local poster example with `npm start`. The browser suites use ports 3411, 3412 and 8011. Set `PW_CHANNEL=chromium` to use an installed Playwright Chromium.
+Use Node 24, npm and Chrome. Run `npm ci` and `npm run check` at the repository root. Start the local poster example with `npm start`. The browser suites use ports 3411 and 3412. Set `PW_CHANNEL=chromium` to use an installed Playwright Chromium.
 
 `npm run build` writes the connected build into `packages/studio/dist/`. `npm pack` creates the npm archive with the three public modules and this build. Include the hidden `.vite/` manifest when transporting the build directory. The release metadata records the package version and API revision. No PHP checkout is required to build.
 

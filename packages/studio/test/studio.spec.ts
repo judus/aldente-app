@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".aldente-card")).toHaveCount(4);
   await expect(page.locator(".react-flow__edge")).toHaveCount(3);
 });
-test("live edits, history, persistence and remote output", async ({
+test("live edits, history, persistence and local output", async ({
   page: p,
 }) => {
   const title = p.getByLabel("Title", { exact: true });
@@ -228,7 +228,9 @@ test("search by shortcut, keyboard navigation, Escape and editing text", async (
   await p.keyboard.press("Space");
   const modal = p.getByRole("dialog", { name: "Add node" });
   await expect(modal.getByLabel("Search nodes")).toBeFocused();
-  await expect(modal.locator(".entry")).toHaveCount(4);
+  await expect(
+    modal.locator(".entry").filter({ hasText: "Palette" }),
+  ).toHaveCount(1);
   await p.keyboard.press("ArrowDown");
   await p.keyboard.press("Enter");
   await expect(p.locator(".chosen .aldente-header")).toHaveText("Palette");
@@ -247,8 +249,11 @@ test("empty output drop adds a compatible sink and its cable as one edit", async
 }) => {
   await dropCable(p, outType, 910, 190);
   const picker = p.locator(".pop");
-  await expect(picker.locator(".entry")).toHaveCount(1);
-  await expect(picker.locator(".entry")).toContainText("Print preview");
+  await expect(picker.locator(".entry")).toHaveCount(2);
+  await expect(picker.locator(".entry")).toContainText([
+    "Print preview",
+    "For EachReturn",
+  ]);
   await expect(picker.getByLabel("Search nodes")).toBeFocused();
   await p.keyboard.press("Enter");
   await expect(p.locator(".chosen .poster")).toContainText("Atlantic");
@@ -262,13 +267,16 @@ test("reverse drop preserves the occupied input until selection and supports und
 }) => {
   await dropCable(p, inText, 540, 220);
   const picker = p.locator(".pop");
-  await expect(picker.locator(".entry")).toHaveCount(1);
-  await expect(picker.locator(".entry")).toContainText("Text layer");
+  await expect(picker.locator(".entry")).toHaveCount(2);
+  await expect(picker.locator(".entry")).toContainText([
+    "Text layer",
+    "For EachSend",
+  ]);
   await p.keyboard.press("Escape");
   await expect(p.locator(".aldente-card")).toHaveCount(4);
   await expect(p.locator(outType)).toHaveAttribute("data-connected", "true");
   await dropCable(p, inText, 540, 220);
-  await picker.locator(".entry button").click();
+  await picker.getByRole("button", { name: "Text layer Type" }).click();
   await expect(p.locator(".aldente-card")).toHaveCount(5);
   await expect(p.locator(outType).first()).toHaveAttribute(
     "data-connected",
