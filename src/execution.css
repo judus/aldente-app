@@ -200,3 +200,32 @@ small[data-state="completed_with_errors"] {
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+button[aria-label="Trace execution"][aria-pressed="true"] {
+  background: #21445c;
+  color: #7ee4ff;
+}
+.wg-card:has([data-inspected="skipped"]):not(:hover, .chosen) {
+  opacity: 0.5;
+}
+.wg-card:has([data-inspected="executed"]) {
+  box-shadow: 0 0 0 1px #48bdac;
+}
+.trace-view {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.trace-view select {
+  width: 100%;
+  margin: 6px 0;
+  background: #192430;
+  color: inherit;
+  padding: 5px;
+}
+.trace-view summary {
+  cursor: pointer;
+  padding-block: 5px;
+}
+.trace-view pre {
+  white-space: pre-wrap;
+}

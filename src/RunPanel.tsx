@@ -1,4 +1,11 @@
-import { Pause, Play, StepForward, Square, ChevronDown } from "lucide-react";
+import {
+  Activity,
+  Pause,
+  Play,
+  StepForward,
+  Square,
+  ChevronDown,
+} from "lucide-react";
 import { active, type Queue } from "./useQueue.js";
 import { SavedFile } from "./Results.js";
 import { Output } from "./Panels.js";
@@ -15,6 +22,14 @@ export function RunBar({ q, w }: { q: Queue; w: Manager }) {
       : () => void q.submit();
   return (
     <>
+      <button
+        aria-label="Trace execution"
+        title="Trace new runs · Cache cable previews for 15 minutes"
+        aria-pressed={q.capture}
+        onClick={() => q.record(!q.capture)}
+      >
+        <Activity />
+      </button>
       <select
         className="exception-mode"
         title="Break on exception for new runs"
@@ -61,7 +76,9 @@ export function DebugButton({
   title: string;
 }) {
   const armed = Object.hasOwn(q.points, id) ? q.points[id] : undefined;
-  const here = q.here;
+  const here = q.matches ? q.here : undefined;
+  const outcome = here?.capture ? undefined : here?.trace[id];
+  const observed = q.observations.get(id);
   const current = here?.node === id || here?.node?.startsWith(id + "/");
   const position = Object.entries(here?.inspection?.iteration ?? {}).find(
     ([send]) => send === id || send.startsWith(id + "/"),
@@ -77,7 +94,8 @@ export function DebugButton({
       title={hint + " · " + title}
       aria-label={hint + " " + title}
       aria-pressed={!!armed}
-      data-outcome={here?.trace[id]}
+      data-inspected={observed?.state}
+      data-outcome={observed?.state ?? outcome}
       data-live={current ? here?.status : undefined}
       className="breakpoint"
       onClick={() =>
@@ -85,20 +103,30 @@ export function DebugButton({
       }
     >
       {position && <span>{position}</span>}
-      {here?.trace[id] && !paused && <span>{here.trace[id]}</span>}
+      {observed ? (
+        <span>
+          {observed.ms === null ? observed.state : observed.ms + " ms"}
+        </span>
+      ) : (
+        outcome && !paused && <span>{outcome}</span>
+      )}
       {paused ? <Play /> : <Pause />}
     </button>
   );
 }
 
-function label(s: Session, path: string | null) {
+function label(
+  s: Session,
+  path: string | null,
+  spec: ReturnType<typeof describe>["spec"],
+) {
   if (!path) return "";
   let graph = s.doc.root;
   const names = [];
   for (const id of path.split("/")) {
     const node = graph.nodes.find((n) => n.id === id);
     if (!node) return path;
-    names.push(describe(s.doc).spec(node.type).title);
+    names.push(node.title ?? spec(node.type).title);
     const def = s.doc.definitions.find((d) => d.id === node.type);
     if (def) graph = def.graph;
   }
@@ -106,6 +134,13 @@ function label(s: Session, path: string | null) {
 }
 export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
   const run = q.run;
+  const { spec } = describe(s.doc);
+  const display = (id: string) => (q.matches ? label(s, id, spec) : id);
+  const outcomes = run?.capture
+    ? [...q.trace.nodes.values()]
+        .filter((e) => e.state !== "executed")
+        .map((e) => [e.node, e.state] as const)
+    : Object.entries(run?.trace ?? {});
   const jobs = q.rows.filter(active);
   const history = q.rows.filter((r) => !active(r));
   return (
@@ -117,15 +152,78 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
             {run.status.replaceAll("_", " ")} · {run.done}/{run.total}
           </small>
           <strong>{run.name}</strong>
+          {!q.matches && (
+            <small>
+              Run snapshot differs or was queued in another session. Canvas
+              trace hidden.
+            </small>
+          )}
+          {q.requested && !run.capture && !active(run) && (
+            <small>Trace expired or unavailable.</small>
+          )}
+          {run.capture && (
+            <div className="trace-view">
+              {run.capture.limited && (
+                <small>
+                  Trace limit reached. Later events are unavailable.
+                </small>
+              )}
+              {!!q.trace.paths.size && (
+                <label>
+                  Iteration
+                  <select
+                    aria-label="Inspect iteration"
+                    value={q.trace.key}
+                    onChange={(e) => q.choose(e.target.value)}
+                  >
+                    {[...q.trace.paths].map(([key, path]) => (
+                      <option key={key} value={key}>
+                        {path
+                          .map(
+                            (i) =>
+                              display(i.loop) +
+                              " · " +
+                              (i.index + 1) +
+                              " / " +
+                              i.count,
+                          )
+                          .join(" → ")}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <details>
+                <summary>
+                  Execution trace · {run.capture.entries.length}
+                </summary>
+                {[...q.trace.nodes.values()].map((entry) => (
+                  <details key={entry.node}>
+                    <summary>
+                      {display(entry.node)} · {entry.state}{" "}
+                      {entry.ms !== null && entry.ms + " ms"}
+                    </summary>
+                    <pre>
+                      {JSON.stringify(
+                        { inputs: entry.inputs, outputs: entry.outputs },
+                        null,
+                        2,
+                      )}
+                    </pre>
+                  </details>
+                ))}
+              </details>
+            </div>
+          )}
           <progress value={run.done} max={run.total} />
           {run.node && (
             <p>
-              {run.phase} · {q.here ? label(s, run.node) : run.node}
+              {run.phase} · {display(run.node)}
             </p>
           )}
-          {Object.entries(run.trace).map(([id, state]) => (
+          {outcomes.map(([id, state]) => (
             <div className="outcome" data-outcome={state} key={id}>
-              {q.here ? label(s, id) : id} · {state}
+              {display(id)} · {state}
             </div>
           ))}
           {run.error && <p role="alert">{run.error}</p>}
@@ -173,9 +271,7 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
                 {Object.entries(values).map(([field, value]) => (
                   <div key={field}>
                     <small>
-                      {group === "iteration" && q.here
-                        ? label(s, field)
-                        : field}
+                      {group === "iteration" ? display(field) : field}
                       {group !== "iteration" && " · " + typeof value}
                     </small>
                     <pre>{String(value)}</pre>

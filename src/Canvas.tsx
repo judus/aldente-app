@@ -1,3 +1,5 @@
+import { loopIds } from "./loops.js";
+import { cableInspection } from "./trace.js";
 import { RoutingControls } from "./Routing.js";
 import { PdfPreview } from "./PdfPreview.js";
 import { SavedFile, saveExtensions } from "./Results.js";
@@ -69,6 +71,7 @@ export function Canvas({
     if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
     else s.open(n.type, n.id);
   }
+  const loops = loopIds(graph);
   const cards: Card[] = graph.nodes.map((n) => {
     const def = instance(graph, n);
     const v = values(n);
@@ -88,7 +91,11 @@ export function Canvas({
       title: n.title ?? def.title,
       headerAction:
         server && s.placed ? (
-          <DebugButton q={queue} title={def.title} id={s.address(n.id)} />
+          <DebugButton
+            q={queue}
+            title={n.title ?? def.title}
+            id={s.address(n.id)}
+          />
         ) : null,
       bottomPorts: def.bottomPorts,
       inputs: def.inputs.map((p) => {
@@ -145,9 +152,12 @@ export function Canvas({
           {n.type === "preview_text_v1" && (
             <pre className="node-preview nodrag">
               {String(
-                queue.here?.outputs.findLast(
-                  (o) => o.preview && o.id === s.address(n.id) + "/result",
-                )?.value ?? "Run to preview",
+                queue.here?.capture
+                  ? (queue.observations.get(s.address(n.id))?.outputs.result ??
+                      "Unavailable")
+                  : (queue.here?.outputs.findLast(
+                      (o) => o.preview && o.id === s.address(n.id) + "/result",
+                    )?.value ?? "Run to preview"),
               )}
             </pre>
           )}
@@ -233,6 +243,17 @@ export function Canvas({
         else inspect(id);
       }}
       onMove={(positions) => s.edit((g) => moveItems(g, positions))}
+      inspection={(c) =>
+        queue.observations.size
+          ? cableInspection(
+              queue.observations,
+              s.address,
+              loops,
+              c,
+              socket(graph, c.from, "outputs").signal,
+            )
+          : undefined
+      }
       hint={(c) => compatible(graph, c)}
       onConnect={(c) =>
         s.edit((g) => {

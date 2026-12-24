@@ -26,7 +26,19 @@ Both entry points use `@werft/graph-model` for workflow parsing, composition exp
 
 Connect a PDF renderer to Preview PDF, then connect that output to Save PDF. Queue the workflow and use the arrows and zoom controls inside the preview. Wait for review is on by default. Continue runs the next node with the same PDF. Cancel stops the run. Edit and Queue again to produce a different preview.
 
+## Routing inspection
+
+Import [Trace-SQLite.json](examples/Trace-SQLite.json) with Scratch (SQLite) enabled. Turn on **Trace execution** beside the exception selector, then **Queue**. Select the first iteration to see Use South run and Use Sand skip. On the second iteration they swap. Hover a cable for its value, open Execution trace for connected inputs and outputs, and check the combined output `["South","Sand"]`.
+
+Tracing starts off. The owner can see sensitive previews in the queue for 15 minutes from each pause or finish. Canvas overlays require an unchanged snapshot queued in this page session (up to 40 recent run IDs). After editing, undo to restore the matching graph or queue a new run. The iteration selector affects inspection, while published outputs and saved files belong to the whole run.
+
 ## Canvas layout
+
+Use **Select** to drag a rectangle across nodes. Shift adds to the selection. Drag a card by the header or empty space. Use **Pan** or middle-drag to move the camera. F fits the selection or scene. Space opens search.
+
+**Node appearance** sets an instance title or tints the selection. Reset restores the catalog defaults. **Frame selection** creates a group you can drag by its header. Double-click it to edit membership. Removing the frame keeps its nodes. **Add note** creates a plain text annotation. Titles, tints, frames and notes travel with workflow JSON. **Camera bookmarks** stay in the current workflow tab, per scene.
+
+**Auto arrange** previews the scene, selection, upstream or downstream nodes. Choose direction and gap, then apply in one undoable edit or cancel. Frames, their members, notes and nodes outside the scope stay in place. Compositions stay closed. Existing manual cable waypoints are preserved.
 
 Select a node and drag an edge or the lower-right handle. Double-click the handle to restore automatic sizing. Double-click a cable to insert a draggable waypoint. Double-click the point to remove it. Sizes and waypoints are undoable and travel with workflow exports and compositions.
 

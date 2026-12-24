@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { server, type Run, type RunDetail } from "./host.js";
+import { traceView } from "./trace.js";
+import { useEffect, useState, useRef, useMemo } from "react";
+import { server, type Run, type RunDetail, type CaptureEntry } from "./host.js";
 import { useTab, type Manager } from "./useWorkflows.js";
 import { message } from "./workflows.js";
 import type { Values, Project } from "@werft/graph-model";
@@ -29,6 +30,11 @@ export function useQueue(
   report: (m: string) => void,
   show: () => void,
 ) {
+  const [capture, record] = useState(false);
+  const snapshots = useRef(
+    new Map<string, { doc: string; capture: boolean }>(),
+  );
+  const [iteration, choose] = useState("");
   const [rows, setRows] = useState<Run[]>([]);
   const [selected, select] = useState<string>();
   const [detail, setDetail] = useState<RunDetail>();
@@ -75,8 +81,28 @@ export function useQueue(
   }, [selected, epoch]);
   const run = detail?.id === selected ? detail : undefined;
   const here = run?.workflow === file.id ? run : undefined;
+  const snapshot = here ? snapshots.current.get(here.id) : undefined;
+  const matches = useMemo(
+    () => snapshot !== undefined && snapshot.doc === JSON.stringify(file.doc),
+    [snapshot, file.doc],
+  );
+  const trace = useMemo(
+    () => traceView(run?.capture ?? null, iteration),
+    [run?.capture, iteration],
+  );
+  const observations = matches ? trace.nodes : new Map<string, CaptureEntry>();
+  useEffect(() => {
+    if (!run?.capture) return;
+    const id = run.id;
+    const timer = window.setTimeout(
+      () => setDetail((d) => (d?.id === id ? { ...d, capture: null } : d)),
+      Math.max(0, 1000 * run.capture.expires - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [run]);
   const live = here && active(here) ? here : undefined;
   function focus(id: string) {
+    choose("");
     select(id);
     hide(undefined);
     refresh();
@@ -91,6 +117,7 @@ export function useQueue(
     if (!server) return;
     try {
       const result = await server.enqueue({
+        capture,
         workflow: file.id,
         name: file.name,
         document: file.doc,
@@ -106,6 +133,12 @@ export function useQueue(
       });
       report("");
       options(false);
+      const snapshot = { doc: JSON.stringify(file.doc), capture };
+      for (const id of result.ids) snapshots.current.set(id, snapshot);
+      for (const id of snapshots.current.keys()) {
+        if (snapshots.current.size <= 40) break;
+        snapshots.current.delete(id);
+      }
       focus(result.id);
     } catch (error) {
       report(message(error));
@@ -135,6 +168,13 @@ export function useQueue(
     if (live) void command("breakpoints", live.id, { node, phase: value });
   }
   return {
+    capture,
+    record,
+    matches,
+    requested: !!snapshot?.capture,
+    observations,
+    trace,
+    choose,
     rows,
     selected,
     run,

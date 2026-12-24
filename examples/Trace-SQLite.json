@@ -1,0 +1,253 @@
+{
+  "format": 1,
+  "definitions": [],
+  "root": {
+    "nodes": [
+      {
+        "id": "query",
+        "type": "database_query_v1",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "values": {
+          "sql": "SELECT 'North' AS name UNION ALL SELECT 'Sea'"
+        }
+      },
+      {
+        "id": "loop",
+        "type": "for_each_v1",
+        "position": {
+          "x": 400,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "encode",
+        "type": "json_encode_v1",
+        "position": {
+          "x": 800,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "output",
+        "type": "output_text_v1",
+        "position": {
+          "x": 1200,
+          "y": 0
+        },
+        "values": {}
+      },
+      {
+        "id": "extract",
+        "type": "json_extract_v1",
+        "position": {
+          "x": 400,
+          "y": 280
+        },
+        "values": {
+          "pointer": "/name"
+        }
+      },
+      {
+        "id": "index",
+        "type": "integer_v1",
+        "position": {
+          "x": 0,
+          "y": 480
+        },
+        "values": {
+          "value": 0
+        }
+      },
+      {
+        "id": "first",
+        "type": "compare_v1",
+        "position": {
+          "x": 400,
+          "y": 500
+        },
+        "values": {}
+      },
+      {
+        "id": "route",
+        "type": "if_else_v1",
+        "position": {
+          "x": 800,
+          "y": 350
+        },
+        "values": {}
+      },
+      {
+        "id": "south",
+        "type": "map_v1",
+        "position": {
+          "x": 1200,
+          "y": 250
+        },
+        "values": {
+          "fallback": "South"
+        },
+        "title": "Use South",
+        "tint": "#2b645c"
+      },
+      {
+        "id": "sand",
+        "type": "map_v1",
+        "position": {
+          "x": 1200,
+          "y": 630
+        },
+        "values": {
+          "fallback": "Sand"
+        },
+        "title": "Use Sand",
+        "tint": "#815531"
+      },
+      {
+        "id": "join",
+        "type": "merge_v1",
+        "position": {
+          "x": 1600,
+          "y": 420
+        },
+        "values": {}
+      }
+    ],
+    "cables": [
+      {
+        "from": {
+          "node": "query",
+          "port": "rows"
+        },
+        "to": {
+          "node": "loop",
+          "port": "collection"
+        }
+      },
+      {
+        "from": {
+          "node": "loop",
+          "port": "send"
+        },
+        "to": {
+          "node": "extract",
+          "port": "document"
+        }
+      },
+      {
+        "from": {
+          "node": "loop",
+          "port": "results"
+        },
+        "to": {
+          "node": "encode",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "encode",
+          "port": "json"
+        },
+        "to": {
+          "node": "output",
+          "port": "text"
+        }
+      },
+      {
+        "from": {
+          "node": "index",
+          "port": "result"
+        },
+        "to": {
+          "node": "first",
+          "port": "left"
+        }
+      },
+      {
+        "from": {
+          "node": "loop",
+          "port": "index"
+        },
+        "to": {
+          "node": "first",
+          "port": "right"
+        }
+      },
+      {
+        "from": {
+          "node": "first",
+          "port": "result"
+        },
+        "to": {
+          "node": "route",
+          "port": "condition"
+        }
+      },
+      {
+        "from": {
+          "node": "extract",
+          "port": "text"
+        },
+        "to": {
+          "node": "route",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "route",
+          "port": "true"
+        },
+        "to": {
+          "node": "south",
+          "port": "key"
+        }
+      },
+      {
+        "from": {
+          "node": "route",
+          "port": "false"
+        },
+        "to": {
+          "node": "sand",
+          "port": "key"
+        }
+      },
+      {
+        "from": {
+          "node": "south",
+          "port": "result"
+        },
+        "to": {
+          "node": "join",
+          "port": "a"
+        }
+      },
+      {
+        "from": {
+          "node": "sand",
+          "port": "result"
+        },
+        "to": {
+          "node": "join",
+          "port": "b"
+        }
+      },
+      {
+        "from": {
+          "node": "join",
+          "port": "result"
+        },
+        "to": {
+          "node": "loop",
+          "port": "return"
+        }
+      }
+    ]
+  }
+}

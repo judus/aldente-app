@@ -65,7 +65,7 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
     DB_DATABASE: join(dir, "test.sqlite"),
     DB_URL: "",
     SESSION_DRIVER: "cookie",
-    CACHE_STORE: "array",
+    CACHE_STORE: "file",
     LOG_CHANNEL: "stderr",
     VIEW_COMPILED_PATH: dir,
     APP_CONFIG_CACHE: join(dir, "config.php"),
@@ -1009,12 +1009,18 @@ final class PdfFixture implements Graph\NodeInterface
     ],
   );
   const checkRows = async (pause = false) => {
-    if (pause) await button(q, "Pause after JSON Extract").click();
+    if (pause) {
+      await button(q, "Trace execution").click();
+      await button(q, "Pause after JSON Extract").click();
+    }
     await button(q, "Queue").click();
     if (pause) {
       for (const row of ["1 / 2", "2 / 2"]) {
         await expect(q.locator(".monitor")).toContainText(row);
         await expect(header("For Each")).toContainText(row);
+        await expect(
+          q.getByLabel("Inspect iteration").locator("option:checked"),
+        ).toContainText(row);
         await button(q, "Continue").click();
       }
     }
@@ -1022,7 +1028,10 @@ final class PdfFixture implements Graph\NodeInterface
       '["North","Sea"]',
     );
     await expect(q.locator(".monitor")).toContainText("completed · 5/5");
-    if (pause) await button(q, "Remove breakpoint JSON Extract").click();
+    if (pause) {
+      await button(q, "Remove breakpoint JSON Extract").click();
+      await button(q, "Trace execution").click();
+    }
     await button(q, "Close panel").click();
     await button(q, "Fit graph").click();
   };
@@ -1058,8 +1067,18 @@ final class PdfFixture implements Graph\NodeInterface
       wire("encode", "json", "out", "text"),
     ],
   );
+  await button(q, "Auto arrange").click();
+  await button(q, "Apply layout").click();
+  await button(q, "Trace execution").click();
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText("[1,2,3]");
+  const nested = q.getByLabel("Inspect iteration");
+  await expect(nested.locator("option")).toHaveCount(6);
+  await nested.selectOption({ index: 1 });
+  await expect(nested.locator("option:checked")).toContainText(
+    "1 / 3 → For Each · 1 / 2",
+  );
+  await button(q, "Trace execution").click();
 
   await q
     .locator("input[type=file]")
@@ -1074,8 +1093,52 @@ final class PdfFixture implements Graph\NodeInterface
     "Auto · string",
   );
   await expect(selectCard.getByRole("switch")).toBeDisabled();
+  await button(q, "Trace execution").click();
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText(
     '["North","Sand"]',
   );
+  const iterations = q.getByLabel("Inspect iteration");
+  await expect(iterations.locator("option")).toHaveCount(2);
+  const cable = q.locator(".wg-segment title").filter({ hasText: "Sand" });
+  await expect(cable.first()).toBeAttached();
+  await iterations.selectOption({ index: 0 });
+  await expect(
+    q.locator(".wg-segment title").filter({ hasText: "North" }).first(),
+  ).toBeAttached();
+  await expect(selectCard.locator("[data-inspected=executed]")).toContainText(
+    "ms",
+  );
+  await q
+    .locator('.react-flow__node[data-id="match"] textarea')
+    .fill("Changed");
+  await expect(q.locator(".wg-segment title")).toHaveCount(0);
+  await q
+    .locator("input[type=file]")
+    .setInputFiles(resolve("examples/Trace-SQLite.json"));
+  await expect(q.getByRole("tab", { selected: true })).toContainText(
+    "Trace-SQLite",
+  );
+  await button(q, "Auto arrange").click();
+  await button(q, "Apply layout").click();
+  await button(q, "Fit graph").click();
+  await button(q, "Queue").click();
+  await expect(q.locator(".monitor .release pre")).toHaveText(
+    '["South","Sand"]',
+  );
+  const state = (id) =>
+    q.locator('.react-flow__node[data-id="' + id + '"] .breakpoint');
+  await expect(q.locator(".monitor .outcome")).toContainText("Use South");
+  await expect(state("south")).toHaveAttribute("data-inspected", "skipped");
+  await expect(state("sand")).toHaveAttribute("data-inspected", "executed");
+  await expect(
+    q.locator(".wg-segment title").filter({ hasText: "Inactive" }).first(),
+  ).toBeAttached();
+  await iterations.selectOption({ index: 0 });
+  await expect(state("south")).toHaveAttribute("data-inspected", "executed");
+  await expect(q.locator(".monitor .outcome")).toContainText("Use Sand");
+  await expect(state("sand")).toHaveAttribute("data-inspected", "skipped");
+  await expect(
+    q.locator(".wg-segment title").filter({ hasText: "South" }).first(),
+  ).toBeAttached();
 });

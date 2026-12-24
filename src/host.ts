@@ -158,7 +158,27 @@ const savedResult = z.object({
   sidecar: z.boolean(),
 });
 export type SavedResult = z.infer<typeof savedResult>;
+const observations = z.record(
+  name,
+  z.union([z.string(), z.number(), z.boolean()]),
+);
+const captureEntry = z.object({
+  node: name,
+  path: z.array(z.object({ loop: name, index: z.int(), count: z.int() })),
+  ms: z.number().nullable(),
+  state: z.enum(["executed", "skipped", "unhandled", "routed"]),
+  inputs: observations,
+  outputs: observations,
+});
+export type CaptureEntry = z.infer<typeof captureEntry>;
 const detail = summary.extend({
+  capture: z
+    .object({
+      entries: z.array(captureEntry),
+      limited: z.boolean(),
+      expires: z.int(),
+    })
+    .nullable(),
   trace: z.record(name, z.enum(["skipped", "routed", "unhandled"])),
   files: z.array(savedResult),
   pdfPreviews: z.array(z.object({ id: z.uuid(), node: name })),
@@ -261,7 +281,7 @@ export class StudioClient {
   }
   async enqueue(payload: unknown) {
     return z
-      .object({ id: z.uuid() })
+      .object({ id: z.uuid(), ids: z.array(z.uuid()) })
       .parse(await this.send("runs", "POST", payload));
   }
   async targets(document: unknown, inputs: unknown) {

@@ -156,6 +156,23 @@ export function Help() {
         beside the zoom controls. Hold Alt to bypass snapping.
       </p>
       <p>
+        Choose Node appearance to rename an instance or tint a selection. Frame
+        selection keeps members together. Double-click a frame header to edit
+        membership. Removing the frame keeps its nodes.
+      </p>
+      <p>
+        Add note and Camera bookmarks sit beside zoom. Bookmarks last for the
+        open tab. Auto arrange previews a layout before you apply it. Frames,
+        their members and notes stay put.
+      </p>
+      {server && (
+        <p>
+          Enable Trace execution before Queue. Pick a loop iteration in the
+          queue and hover cables to inspect values. Previews may contain
+          sensitive data and expire after 15 minutes.
+        </p>
+      )}
+      <p>
         Double-click a cable to add a waypoint. Drag it to reroute the cable.
         Double-click the point to remove it.
       </p>
