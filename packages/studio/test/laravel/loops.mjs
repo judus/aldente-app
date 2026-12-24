@@ -144,7 +144,7 @@ export async function checkLoops(page) {
 
   await page
     .locator("input[type=file]")
-    .setInputFiles(resolve("examples/Select-SQLite.json"));
+    .setInputFiles(resolve("examples/Select-SQLite.aldente.json"));
   await expect(page.getByRole("tab", { selected: true })).toContainText(
     "Select-SQLite",
   );
@@ -179,7 +179,7 @@ export async function checkLoops(page) {
   await expect(page.locator(".aldente-segment title")).toHaveCount(0);
   await page
     .locator("input[type=file]")
-    .setInputFiles(resolve("examples/Trace-SQLite.json"));
+    .setInputFiles(resolve("examples/Trace-SQLite.aldente.json"));
   await expect(page.getByRole("tab", { selected: true })).toContainText(
     "Trace-SQLite",
   );
