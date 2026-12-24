@@ -11,10 +11,11 @@ export { catalog, schemes } from "./catalog.js";
 
 const engine = graphEngine(catalog);
 export const { parse } = engine;
-const { compile, values } = engine;
+const { compile, describe } = engine;
 export type Poster = Partial<Record<Signal, Values>>;
 export function execute(doc: Project) {
   const g = compile(doc);
+  const { values } = describe(doc);
   return g.nodes
     .filter((n) => n.type === "print")
     .map((n) => {
@@ -22,7 +23,7 @@ export function execute(doc: Project) {
       for (const c of g.cables)
         if (c.to.node === n.id) {
           const source = find(g, c.from.node);
-          poster[source.type as Signal] = values(doc, source);
+          poster[source.type as Signal] = values(source);
         }
       return { id: n.id, poster };
     });
