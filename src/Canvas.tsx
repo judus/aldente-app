@@ -75,7 +75,7 @@ export function Canvas({
     const builtin = Object.hasOwn(catalog, n.type);
     const link = doc.definitions.find((d) => d.id === n.type)?.publication;
     const newer = availableUpdate(s.library, n.type, link);
-    const preview = queue.here?.pdfPreviews.find(
+    const preview = queue.here?.pdfPreviews.findLast(
       (p) => p.node === s.address(n.id),
     );
     const stored = queue.here?.files.find(
@@ -95,7 +95,9 @@ export function Canvas({
       size: n.size,
       collapsed: n.collapsed,
       minimum: { width: 220 },
-      tint: demo?.tints[n.type] ?? "#34496a",
+      tint:
+        demo?.tints[n.type] ??
+        (def.category === "Loops" ? "#255455" : "#34496a"),
       body: demo?.body(n, def, v, set, outputs) ?? (
         <>
           {link ? (
@@ -131,7 +133,7 @@ export function Canvas({
           {n.type === "preview_text_v1" && (
             <pre className="node-preview">
               {String(
-                queue.here?.outputs.find(
+                queue.here?.outputs.findLast(
                   (o) => o.preview && o.id === s.address(n.id) + "/result",
                 )?.value ?? "Run to preview",
               )}

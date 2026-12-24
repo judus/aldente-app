@@ -12,6 +12,7 @@ const socket = z.strictObject({
   id: name,
   label: name,
   signal: name,
+  alternatives: z.array(name).default([]),
 });
 const output = socket.extend({
   assignableTo: z.array(name),

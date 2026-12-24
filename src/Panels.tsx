@@ -173,6 +173,15 @@ export function Help() {
         selection to compose it. Double-click a local composition header to edit
         its definition.
       </p>
+      {catalog.loop_send_v1 && (
+        <p>
+          Add For Each to create Send → Yield → Return. Connect a collection or
+          JSON array to Send. Insert your processing nodes between Item and
+          Yield. Route an active branch into Continue to skip an item or Break
+          to stop. For side effects only, connect No yield directly to Return.
+          Right-click Send to collapse the loop into a reusable composition.
+        </p>
+      )}
       <p>
         Right-click a local composition and choose Save to composition library.
         Insert a linked version from the library in any workflow. Click its

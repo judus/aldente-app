@@ -943,4 +943,78 @@ final class PdfFixture implements Graph\NodeInterface
   await button(q, "Apply").click();
   await button(q, "Queue").click();
   await expect(q.locator(".monitor .release pre")).toHaveText("Mapped");
+
+  await button(q, "New workflow").click();
+  await button(q, "Add node").click();
+  await q.getByLabel("Search nodes").fill("For Each");
+  await q.getByLabel("Search nodes").press("Enter");
+  await expect(q.locator(".wg-card")).toHaveCount(3);
+  await expect(q.locator(".react-flow__edge")).toHaveCount(2);
+  const header = (text) => q.locator(".wg-header").filter({ hasText: text });
+  const collapse = async () => {
+    await header("For Each").click({
+      button: "right",
+      position: { x: 50, y: 15 },
+    });
+    await button(q, "Collapse loop into composition").click();
+    await q.getByLabel("Composition name").fill("Process rows");
+    await button(q, "Create").click();
+    await expect(header("Process rows")).toBeVisible();
+  };
+  await collapse();
+  await expect(q.locator(".wg-card")).toHaveCount(1);
+  await expect(q.locator(".wg-card")).toContainText("Collection");
+  await expect(q.locator(".wg-card")).toContainText("Results");
+  await importGraph(
+    "Loop rows",
+    [
+      block("db", "database_query", 0, 0, {
+        sql: "SELECT 'North' AS name UNION ALL SELECT 'Sea'",
+      }),
+      block("send", "loop_send", 340, 0),
+      block("pick", "json_extract", 680, 0, { pointer: "/name" }),
+      block("yield", "loop_yield", 1020, 0),
+      block("end", "loop_return", 1360, 0),
+      block("encode", "json_encode", 1700, 0),
+      block("out", "output_text", 2040, 0),
+    ],
+    [
+      wire("db", "rows", "send", "collection"),
+      wire("send", "item", "pick", "document"),
+      wire("pick", "text", "yield", "value"),
+      wire("yield", "batch", "end", "batch"),
+      wire("end", "results", "encode", "value"),
+      wire("encode", "json", "out", "text"),
+    ],
+  );
+  const checkRows = async (pause = false) => {
+    if (pause) await button(q, "Pause after JSON Extract").click();
+    await button(q, "Queue").click();
+    if (pause) {
+      for (const row of ["1 / 2", "2 / 2"]) {
+        await expect(q.locator(".monitor")).toContainText(row);
+        await expect(header("For Each")).toContainText(row);
+        await button(q, "Continue").click();
+      }
+    }
+    await expect(q.locator(".monitor .release pre")).toHaveText(
+      '["North","Sea"]',
+    );
+    await expect(q.locator(".monitor")).toContainText("completed · 7/7");
+    if (pause) await button(q, "Remove breakpoint JSON Extract").click();
+    await button(q, "Close panel").click();
+    await button(q, "Fit graph").click();
+  };
+  await button(q, "Fit graph").click();
+  await checkRows(true);
+  await collapse();
+  await expect(q.locator(".wg-card")).toHaveCount(4);
+  await checkRows();
+  await header("Process rows").click({
+    button: "right",
+    position: { x: 42, y: 12 },
+  });
+  await button(q, "Expand loop").click();
+  await expect(q.locator(".wg-card")).toHaveCount(7);
+  await checkRows();
 });

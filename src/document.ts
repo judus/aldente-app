@@ -1,3 +1,4 @@
+import { loopPorts } from "./loops.js";
 import { block, uid } from "./blocks.js";
 import { localize } from "./compositionLibrary.js";
 import {
@@ -69,6 +70,10 @@ export function compose(
     instance,
     parent,
   );
+  for (const { side, target } of loopPorts(inner)) {
+    if (!boundary[side].some((b) => same(b.target, target)))
+      boundary[side].push({ id: uid(), target });
+  }
   const parameters: Binding[] = [];
   if (parent) {
     Object.assign(parent, updated);

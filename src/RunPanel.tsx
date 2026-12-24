@@ -63,6 +63,9 @@ export function DebugButton({
   const armed = Object.hasOwn(q.points, id) ? q.points[id] : undefined;
   const here = q.here;
   const current = here?.node === id || here?.node?.startsWith(id + "/");
+  const position = Object.entries(here?.inspection?.iteration ?? {}).find(
+    ([send]) => send === id || send.startsWith(id + "/"),
+  )?.[1];
   const paused = current && here?.status === "paused";
   const hint = paused
     ? "Continue"
@@ -81,6 +84,7 @@ export function DebugButton({
         paused ? void q.command("resume") : q.toggle(id, armed ?? "after")
       }
     >
+      {position && <span>{position}</span>}
       {here?.trace[id] && !paused && <span>{here.trace[id]}</span>}
       {paused ? <Play /> : <Pause />}
     </button>
@@ -169,7 +173,10 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
                 {Object.entries(values).map(([field, value]) => (
                   <div key={field}>
                     <small>
-                      {field} · {typeof value}
+                      {group === "iteration" && q.here
+                        ? label(s, field)
+                        : field}
+                      {group !== "iteration" && " · " + typeof value}
                     </small>
                     <pre>{String(value)}</pre>
                   </div>

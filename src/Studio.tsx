@@ -69,6 +69,14 @@ import { definition, find } from "@werft/graph-model";
 import { NodePicker } from "./NodePicker.js";
 import { Canvas, cardWidth } from "./Canvas.js";
 import { connect, compose, duplicate, remove, unpack } from "./document.js";
+import {
+  addLoop,
+  loopMembers,
+  sendType,
+  returnType,
+  yieldType,
+  isLoop,
+} from "./loops.js";
 import { block } from "./blocks.js";
 import { download } from "./download.js";
 import { Output, Inspector, Help } from "./Panels.js";
@@ -87,6 +95,7 @@ type Menu = {
   screen: Point;
   at: Point;
   ids: string[];
+  target?: string;
   drop?: CableDrop;
   centered?: boolean;
 };
@@ -123,6 +132,8 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   const active = menu?.ids ?? s.ids;
   const single =
     active.length === 1 && active[0] ? find(s.graph, active[0]) : undefined;
+  const target =
+    menu?.target && s.graph.nodes.find((n) => n.id === menu.target);
   const editable = single && sourceName(single.type);
   const instance =
     single && !Object.hasOwn(catalog, single.type) ? single : undefined;
@@ -149,7 +160,16 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     if (!flow) return;
     const center = flow.toGraph(screenCenter());
     const drop = menu?.drop;
-    const width = cardWidth(type);
+    const scaffold =
+      type === sendType &&
+      catalog[yieldType] &&
+      catalog[returnType] &&
+      drop?.direction !== "input";
+    const spacing = cardWidth(type) + 56;
+    const gap = layout.snap
+      ? Math.ceil(spacing / layout.spacing) * layout.spacing
+      : spacing;
+    const width = cardWidth(type) + (scaffold && !drop ? gap * 2 : 0);
     const position = at ??
       menu?.at ?? { x: center.x - width / 2, y: center.y - 90 };
     const n = block(type, { ...position });
@@ -200,7 +220,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             : { from: drop.origin, to: end },
         );
       }
-      return [n.id];
+      return scaffold ? addLoop(g, n, gap) : [n.id];
     });
     popup(undefined);
   }
@@ -214,7 +234,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
     const at = api.current?.toGraph(point);
     if (!at) return;
     s.select(ids);
-    popup({ screen: point, at, ids });
+    popup({ screen: point, at, ids, ...(id ? { target: id } : {}) });
   }
   function removeNodes() {
     s.edit((g) => {
@@ -226,6 +246,16 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
   function copy() {
     s.edit((g) => duplicate(g, active, snapPoint({ x: 45, y: 55 }, layout)));
     popup(undefined);
+  }
+  function collapseLoop(id: string) {
+    popup(undefined);
+    try {
+      const members = loopMembers(s.graph, id);
+      s.select(members);
+      composeIds(members);
+    } catch (error) {
+      s.report(message(error));
+    }
   }
   function groupNodes() {
     composeIds(active);
@@ -642,6 +672,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                   Inspect
                 </button>
               )}
+              {target && target.type === sendType && (
+                <button onClick={() => collapseLoop(target.id)}>
+                  <Boxes /> Collapse loop into composition
+                </button>
+              )}
               {single && server && !instance && (
                 <button
                   onClick={() => {
@@ -741,7 +776,9 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
                     }}
                   >
                     <UnfoldVertical />
-                    Expand instance
+                    {isLoop(definition(s.doc, instance.type).graph)
+                      ? "Expand loop"
+                      : "Expand instance"}
                   </button>
                 </>
               )}
