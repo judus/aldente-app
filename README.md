@@ -42,7 +42,7 @@ Bindings and canvas preferences are local to this browser and apply across workf
 
 ## Canvas layout
 
-Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle individual nodes. Click empty space to clear the selection. Drag a card by the header or empty space on its body. F fits the selection or scene. Space opens search.
+Drag the canvas to pan. Shift-drag to box-select, or Shift-click to toggle individual nodes. Ctrl+A (⌘A on Mac) selects all nodes, frames and notes in the current graph, including items outside the viewport. Click empty space to clear the selection. Drag a card by the header or empty space on its body. F fits the selection or scene. Space opens search.
 
 **Alt-drag** a node or any member of a selection to place a copy. Hold Alt when starting the drag. The preview follows snapping. Drop to select the copies, or press Escape to cancel. Like Duplicate, it keeps incoming cables, copies internal connections and leaves outgoing cables on the originals. One undo removes the entire copy.
 

@@ -333,6 +333,11 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
       grid: () => preferences.update({ grid: !layout.grid }),
       guides: () => preferences.update({ guides: !layout.guides }),
       inspector: toggleInspector,
+      selectAll: () => {
+        popup(undefined);
+        window.getSelection()?.removeAllRanges();
+        s.select(items(s.graph).map((item) => item.id));
+      },
       cut: active.length ? () => capture("cut") : undefined,
       copy: active.length ? () => capture("copy") : undefined,
       paste: clip ? paste : undefined,

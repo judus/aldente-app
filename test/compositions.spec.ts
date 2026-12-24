@@ -473,3 +473,51 @@ test("a rejected cut preserves the graph and previous clipboard", async ({
   await p.keyboard.press("Control+v");
   await expect(header(p, "Text layer")).toHaveCount(1);
 });
+
+test("Select all respects text editing and the current composition", async ({
+  page: p,
+}) => {
+  const chosen = p.locator(".wg-card.chosen");
+  await header(p, "Palette").click();
+  await title(p).focus();
+  await p.keyboard.press("Control+a");
+  expect(
+    await title(p).evaluate((el: HTMLTextAreaElement) =>
+      el.value.slice(el.selectionStart, el.selectionEnd),
+    ),
+  ).toBe("North\nAtlantic");
+  await expect(chosen).toHaveCount(1);
+  await header(p, "Palette").click();
+  await p.keyboard.press("Control+a");
+  await expect(chosen).toHaveCount(4);
+  await expect(p.getByTitle("Undo")).toBeDisabled();
+  await header(p, "Wave field").click({ modifiers: ["Shift"] });
+  await expect(chosen).toHaveCount(3);
+  await group(p, "Trio");
+  await button(p, "Edit composition").click();
+  await expect(p.locator(".wg-card:visible")).toHaveCount(3);
+  await p.keyboard.press("Control+a");
+  await expect(chosen).toHaveCount(3);
+  await p.keyboard.press("Control+c");
+  await expect(p.getByTitle("Studio clipboard")).toHaveText("3 copied");
+});
+
+test("Select all includes frames, notes and offscreen nodes without duplicating members", async ({
+  page: p,
+}) => {
+  await header(p, "Palette").click();
+  await p.getByTitle("Frame selection").click();
+  await p.getByTitle("Add note").click();
+  await p.getByTitle("Zoom in").click();
+  await p.getByTitle("Zoom in").click();
+  await p.keyboard.press("Control+a");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(6);
+  await p.keyboard.press("Control+c");
+  await expect(p.getByTitle("Studio clipboard")).toHaveText("6 copied");
+  await button(p, "New workflow").click();
+  await p.keyboard.press("Control+a");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(0);
+  await p.keyboard.press("Control+v");
+  await expect(p.locator(".wg-card.chosen")).toHaveCount(6);
+  await expect(p.locator(".react-flow__edge")).toHaveCount(3);
+});
