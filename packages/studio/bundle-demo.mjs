@@ -11,7 +11,12 @@ writeFileSync(
       name: "@aldente-example/browser",
       private: true,
       version,
-      files: ["index.html", "assets", "font-licenses.txt"],
+      files: [
+        "index.html",
+        "assets",
+        "font-licenses.txt",
+        "typescript-notices.txt",
+      ],
     },
     null,
     2,
@@ -23,6 +28,17 @@ writeFileSync(
     .map((file) =>
       readFileSync(
         new URL("../../examples/cv-studio/assets/" + file, import.meta.url),
+        "utf8",
+      ),
+    )
+    .join("\n"),
+);
+writeFileSync(
+  new URL("typescript-notices.txt", target),
+  ["LICENSE.txt", "ThirdPartyNoticeText.txt"]
+    .map((file) =>
+      readFileSync(
+        new URL("../../node_modules/typescript/" + file, import.meta.url),
         "utf8",
       ),
     )

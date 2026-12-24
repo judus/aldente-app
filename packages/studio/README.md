@@ -15,7 +15,7 @@ Start at [main.tsx](src/main.tsx). [The host](src/host/host.ts) chooses a catalo
 | Document edits, undo and clipboard                 | [graph](src/graph)                                                                 |
 | Pointer actions, layout, menus and selection tools | [canvas](src/canvas)                                                               |
 | Node picker, fields, inspector and routing         | [nodes](src/nodes)                                                                 |
-| PHP source editor and templates                    | [source](src/source)                                                               |
+| CodeMirror editor and PHP templates                | [source](src/source)                                                               |
 | Publishing, version updates and local copies       | [compositions](src/compositions)                                                   |
 | Run queue, breakpoints and traces                  | [execution](src/execution)                                                         |
 | Output previews, saved files and workflow recovery | [results](src/results)                                                             |
@@ -45,6 +45,10 @@ npm start
 Open http://127.0.0.1:3410. The example build goes to `packages/studio/dist-demo/`.
 
 Start serves the browser demo with Vite on loopback. The release contains only static files. Serve the entire dist-demo directory over HTTPS or localhost. A bundled worker executes Run locally. The canvas previews artwork synchronously. Workflows and compositions live in IndexedDB and download links use browser blobs. Rebuild the graph and example packages after changing their TypeScript.
+
+## Custom TypeScript nodes
+
+See [authoring, installation and execution](src/browser/typescript/README.md) for the browser editor and a complete example. The static demo bundles the TypeScript language service for offline use. Its hosting policy must allow blob workers and local blob module imports.
 
 ## Studio build
 
