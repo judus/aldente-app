@@ -71,11 +71,20 @@ export function resultType(port: Socket, item: Socket): Socket {
     item,
     (t) => "list<" + t + ">",
   );
-  return { ...port, signal, assignableTo, ancestors, variable: true };
+  return {
+    ...port,
+    signal,
+    assignableTo,
+    ancestors,
+    variable: true,
+    ...(item.unresolved ? { unresolved: true as const } : {}),
+  };
 }
 
 export function matches(output: Socket, input: Socket) {
   return (
+    output.unresolved ||
+    input.unresolved ||
     input.signal === "$R" ||
     (input.signal === "list<list<$T>>" &&
       output.signal.startsWith("list<list<")) ||
@@ -103,8 +112,13 @@ export function specialize(
     return spec;
   }
   const sources: Socket[] = [];
+  let unresolved = false;
   for (const input of generic) {
     const ref = source(input.id);
+    if (ref?.unresolved) {
+      unresolved = true;
+      continue;
+    }
     if (!ref || ref.signal.includes("$T")) continue;
     if (input.signal === "list<list<$T>>") {
       if (!ref.signal.startsWith("list<list<"))
@@ -122,6 +136,10 @@ export function specialize(
     : [];
   if (first && !common.length) throw Error("No common input type");
   const typeOptions = first ? common : ["string", "int", "float", "bool"];
+  // A missing producer may be the only source of an explicit interface type.
+  // Preserve that choice without assuming its assignability.
+  if (!first && unresolved && node.asType && !typeOptions.includes(node.asType))
+    typeOptions.push(node.asType);
   if (node.asType && !typeOptions.includes(node.asType))
     throw Error("Invalid explicit socket type");
   const ancestors = first?.ancestors ?? [];
@@ -140,6 +158,8 @@ export function specialize(
   function bind(port: Socket): Socket {
     if (!port.signal.includes("$T")) return port;
     if (port.signal === "sequence<$T>") return { ...port, variable: true };
+    if (!first && unresolved)
+      return { ...port, variable: true, unresolved: true };
     const resolved: Socket = {
       ...port,
       variable: true,

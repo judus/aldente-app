@@ -5,9 +5,12 @@ import { definition, instantiate } from "./document.js";
 import { describeGraph } from "./describe.js";
 import { validateGraph } from "./validation.js";
 
-export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
-  const describe = (doc: Project) => describeGraph(catalog, doc);
-  const check = (doc: Project) => validateGraph(catalog, doc);
+export function graphEngine(
+  catalog: Readonly<Record<string, Spec>>,
+  mode: "strict" | "editing" = "strict",
+) {
+  const describe = (doc: Project) => describeGraph(catalog, doc, mode);
+  const check = (doc: Project) => validateGraph(catalog, doc, mode);
   function parse(raw: unknown) {
     const result = document.safeParse(raw);
     if (!result.success)
@@ -22,7 +25,7 @@ export function graphEngine(catalog: Readonly<Record<string, Spec>>) {
     return check(result.data);
   }
   function compile(doc: Project) {
-    check(doc);
+    validateGraph(catalog, doc, "strict");
     let g = doc.root;
     let item: Block | undefined;
     while ((item = g.nodes.find((n) => !Object.hasOwn(catalog, n.type)))) {

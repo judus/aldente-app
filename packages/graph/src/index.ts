@@ -1,3 +1,4 @@
+export { missingNodes } from "./missing.js";
 export { graphEngine } from "./engine.js";
 export {
   definition,
