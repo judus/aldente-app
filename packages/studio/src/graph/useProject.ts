@@ -5,9 +5,10 @@ import {
   prune,
   type Release,
 } from "../compositions/compositionLibrary.js";
-import { parse, check } from "../host/host.js";
+import { parse, check, catalog } from "../host/host.js";
 import {
   definition,
+  missingNodes,
   find,
   type Project,
   type Scene,
@@ -43,6 +44,13 @@ export function useProject(w: Manager) {
   }));
   const { doc } = w.active;
   const locked = frozen(doc);
+  const { missing, affected } = missingNodes(catalog, doc);
+  const blocked = missing.size
+    ? "Missing " +
+      (missing.size === 1 ? "node" : "nodes") +
+      " · " +
+      [...missing].join(", ")
+    : "";
   const { ids, path, instances } = tab;
   const state = { doc, ids, path, instances };
   const key = path.at(-1) ?? "";
@@ -148,6 +156,9 @@ export function useProject(w: Manager) {
     doc,
     graph,
     library: w.space.releases,
+    missing,
+    affected,
+    blocked,
     locked,
     makeLocal: (id: string) =>
       edit((g, d) => {

@@ -211,7 +211,7 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             <span>Add node</span>
           </button>
           {server ? (
-            <RunBar q={q} w={w} />
+            <RunBar q={q} w={w} blocked={s.blocked} />
           ) : running ? (
             <>
               {review ? (
@@ -231,7 +231,12 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
               </button>
             </>
           ) : (
-            <button className="run" onClick={run}>
+            <button
+              className="run"
+              onClick={run}
+              disabled={!!s.blocked}
+              title={s.blocked}
+            >
               <Play size={15} fill="currentColor" />
               Run
             </button>
@@ -397,15 +402,21 @@ export function Studio({ storage }: { storage: WorkflowStorage }) {
             {clip.action === "cut" ? "cut" : "copied"}
           </span>
         )}
-        <TargetWarning
-          doc={s.doc}
-          footer
-          fitKeys={keys(shortcuts.map, "fit").map(formatKey).join(" or ")}
-          revision={q.rows
-            .filter((item) => item.workflow === w.active.id)
-            .map((item) => item.id + item.status)
-            .join(",")}
-        />
+        {s.blocked ? (
+          <strong className="missing-summary" role="status" title={s.blocked}>
+            {s.blocked}
+          </strong>
+        ) : (
+          <TargetWarning
+            doc={s.doc}
+            footer
+            fitKeys={keys(shortcuts.map, "fit").map(formatKey).join(" or ")}
+            revision={q.rows
+              .filter((item) => item.workflow === w.active.id)
+              .map((item) => item.id + item.status)
+              .join(",")}
+          />
+        )}
         <small>
           {w.issue
             ? "Storage error"

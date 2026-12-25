@@ -25,6 +25,7 @@ export type Control = { key: string; label: string; connectable?: boolean } & (
   | { kind: "menu" | "cycle"; options: string[]; initial: string }
 );
 export type Socket = {
+  unresolved?: true;
   id: string;
   label: string;
   signal: string;
@@ -37,6 +38,8 @@ export type Socket = {
   group?: string | null;
 };
 export type Spec = {
+  /** Exposed controls whose implementation is unavailable in the editor. */
+  unresolvedParameters?: string[];
   bottomPorts?: string[];
   error?: Socket;
   routing?: { kind: "inputs" | "cases" | "map"; rows: Route[] } | null;

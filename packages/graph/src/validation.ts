@@ -48,16 +48,21 @@ export function accepts(c: Control, v: unknown) {
 export function validateGraph(
   catalog: Readonly<Record<string, Spec>>,
   doc: Project,
+  mode: "strict" | "editing",
 ) {
   unique(doc.definitions);
-  const { spec, instance, compatible } = describeGraph(catalog, doc);
+  const { missing, spec, instance, compatible } = describeGraph(
+    catalog,
+    doc,
+    mode,
+  );
   const counts = new Map<string, number>();
   const active = new Set<string>();
   function sizeOf(g: Scene): number {
     unique(g.nodes);
     let count = 0;
     for (const n of g.nodes) {
-      if (!Object.hasOwn(catalog, n.type)) {
+      if (!Object.hasOwn(catalog, n.type) && !missing.has(n.type)) {
         if (active.has(n.type)) throw Error("Recursive composition");
         active.add(n.type);
         const size =
@@ -98,7 +103,9 @@ export function validateGraph(
         loops.add(n.id);
         connect(n.id, n.id + "#done");
       }
+      if (missing.has(n.type)) continue;
       for (const [k, v] of Object.entries(n.values)) {
+        if (s.unresolvedParameters?.includes(k)) continue;
         const field = need(
           s.controls.find((c) => c.key === k),
           "Unknown property",
@@ -155,7 +162,8 @@ export function validateGraph(
     }
     for (const side of ["inputs", "outputs", "parameters"] as const) {
       for (const b of doc.interface[side]) {
-        const s = instance(doc.root, find(doc.root, b.target.node));
+        const node = find(doc.root, b.target.node);
+        const s = instance(doc.root, node);
         if (
           side === "outputs" &&
           s.outputs.some((p) => p.id === b.target.port && p.errorPort)
@@ -170,7 +178,9 @@ export function validateGraph(
           throw Error("Return belongs inside the loop");
         const exists =
           side === "parameters"
-            ? s.controls.some((c) => c.key === b.target.port)
+            ? missing.has(node.type) ||
+              s.unresolvedParameters?.includes(b.target.port) ||
+              s.controls.some((c) => c.key === b.target.port)
             : s[side].some((p) => p.id === b.target.port);
         if (!exists)
           throw Error("Remove the workflow binding for " + b.id + " first.");

@@ -1,3 +1,4 @@
+import { missingNodes, placeholder } from "./missing.js";
 import { configured, specialize, matches, resultType } from "./instance.js";
 import {
   same,
@@ -11,7 +12,13 @@ import { definition, find, instantiate, need } from "./document.js";
 export function describeGraph(
   catalog: Readonly<Record<string, Spec>>,
   doc: Project,
+  mode: "strict" | "editing",
 ) {
+  const missing =
+    mode === "editing" ? missingNodes(catalog, doc).missing : new Set<string>();
+  const owners = new WeakMap<Scene, Definition>();
+  for (const d of doc.definitions) owners.set(d.graph, d);
+
   const specs = new Map(Object.entries(catalog));
   const visiting = new Set<string>();
   function ports(d: Definition, g: Scene, side: "inputs" | "outputs") {
@@ -24,16 +31,26 @@ export function describeGraph(
   function spec(type: string): Spec {
     const known = specs.get(type);
     if (known) return known;
+    if (missing.has(type)) return placeholder(type);
     const d = definition(doc, type);
     if (visiting.has(type)) throw Error("Recursive composition");
     visiting.add(type);
-    const controls = d.parameters.map((b) => {
+    const unresolvedParameters: string[] = [];
+    const controls = d.parameters.flatMap((b) => {
       const n = find(d.graph, b.target.node);
+      const child = spec(n.type);
+      if (
+        missing.has(n.type) ||
+        child.unresolvedParameters?.includes(b.target.port)
+      ) {
+        unresolvedParameters.push(b.id);
+        return [];
+      }
       const c = need(
-        spec(n.type).controls.find((x) => x.key === b.target.port),
+        child.controls.find((x) => x.key === b.target.port),
         "Missing parameter",
       );
-      return { ...c, key: b.id };
+      return [{ ...c, key: b.id }];
     });
     const result = {
       title: d.name,
@@ -41,6 +58,7 @@ export function describeGraph(
       inputs: ports(d, d.graph, "inputs"),
       outputs: ports(d, d.graph, "outputs"),
       controls,
+      ...(unresolvedParameters.length ? { unresolvedParameters } : {}),
     };
     visiting.delete(type);
     specs.set(type, result);
@@ -62,12 +80,13 @@ export function describeGraph(
     for (const input of base.inputs) {
       if (!input.variable) continue;
       const ref = source(input.id);
-      if (!ref || ref.signal === "$T") continue;
+      if (!ref || (ref.signal === "$T" && !ref.unresolved)) continue;
       const e = target(d.inputs, input.id);
       inputs.set(e.node + "." + e.port, ref);
     }
     if (!inputs.size) return base;
     const child = instantiate(d, n);
+    owners.set(child, d);
     bindings.set(child, inputs);
     for (const cable of child.cables) {
       if (!compatible(child, cable))
@@ -82,6 +101,16 @@ export function describeGraph(
   function instance(g: Scene, n: Block): Spec {
     const known = instances.get(n);
     if (known) return known;
+    if (missing.has(n.type)) {
+      const result = placeholder(
+        n.type,
+        n.id,
+        g,
+        g === doc.root ? doc.interface : owners.get(g),
+      );
+      instances.set(n, result);
+      return result;
+    }
     if (resolving.has(n)) throw Error("Circular connection");
     resolving.add(n);
     const base = configured(spec(n.type), n);
@@ -189,5 +218,13 @@ export function describeGraph(
       spec(n.type).controls.map((c) => [c.key, value(n, c.key)]),
     );
   }
-  return { values, spec, instance: displayed, port, compatible, candidates };
+  return {
+    missing,
+    values,
+    spec,
+    instance: displayed,
+    port,
+    compatible,
+    candidates,
+  };
 }

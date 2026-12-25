@@ -290,6 +290,20 @@ footer {
   padding: 0 18px;
   flex: none;
 }
+.missing-type,
+.missing-summary {
+  color: #ff999f;
+  overflow-wrap: anywhere;
+}
+.missing-summary {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.stored-values {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 footer b {
   font: 13px monospace;
   color: var(--blue);
