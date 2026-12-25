@@ -6,8 +6,8 @@ import {
   InputSlot,
   type Card,
   type Cable,
-} from "@maduser/aldente/editor";
-import "@maduser/aldente/editor.css";
+} from "@maduser/aldente-app/editor";
+import "@maduser/aldente-app/editor.css";
 function Demo() {
   const [value, set] = useState(3);
   const [enabled, setEnabled] = useState(false);

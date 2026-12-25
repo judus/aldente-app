@@ -1,6 +1,6 @@
 # AlDente Graph Model
 
-This package owns the workflow document format, control and socket types, composition expansion, connection rules and validation for TypeScript consumers. It imports the structural transforms from `@maduser/aldente/compositions`. It has no built-in nodes, rendering or execution backend.
+This package owns the workflow document format, control and socket types, composition expansion, connection rules and validation for TypeScript consumers. It imports the structural transforms from `@maduser/aldente-app/compositions`. It has no built-in nodes, rendering or execution backend.
 
 Build and test from the repository root with `npm ci` and `npm run check`.
 

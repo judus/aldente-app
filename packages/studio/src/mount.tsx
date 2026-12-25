@@ -1,6 +1,16 @@
+import "@maduser/aldente-app/editor.css";
+import "./app/studio.css";
+import "./workflows/workflows.css";
+
+import type { BrowserHost } from "./host/BrowserHost.js";
+export let browserHost: BrowserHost | undefined;
+let mounted = false;
 import { createRoot } from "react-dom/client";
 import { StrictMode } from "react";
-export function mountStudio() {
+export function mountStudio(host?: BrowserHost) {
+  if (mounted) throw Error("Studio is already mounted");
+  mounted = true;
+  browserHost = host;
   const root = document.getElementById("root");
   if (!root) throw Error("Missing root");
   const app = createRoot(root);

@@ -6,7 +6,7 @@ import {
   type Block,
   type Spec,
   type Route,
-} from "@maduser/aldente/graph";
+} from "@maduser/aldente-app/graph";
 import { Modal } from "../shared/Modal.js";
 import type { Session } from "../graph/useProject.js";
 import "./routing.css";

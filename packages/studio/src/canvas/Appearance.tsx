@@ -2,7 +2,7 @@ import { Palette } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "../shared/Modal.js";
 import type { Session } from "../graph/useProject.js";
-import { find } from "@maduser/aldente/graph";
+import { find } from "@maduser/aldente-app/graph";
 import { describe } from "../host/host.js";
 
 const colours = [

@@ -1,24 +1,6 @@
 import { defineConfig } from "vite";
-export default defineConfig(({ mode }) => ({
-  plugins: [
-    {
-      name: "studio-dependencies",
-      apply: (_, env) => env.command === "build" && env.mode !== "poster",
-      generateBundle(_, bundle) {
-        for (const file of Object.values(bundle)) {
-          if (file.type !== "chunk") continue;
-          for (const id of file.moduleIds) {
-            if (
-              /\/(src\/(poster|browser)|(?:cv-studio|north-atlantic)\/dist|@aldente-example\/(?:poster|cv-studio))\//.test(
-                id,
-              )
-            )
-              this.error("Poster module included in Studio: " + id);
-          }
-        }
-      },
-    },
-  ],
+export default defineConfig({
+  define: { "import.meta.env.ALDENTE_CONNECTED": "true" },
   resolve: { dedupe: ["react", "react-dom", "zod"] },
 
   worker: {
@@ -27,16 +9,8 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     target: "es2022",
-    // The npm consumer rebundles the module graph and gives chunks new names.
-    // Keep CSS explicit and let that bundler generate its own preload URLs.
-    ...(mode === "poster" ? {} : { modulePreload: false, cssCodeSplit: false }),
+    cssCodeSplit: false,
     rollupOptions: {
-      ...(mode === "poster"
-        ? {}
-        : {
-            input: ["index.html", "src/mount.tsx"],
-            preserveEntrySignatures: "strict" as const,
-          }),
       output: {
         manualChunks(id) {
           if (
@@ -57,4 +31,4 @@ export default defineConfig(({ mode }) => ({
       },
     },
   },
-}));
+});

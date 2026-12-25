@@ -1,4 +1,4 @@
-import { Field, InputSlot } from "@maduser/aldente/editor";
+import { Field, InputSlot } from "@maduser/aldente-app/editor";
 import {
   accepts,
   isHexColor,
@@ -7,7 +7,7 @@ import {
   type Control,
   type Values,
   type Scene,
-} from "@maduser/aldente/graph";
+} from "@maduser/aldente-app/graph";
 import { useState, type ReactNode } from "react";
 import "./controls.css";
 

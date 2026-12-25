@@ -1,9 +1,11 @@
-import type { Print } from "../poster/Gallery.js";
 import { download } from "../shared/download.js";
 import { demo } from "../host/host.js";
 import type { ScalarResult } from "../host/apiSchemas.js";
-import type { Effect } from "@maduser/aldente/runtime";
-export type Result = ScalarResult | Print | Extract<Effect, { kind: "file" }>;
+import type { Effect } from "@maduser/aldente-app/graph";
+export type Result =
+  | ScalarResult
+  | { id: string; display: unknown }
+  | Extract<Effect, { kind: "file" }>;
 export function Output({
   item,
   index,
@@ -62,5 +64,5 @@ export function Output({
       </article>
     );
   if (!demo) throw Error("Unexpected output type");
-  return <demo.Gallery item={item} index={index} show={show} />;
+  return <demo.Gallery data={item.display} index={index} show={show} />;
 }

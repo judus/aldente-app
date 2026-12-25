@@ -1,4 +1,4 @@
-import type { Installed } from "../browser/typescript/schema.js";
+import type { Installed } from "../host/BrowserHost.js";
 import {
   restoreLibrary,
   encodeRelease,
@@ -44,7 +44,7 @@ export async function openBrowserStorage(blocked: () => void) {
       if (oldVersion === 2) {
         const migrate = (raw: unknown) => {
           if (raw === null) return;
-          const doc = raw as import("@maduser/aldente/graph").Project;
+          const doc = raw as import("@maduser/aldente-app/graph").Project;
           for (const scene of [
             doc.root,
             ...doc.definitions.map((d) => d.graph),

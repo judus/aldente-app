@@ -1,4 +1,4 @@
-import { expand } from "@maduser/aldente/compositions";
+import { expand } from "@maduser/aldente-app/compositions";
 import type { Spec } from "./catalog.js";
 import { document, workflowBytes, type Project, type Block } from "./schema.js";
 import { definition, instantiate } from "./document.js";

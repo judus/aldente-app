@@ -12,9 +12,9 @@ import {
   Search,
   Waves,
 } from "lucide-react";
-import type { CableDrop } from "@maduser/aldente/editor";
+import type { CableDrop } from "@maduser/aldente-app/editor";
 import { catalog, describe, editor, sourceName } from "../host/host.js";
-import { type Project } from "@maduser/aldente/graph";
+import { type Project } from "@maduser/aldente-app/graph";
 import type { Session } from "../graph/useProject.js";
 
 const icons = {

@@ -48,3 +48,11 @@ export type Spec = {
   controls: Control[];
   layout?: Layout[];
 };
+
+/** Events emitted by a local execution host. */
+export type Effect =
+  | { kind: "preview"; id: string; value: string | Uint8Array }
+  | { kind: "output" | "log"; id: string; title: string; value: string }
+  | { kind: "file"; id: string; path: string; data: Blob; sidecar?: string }
+  | { kind: "review"; id: string }
+  | { kind: "display"; id: string; value: unknown };

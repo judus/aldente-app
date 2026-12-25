@@ -22,7 +22,7 @@ import {
   nodeDensities,
   type LayoutOptions,
   type Arrangement,
-} from "@maduser/aldente/editor";
+} from "@maduser/aldente-app/editor";
 import { z } from "zod";
 import "./layout.css";
 

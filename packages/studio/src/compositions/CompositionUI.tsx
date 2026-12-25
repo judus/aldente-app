@@ -5,7 +5,7 @@ import {
   definition,
   type Definition,
   type Block,
-} from "@maduser/aldente/graph";
+} from "@maduser/aldente-app/graph";
 import {
   latest,
   versions,

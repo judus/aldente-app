@@ -4,7 +4,7 @@ import {
   target,
   type Endpoint,
   type Cable,
-} from "@maduser/aldente/compositions";
+} from "@maduser/aldente-app/compositions";
 import type { Socket, Spec } from "./catalog.js";
 import type { Project, Scene, Block, Values, Definition } from "./schema.js";
 import { definition, find, instantiate, need } from "./document.js";

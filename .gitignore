@@ -3,5 +3,6 @@ dist/
 playwright-report/
 test-results/
 .env*
-dist-demo/
 *.tgz
+/packages/studio/lib/
+dist-demo/

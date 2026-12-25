@@ -12,8 +12,11 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
 import "./pdf.css";
 import { Modal } from "../shared/Modal.js";
 
+import { demo } from "../host/host.js";
 const local =
-  import.meta.env.MODE === "poster" ? await import("./localPdf.js") : undefined;
+  !import.meta.env.ALDENTE_CONNECTED && demo
+    ? await import("./localPdf.js")
+    : undefined;
 export function PdfPreview({
   url,
   bytes,

@@ -11,11 +11,11 @@ import {
   find,
   type Project,
   type Scene,
-} from "@maduser/aldente/graph";
+} from "@maduser/aldente-app/graph";
 import { scene, items } from "./document.js";
 import { message } from "../shared/message.js";
 import { useTab, type Manager } from "../workflows/useWorkflows.js";
-import type { Viewport } from "@maduser/aldente/editor";
+import type { Viewport } from "@maduser/aldente-app/editor";
 
 type Position = { path: string[]; instances: string[]; ids: string[] };
 type State = Position & { doc: Project };

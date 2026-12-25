@@ -1,6 +1,6 @@
 import { control, layout, nodeType } from "./nodeSchemas.js";
 import { z } from "zod";
-import { route } from "@maduser/aldente/graph";
+import { route } from "@maduser/aldente-app/graph";
 
 export const name = z.string().min(1);
 const socket = z.strictObject({

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { maxTextLength, isHexColor, type Layout } from "@maduser/aldente/graph";
+import {
+  maxTextLength,
+  isHexColor,
+  type Layout,
+} from "@maduser/aldente-app/graph";
 const name = z.string().min(1);
 export const nodeType = z
   .string()

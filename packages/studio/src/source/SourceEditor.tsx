@@ -1,6 +1,5 @@
 import { download } from "../shared/download.js";
-import type { NodeLibrary } from "../browser/typescript/library.js";
-import type { TypeScriptSession } from "../browser/typescript/language.js";
+import type { NodeLibrary, Compiler } from "../host/BrowserHost.js";
 import type { Workspace } from "../workflows/workflows.js";
 import { template } from "./nodeTemplate.js";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -181,7 +180,7 @@ function Editor({
   close,
   add,
 }: Omit<Props, "name"> & { file: Draft; imported: boolean }) {
-  const compiler = useRef<TypeScriptSession>(null);
+  const compiler = useRef<Compiler>(null);
   const parent = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const [saved, setSaved] = useState(file);

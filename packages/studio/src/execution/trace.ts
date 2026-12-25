@@ -1,6 +1,6 @@
-import { loopLink } from "@maduser/aldente/graph";
+import { loopLink } from "@maduser/aldente-app/graph";
 import type { CaptureEntry, RunDetail } from "../host/apiSchemas.js";
-import type { Cable } from "@maduser/aldente/editor";
+import type { Cable } from "@maduser/aldente-app/editor";
 
 export function traceView(data: RunDetail["capture"], selected: string) {
   const paths = new Map<string, CaptureEntry["path"]>();

@@ -1,12 +1,12 @@
-import type { Project, Scene } from "@maduser/aldente/graph";
+import type { Project, Scene } from "@maduser/aldente-app/graph";
 import {
   gridStep,
   snapPoint,
   type Bounds,
   type LayoutOptions,
   type Point,
-} from "@maduser/aldente/editor";
-import { translateCable } from "@maduser/aldente/compositions";
+} from "@maduser/aldente-app/editor";
+import { translateCable } from "@maduser/aldente-app/compositions";
 import { uid } from "./blocks.js";
 import {
   selectedDefinitions,

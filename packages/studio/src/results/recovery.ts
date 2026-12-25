@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { crc32, workflowBytes, type Values } from "@maduser/aldente/graph";
+import { crc32, workflowBytes, type Values } from "@maduser/aldente-app/graph";
 
 // tEXt stores an ASCII JSON document with escaped Unicode. No image decoding is needed.
 const signature = [137, 80, 78, 71, 13, 10, 26, 10];

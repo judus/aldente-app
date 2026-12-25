@@ -1,4 +1,4 @@
-import type { Project, Values } from "@maduser/aldente/graph";
+import type { Project, Values } from "@maduser/aldente-app/graph";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,

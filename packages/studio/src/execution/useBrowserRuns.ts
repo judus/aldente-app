@@ -1,7 +1,7 @@
 import { createContext, useEffect, useRef } from "react";
 import type { Result } from "../results/Output.js";
-import type { Project } from "@maduser/aldente/graph";
-import type { Poster } from "@aldente-example/poster";
+import type { Project } from "@maduser/aldente-app/graph";
+
 import { demo } from "../host/host.js";
 import { message } from "../shared/message.js";
 import { useTab, type Manager } from "../workflows/useWorkflows.js";
@@ -57,7 +57,7 @@ export function useBrowserRuns(
             }));
             break;
           case "display":
-            results.push({ id: e.id, poster: e.value as Poster });
+            results.push({ id: e.id, display: e.value });
             break;
           default:
             results.push(e);

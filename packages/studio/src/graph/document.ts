@@ -1,4 +1,4 @@
-import { moveCable, type Point } from "@maduser/aldente/editor";
+import { moveCable, type Point } from "@maduser/aldente-app/editor";
 import { loopPorts } from "./loops.js";
 import { block, uid } from "./blocks.js";
 import { localize } from "../compositions/compositionLibrary.js";
@@ -9,7 +9,7 @@ import {
   rebind,
   type Scene,
   type Project,
-} from "@maduser/aldente/graph";
+} from "@maduser/aldente-app/graph";
 import {
   extract,
   expand,
@@ -17,7 +17,7 @@ import {
   type Cable,
   type Endpoint,
   type Binding,
-} from "@maduser/aldente/compositions";
+} from "@maduser/aldente-app/compositions";
 export function scene(doc: Project, key: string): Scene {
   return key ? definition(doc, key).graph : doc.root;
 }

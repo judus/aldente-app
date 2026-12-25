@@ -10,11 +10,11 @@ A controlled React 19 graph editor with a DOM face for each node. The applicatio
 
 Run `npm ci` and `npm run check` from the repository root with Node 24 and Chrome.
 
-Import `@maduser/aldente/editor.css` once and give the editor a parent with nonzero height. The CSS entry imports React Flow’s base styles.
+Import `@maduser/aldente-app/editor.css` once and give the editor a parent with nonzero height. The CSS entry imports React Flow’s base styles.
 
 ```tsx
-import { Editor, type Card, type Cable } from "@maduser/aldente/editor";
-import "@maduser/aldente/editor.css";
+import { Editor, type Card, type Cable } from "@maduser/aldente-app/editor";
+import "@maduser/aldente-app/editor.css";
 
 const cards: Card[] = [
   {
@@ -67,7 +67,7 @@ Pass a `layout` based on `defaultLayout` for independent grid visibility, spacin
 
 ## Optional composition operations
 
-The `@maduser/aldente/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).
+The `@maduser/aldente-app/compositions` subpath is pure TypeScript with no React or DOM dependency. `extract` returns the induced inner graph, transformed outer graph, public input and output bindings and updated enclosing bindings. `expand` inlines one occurrence with fresh IDs and returns endpoint remappers. These operations share unchanged values. Treat input data as immutable. Apply instance parameters, validate recursion and commit atomically in the consumer. See [round trip tests](test/compositions.test.mjs).
 
 ### Pointer tools
 

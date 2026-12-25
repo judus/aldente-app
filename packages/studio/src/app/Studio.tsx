@@ -47,7 +47,7 @@ import {
 } from "lucide-react";
 import { useLayoutPreferences } from "../canvas/LayoutTools.js";
 import { demo, editor, server } from "../host/host.js";
-import { definition } from "@maduser/aldente/graph";
+import { definition } from "@maduser/aldente-app/graph";
 import { NodePicker } from "../nodes/NodePicker.js";
 import { compose } from "../graph/document.js";
 import { download } from "../shared/download.js";
@@ -58,10 +58,9 @@ import { useProject } from "../graph/useProject.js";
 import { useCanvasActions } from "../canvas/useCanvasActions.js";
 import { CanvasMenu } from "../canvas/CanvasMenu.js";
 import { CanvasWorkspace } from "../canvas/CanvasWorkspace.js";
-const SourceEditor =
-  import.meta.env.MODE === "poster"
-    ? (await import("../source/SourceEditor.js")).default
-    : lazy(() => import("../source/SourceEditor.js"));
+const SourceEditor = demo
+  ? (await import("../source/SourceEditor.js")).default
+  : lazy(() => import("../source/SourceEditor.js"));
 type Panel =
   | "Saved files"
   | "Run queue"

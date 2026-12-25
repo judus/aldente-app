@@ -7,7 +7,7 @@ import {
   type EditorAPI,
   type LayoutOptions,
   type Point,
-} from "@maduser/aldente/editor";
+} from "@maduser/aldente-app/editor";
 import { cardWidth } from "./Canvas.js";
 import {
   copySelection,

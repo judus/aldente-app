@@ -7,7 +7,7 @@ import type { Queue } from "../execution/useQueue.js";
 import { availableUpdate } from "../compositions/compositionLibrary.js";
 import { duplicate } from "../graph/selection.js";
 import { moveItems, items, connect } from "../graph/document.js";
-import type { CableDrop } from "@maduser/aldente/editor";
+import type { CableDrop } from "@maduser/aldente-app/editor";
 import { Controls, type SetField } from "../nodes/Controls.js";
 import { LocalPreviews } from "../execution/useBrowserRuns.js";
 import { useMemo, useContext } from "react";
@@ -18,10 +18,10 @@ import {
   type Viewport,
   type EditorAPI,
   type Point,
-} from "@maduser/aldente/editor";
-import { same } from "@maduser/aldente/compositions";
+} from "@maduser/aldente-app/editor";
+import { same } from "@maduser/aldente-app/compositions";
 import { demo, server, catalog, describe } from "../host/host.js";
-import { type Socket, type Block } from "@maduser/aldente/graph";
+import { type Socket, type Block } from "@maduser/aldente-app/graph";
 import { Boxes, ChevronRight, Link2 } from "lucide-react";
 import type { Session } from "../graph/useProject.js";
 import { PdfPreview } from "../results/PdfPreview.js";
@@ -64,8 +64,8 @@ export function Canvas({
   const { graph, doc } = s;
   const local = useContext(LocalPreviews);
   const { values, instance, compatible, port: socket } = describe(doc);
-  const outputs = useMemo(
-    () => demo?.execute({ ...doc, root: graph }) ?? [],
+  const body = useMemo(
+    () => demo?.cards({ ...doc, root: graph }),
     [doc, graph],
   );
   function open(n: Block) {
@@ -119,7 +119,7 @@ export function Canvas({
         n.tint ??
         demo?.tints[n.type] ??
         (def.category === "Loops" ? "#255455" : "#34496a"),
-      body: demo?.body(n, def, v, set, outputs) ?? (
+      body: body?.(n, def, v, set) ?? (
         <>
           {link ? (
             <button className="inside linked nodrag" onClick={() => open(n)}>
@@ -167,24 +167,7 @@ export function Canvas({
               )}
             </pre>
           )}
-          {demo && n.type === "yaml_document_v1" && (
-            <demo.ImportFile
-              kind="YAML"
-              loaded={!!v.yaml}
-              set={set}
-              connected={graph.cables.some(
-                (c) => c.to.node === n.id && c.to.port === "yaml",
-              )}
-            />
-          )}
-          {demo && n.type === "browser_png" && (
-            <demo.ImportFile
-              kind="PNG"
-              connected={false}
-              set={set}
-              loaded={!!v.base64}
-            />
-          )}
+          {demo?.beforeControls(n, graph, v, set)}
           <Controls
             inlineInputs
             spec={def}

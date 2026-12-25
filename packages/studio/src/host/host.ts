@@ -1,4 +1,5 @@
-import { graphEngine } from "@maduser/aldente/graph";
+import { browserHost } from "../mount.js";
+import { graphEngine } from "@maduser/aldente-app/graph";
 import { StudioClient } from "./StudioClient.js";
 function studioClient() {
   const base = document.getElementById("root")?.dataset.aldente;
@@ -9,9 +10,8 @@ function studioClient() {
       ?.content ?? "",
   );
 }
-const connected = import.meta.env.MODE !== "poster";
-export const server = connected ? await studioClient() : undefined;
-export const demo = connected ? undefined : await import("../browser/index.js");
+export const demo = browserHost;
+export const server = demo ? undefined : await studioClient();
 export const editor =
   demo?.nodes ??
   (document.getElementById("root")?.hasAttribute("data-source-editor")

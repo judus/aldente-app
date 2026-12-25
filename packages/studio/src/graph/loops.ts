@@ -1,4 +1,4 @@
-import { loopLink, type Scene } from "@maduser/aldente/graph";
+import { loopLink, type Scene } from "@maduser/aldente-app/graph";
 
 export const loopType = "for_each_v1";
 export function loopIds(graph: Scene) {

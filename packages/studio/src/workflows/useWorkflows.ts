@@ -22,7 +22,7 @@ import {
   type Workspace,
 } from "./workflows.js";
 import { parse } from "../host/host.js";
-import { type Values, type Project } from "@maduser/aldente/graph";
+import { type Values, type Project } from "@maduser/aldente-app/graph";
 
 export type Operation = "Save" | "Save As" | "Rename" | "Delete" | "Close";
 export function useWorkflows(storage: WorkflowStorage) {
