@@ -2,7 +2,7 @@
   "name": "@maduser/aldente-app",
   "version": "0.4.0",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "exports": {
     "./editor": "./packages/editor/dist/index.js",
     "./editor.css": "./packages/editor/src/style.css",

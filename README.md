@@ -36,3 +36,7 @@ Use Node 24, npm and Chrome. Run `npm ci` and `npm run check` at the repository 
 `npm run build` writes the connected build into `packages/studio/dist/`. `npm pack` creates the npm archive with the public modules and this build. Include the hidden `.vite/` manifest when transporting the build directory. The release metadata records the package version and API revision. No PHP checkout is required to build.
 
 To verify both repositories together, install the matching assets via `composer studio` in the sibling aldente-php checkout. Install the workbench dependencies there, then run `npm run check:php` here. This runs an isolated database, worker and browser test on port 8021.
+
+## License
+
+[MIT](LICENSE) © 2026 Julien Duseyau
