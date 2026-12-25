@@ -32,10 +32,28 @@ export async function checkServiceNodes(page) {
   await expect(page.locator(".aldente-waypoint")).toHaveCount(1);
   await database.locator(".aldente-header").dblclick();
   await expect(page.locator(".inspector")).toContainText("Database Query");
+  // Optional runtime details are plain text, even when they contain markup.
+  const routePattern = "**/runs/*";
+  const enrich = async (route) => {
+    const response = await route.fetch();
+    const run = await response.json();
+    const entry = run.capture?.entries.find((row) => row.node === "db");
+    if (entry)
+      entry.details = [{ title: "Tool calls", body: "<b>read only</b>" }];
+    await route.fulfill({ response, json: run });
+  };
+  await page.route(routePattern, enrich);
+  await button(page, "Trace execution").click();
   await button(page, "Queue").click();
   await expect(page.locator(".monitor .release pre")).toHaveText(
     "Studio " + "x".repeat(150),
   );
+  await button(page, "Inspect run · Database Query").click();
+  const dialog = page.getByRole("dialog", { name: "Run · Database Query" });
+  await expect(dialog).toContainText("<b>read only</b>");
+  await button(dialog, "Close").click();
+  await page.unroute(routePattern, enrich);
+  await button(page, "Trace execution").click();
   await expect(page.locator(".inspector")).toBeVisible();
   await button(page, "Close inspector").click();
   await importGraph(page, "Prompt", [block("ai", "ai_request", 0, 0)], []);

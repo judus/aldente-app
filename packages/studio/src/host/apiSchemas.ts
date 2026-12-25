@@ -103,6 +103,7 @@ const captureEntry = z.object({
   state: z.enum(["executed", "skipped", "unhandled", "routed"]),
   inputs: observations,
   outputs: observations,
+  details: z.array(z.object({ title: name, body: z.string() })).optional(),
 });
 export type CaptureEntry = z.infer<typeof captureEntry>;
 export const detail = summary.extend({

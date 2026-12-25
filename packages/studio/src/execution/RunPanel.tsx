@@ -32,7 +32,7 @@ export function RunBar({
     <>
       <button
         aria-label="Trace execution"
-        title="Trace new runs · Cache cable previews for 15 minutes"
+        title="Trace new runs · Cache previews, prompts and replies for 15 minutes"
         aria-pressed={q.capture}
         onClick={() => q.record(!q.capture)}
       >

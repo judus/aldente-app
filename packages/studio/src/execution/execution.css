@@ -226,3 +226,29 @@ button[aria-label="Trace execution"][aria-pressed="true"] {
 .trace-view pre {
   white-space: pre-wrap;
 }
+
+.run-details-button {
+  color: #86dcf9;
+  justify-content: center;
+}
+.run-details {
+  width: min(680px, 76vw);
+  max-height: 70vh;
+  overflow: auto;
+  padding: 4px 16px 16px;
+  color: #c3d5e8;
+}
+.run-details details {
+  border-bottom: 1px solid #334658;
+  padding: 8px 0;
+}
+.run-details summary {
+  cursor: pointer;
+  color: #86dcf9;
+}
+.run-details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  margin: 8px 0 2px;
+}
