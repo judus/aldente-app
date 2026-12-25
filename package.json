@@ -25,7 +25,7 @@
     "build": "npm run build:core && npm run build:studio",
     "format": "prettier --write .",
     "test:browser": "cd packages/editor && playwright test",
-    "check": "prettier --check . && eslint packages && npm run build && node --test packages/*/test/*.test.mjs && npm run test:browser",
+    "check": "prettier --check . && eslint packages .github/automation/*.mjs && npm run build && node --test .github/automation/*.test.mjs packages/*/test/*.test.mjs && npm run test:browser",
     "check:php": "cd packages/studio && node --test laravel.test.mjs",
     "prepare": "npm run build"
   },

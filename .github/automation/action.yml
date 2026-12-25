@@ -1,0 +1,70 @@
+name: AlDente package automation
+description: Run the package gate, propose an update, or publish a checked release
+inputs:
+  task:
+    description: check, publish, dependencies or a semantic version increment
+    required: true
+  preview:
+    description: Show changes without opening a PR
+    default: "true"
+  version:
+    description: Checked version for publication
+    default: ""
+  digest:
+    description: SHA-256 of the npm archive
+    default: ""
+outputs:
+  version:
+    description: Version when this change is a release
+    value: ${{ steps.gate.outputs.version }}
+  digest:
+    description: Checked npm archive digest
+    value: ${{ steps.gate.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+      if: inputs.task == 'check' || (inputs.task != 'publish' && contains(github.repository, 'aldente-php')) || github.repository == 'judus/aldente-laravel.maduser.net'
+      with:
+        php-version: "8.4"
+        extensions: gd, sqlite3, pdo_sqlite, mbstring, redis
+        coverage: none
+        tools: composer:v2
+    - name: Check package and integration
+      id: gate
+      if: inputs.task == 'check'
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: |
+        bash "$GITHUB_ACTION_PATH/gate.sh"
+        if [[ "$GITHUB_REPOSITORY" != judus/aldente-php ]]; then
+          echo "digest=$(sha256sum "$RUNNER_TEMP/package/"*.tgz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Prepare reviewed changes
+      if: inputs.task != 'check' && inputs.task != 'publish'
+      id: changes
+      shell: bash
+      env:
+        TASK: ${{ inputs.task }}
+      run: node "$GITHUB_ACTION_PATH/propose.mjs" "$TASK"
+    - name: Open pull request
+      if: steps.changes.outputs.branch && inputs.preview == 'false'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TITLE: ${{ steps.changes.outputs.title }}
+        BRANCH: ${{ steps.changes.outputs.branch }}
+      run: bash "$GITHUB_ACTION_PATH/open-pr.sh"
+    - name: Publish and verify release
+      if: inputs.task == 'publish'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
+        ARCHIVE_SHA: ${{ inputs.digest }}
+      run: bash "$GITHUB_ACTION_PATH/publish.sh"
