@@ -22,8 +22,9 @@ export function executionSnapshot(doc: Project): string {
     interface: doc.interface,
     root: executionScene(doc.root),
     definitions: doc.definitions.map(
-      ({ id, inputs, outputs, parameters, graph }) => ({
+      ({ id, name, inputs, outputs, parameters, graph }) => ({
         id,
+        name, // Repeat Until and agent tools can resolve a composition by name.
         inputs,
         outputs,
         parameters,

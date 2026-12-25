@@ -69,6 +69,7 @@ test("changes to signals, wiring, routing and interfaces invalidate the trace", 
     (d) =>
       (d.root.nodes[1].routes = [{ id: "yes", label: "Yes", value: "ok" }]),
     (d) => (d.root.cables[0].to.port = "other"),
+    (d) => (d.definitions[0].name = "Other review"),
     (d) => (d.definitions[0].graph.nodes[0].values.text = "Bye"),
     (d) =>
       d.definitions[0].outputs.push({
