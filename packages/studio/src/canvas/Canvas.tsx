@@ -156,11 +156,7 @@ export function Canvas({
                 bytes={value instanceof Uint8Array ? value : undefined}
                 url={
                   server && queue.here && preview
-                    ? server.base +
-                      "/runs/" +
-                      queue.here.id +
-                      "/previews/" +
-                      preview.id
+                    ? server.pdfPreviewUrl(queue.here.id, preview.id)
                     : undefined
                 }
               />

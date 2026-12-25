@@ -119,6 +119,7 @@ export const detail = summary.extend({
   pdfPreviews: z.array(z.object({ id: z.uuid(), node: name })),
   breakpoints: z.record(name, name),
   outputs: results,
+  inspectionTypes: z.record(name, z.record(name, name)).nullish(),
   inspection: z
     .record(
       name,

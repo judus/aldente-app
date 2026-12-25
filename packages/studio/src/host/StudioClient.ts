@@ -131,6 +131,9 @@ export class StudioClient {
   async queue() {
     return z.array(summary).parse(await this.send("runs", "GET"));
   }
+  pdfPreviewUrl(run: string, preview: string) {
+    return this.base + "/runs/" + run + "/previews/" + preview;
+  }
   async detail(id: string) {
     return detail.parse(await this.send("runs/" + id, "GET"));
   }

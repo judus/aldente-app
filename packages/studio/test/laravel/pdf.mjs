@@ -81,6 +81,7 @@ final class PdfFixture implements Graph\NodeInterface
   const previousResults = await results();
   const proof = page.locator(".pdf-preview");
   await expect(proof).toContainText("Queue to preview");
+  await button(page, "Trace execution").click();
   await button(page, "Queue").click();
   const monitor = page.locator(".monitor");
   await expect(monitor).toContainText("Review the PDF");
@@ -99,6 +100,40 @@ final class PdfFixture implements Graph\NodeInterface
   const initial = await width();
   await button(page, "Zoom in PDF").click();
   await expect.poll(width).toBeGreaterThan(initial);
+  const header = page
+    .locator(".aldente-header")
+    .filter({ hasText: "Preview PDF" });
+  await header.hover();
+  const box = await header.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    box.x + box.width / 2 - 30,
+    box.y + box.height / 2 + 75,
+    { steps: 8 },
+  );
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await header.boundingBox()).y)
+    .toBeGreaterThan(box.y + 25);
+  await button(page, "Collapse Preview PDF").click();
+  await expect(proof).toHaveCount(0);
+  await expect(monitor).toContainText("after · Preview PDF");
+  await expect(monitor).not.toContainText("Canvas trace hidden");
+  await expect(monitor).not.toContainText("document · string");
+  await expect(monitor).not.toContainText("pdf · string");
+  await button(monitor, "Open PDF preview").click();
+  const review = page.getByRole("dialog", { name: "Review PDF" });
+  await expect(review).toContainText("1 / 2");
+  await expect.poll(color).toEqual([255, 0, 0, 255]);
+  await button(review, "Next PDF page").click();
+  await expect.poll(color).toEqual([0, 0, 255, 255]);
+  await button(review, "Close").click();
+  await expect(review).toHaveCount(0);
+  await expect(monitor).toHaveAttribute("data-state", "paused");
+  expect(await results()).toEqual(previousResults);
+  await button(page, "Expand Preview PDF").click();
+  await button(page, "Trace execution").click();
   await button(page, "Cancel run").click();
   await expect(monitor).toContainText("cancelled");
   expect(await results()).toEqual(previousResults);
