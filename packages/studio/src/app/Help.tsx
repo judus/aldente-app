@@ -43,7 +43,9 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         <p>
           Enable Trace execution before Queue. Pick a loop iteration in the
           queue and hover cables to inspect values. Previews may contain
-          sensitive data and expire after 15 minutes.
+          sensitive data and expire after 15 minutes. You can rearrange the
+          graph while inspecting a trace. Changing values or connections hides
+          it.
         </p>
       )}
       <p>
@@ -140,7 +142,8 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
             Click a node’s pause icon to stop after execution. Right-click for a
             breakpoint before execution. Use Run queue to inspect values, step
             or continue. Cancellation takes effect between nodes and keeps
-            earlier writes.
+            earlier writes. At a PDF review pause, choose Open PDF preview in
+            the queue. Closing the preview leaves the workflow paused.
           </p>
           <p>
             Connect Preview text for an inline result, Output text for the

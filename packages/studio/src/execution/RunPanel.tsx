@@ -11,7 +11,8 @@ import { SavedFile } from "../results/Results.js";
 import { Output } from "../results/Output.js";
 import type { Manager } from "../workflows/useWorkflows.js";
 import type { Session } from "../graph/useProject.js";
-import { describe } from "../host/host.js";
+import { PdfReviewButton } from "../results/PdfPreview.js";
+import { describe, server } from "../host/host.js";
 import "./execution.css";
 
 export function RunBar({
@@ -32,7 +33,7 @@ export function RunBar({
     <>
       <button
         aria-label="Trace execution"
-        title="Trace new runs · Cache cable previews for 15 minutes"
+        title="Trace new runs · Cache previews, prompts and replies for 15 minutes"
         aria-pressed={q.capture}
         onClick={() => q.record(!q.capture)}
       >
@@ -148,6 +149,10 @@ function label(
 }
 export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
   const run = q.run;
+  const review =
+    run?.status === "paused" && run.phase === "after"
+      ? run.pdfPreviews.findLast((preview) => preview.node === run.node)
+      : undefined;
   const { spec } = describe(s.doc);
   const display = (id: string) => (q.matches ? label(s, id, spec) : id);
   const outcomes = run?.capture
@@ -168,8 +173,12 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
           <strong>{run.name}</strong>
           {!q.matches && (
             <small>
-              Run snapshot differs or was queued in another session. Canvas
-              trace hidden.
+              {!q.here
+                ? "This run belongs to another workflow."
+                : q.hasSnapshot
+                  ? "The workflow changed after this run was queued."
+                  : "This session has no snapshot for this run."}
+              {run.capture && " Canvas trace hidden."}
             </small>
           )}
           {q.requested && !run.capture && !active(run) && (
@@ -241,14 +250,15 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
             </div>
           ))}
           {run.error && <p role="alert">{run.error}</p>}
-          {run.status === "paused" &&
-            run.phase === "after" &&
-            run.pdfPreviews.some((p) => p.node === run.node) && (
-              <p>
-                Review the PDF on the canvas. Continue to run downstream nodes
-                or cancel to stop here.
-              </p>
-            )}
+          {review && server && (
+            <>
+              <p>Review the PDF before continuing. Cancel to stop here.</p>
+              <PdfReviewButton
+                key={review.id}
+                url={server.pdfPreviewUrl(run.id, review.id)}
+              />
+            </>
+          )}
           <div className="commands">
             {run.status === "paused" && (
               <>
@@ -282,15 +292,20 @@ export function RunPanel({ q, w, s }: { q: Queue; w: Manager; s: Session }) {
             Object.keys(values).length > 0 ? (
               <div key={group}>
                 <h4>{group}</h4>
-                {Object.entries(values).map(([field, value]) => (
-                  <div key={field}>
-                    <small>
-                      {group === "iteration" ? display(field) : field}
-                      {group !== "iteration" && " · " + typeof value}
-                    </small>
-                    <pre>{String(value)}</pre>
-                  </div>
-                ))}
+                {Object.entries(values).map(([field, value]) => {
+                  const type = run.inspectionTypes?.[group]?.[field];
+                  return (
+                    <div key={field}>
+                      <small>
+                        {group === "iteration" ? display(field) : field}
+                        {type && (
+                          <span title={type}> · {type.split("\\").at(-1)}</span>
+                        )}
+                      </small>
+                      <pre>{String(value)}</pre>
+                    </div>
+                  );
+                })}
               </div>
             ) : null,
           )}

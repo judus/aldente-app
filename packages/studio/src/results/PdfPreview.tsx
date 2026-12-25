@@ -6,6 +6,7 @@ import {
   Plus,
   Scan,
   Maximize2,
+  FileText,
 } from "lucide-react";
 import type { PDFDocumentProxy, getDocument } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?worker&url";
@@ -17,14 +18,29 @@ const local =
   !import.meta.env.ALDENTE_CONNECTED && demo
     ? await import("./localPdf.js")
     : undefined;
+export function PdfReviewButton({ url }: { url: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="review-pdf" onClick={() => setOpen(true)}>
+        <FileText /> Open PDF preview
+      </button>
+      {open && <PdfPreview url={url} closeReview={() => setOpen(false)} />}
+    </>
+  );
+}
+
 export function PdfPreview({
   url,
   bytes,
+  closeReview,
 }: {
   url: string | undefined;
-  bytes: Uint8Array | undefined;
+  bytes?: Uint8Array | undefined;
+  closeReview?: () => void;
 }) {
-  const [expanded, expand] = useState(false);
+  const [inlineExpanded, expand] = useState(false);
+  const expanded = !!closeReview || inlineExpanded;
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
   const [issue, setIssue] = useState("");
   const [page, turn] = useState(1);
@@ -197,13 +213,16 @@ export function PdfPreview({
       )}
     </div>
   );
-  return expanded ? (
-    <div className="pdf-preview nodrag">
-      <Modal title="Review PDF" close={() => expand(false)}>
-        {content}
-      </Modal>
-    </div>
+  if (!expanded) return content;
+  const review = (
+    <Modal title="Review PDF" close={closeReview ?? (() => expand(false))}>
+      {content}
+    </Modal>
+  );
+  // Reserve the inline viewer's space while its contents are in the dialog.
+  return closeReview ? (
+    review
   ) : (
-    content
+    <div className="pdf-preview nodrag">{review}</div>
   );
 }

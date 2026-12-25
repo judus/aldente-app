@@ -2,6 +2,7 @@ import { loopIds } from "../graph/loops.js";
 import { cableInspection } from "../execution/trace.js";
 import { RoutingControls } from "../nodes/Routing.js";
 import { SavedFile, saveExtensions } from "../results/Results.js";
+import { RunDetails } from "../execution/RunDetails.js";
 import { DebugButton } from "../execution/RunPanel.js";
 import type { Queue } from "../execution/useQueue.js";
 import { availableUpdate } from "../compositions/compositionLibrary.js";
@@ -155,11 +156,7 @@ export function Canvas({
                 bytes={value instanceof Uint8Array ? value : undefined}
                 url={
                   server && queue.here && preview
-                    ? server.base +
-                      "/runs/" +
-                      queue.here.id +
-                      "/previews/" +
-                      preview.id
+                    ? server.pdfPreviewUrl(queue.here.id, preview.id)
                     : undefined
                 }
               />
@@ -179,6 +176,10 @@ export function Canvas({
                 )}
               </pre>
             )}
+            <RunDetails
+              title={n.title ?? def.title}
+              entry={queue.observations.get(s.address(n.id))}
+            />
             {demo?.beforeControls(n, graph, v, set)}
             <Controls
               inlineInputs

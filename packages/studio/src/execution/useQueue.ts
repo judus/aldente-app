@@ -1,3 +1,4 @@
+import { executionSnapshot } from "./snapshot.js";
 import { traceView } from "./trace.js";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { server } from "../host/host.js";
@@ -84,7 +85,8 @@ export function useQueue(
   const here = run?.workflow === file.id ? run : undefined;
   const snapshot = here ? snapshots.current.get(here.id) : undefined;
   const matches = useMemo(
-    () => snapshot !== undefined && snapshot.doc === JSON.stringify(file.doc),
+    () =>
+      snapshot !== undefined && snapshot.doc === executionSnapshot(file.doc),
     [snapshot, file.doc],
   );
   const trace = useMemo(
@@ -134,7 +136,7 @@ export function useQueue(
       });
       report("");
       options(false);
-      const snapshot = { doc: JSON.stringify(file.doc), capture };
+      const snapshot = { doc: executionSnapshot(file.doc), capture };
       for (const id of result.ids) snapshots.current.set(id, snapshot);
       for (const id of snapshots.current.keys()) {
         if (snapshots.current.size <= 40) break;
@@ -172,6 +174,7 @@ export function useQueue(
     capture,
     record,
     matches,
+    hasSnapshot: !!snapshot,
     requested: !!snapshot?.capture,
     observations,
     trace,
