@@ -8,6 +8,7 @@ import { checkServiceNodes } from "./test/laravel/services.mjs";
 import { checkCustomControls } from "./test/laravel/controls.mjs";
 import { checkPdfReview } from "./test/laravel/pdf.mjs";
 import { checkRouting } from "./test/laravel/routing.mjs";
+import { checkMissingNodes } from "./test/laravel/missing.mjs";
 import { checkLoops } from "./test/laravel/loops.mjs";
 
 // One isolated installation, two browser profiles. Later steps exercise the
@@ -27,4 +28,5 @@ test("standalone Studio uses the Laravel package and survives a new browser prof
   await checkPdfReview(page, host);
   await checkRouting(page);
   await checkLoops(page);
+  await checkMissingNodes(page);
 });

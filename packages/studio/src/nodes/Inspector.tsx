@@ -2,7 +2,7 @@ import { AnnotationInspector } from "../canvas/Annotations.js";
 import { RoutingControls } from "./Routing.js";
 import { VersionInspector } from "../compositions/CompositionUI.js";
 import { Boxes } from "lucide-react";
-import { catalog, describe } from "../host/host.js";
+import { describe } from "../host/host.js";
 import { same } from "@maduser/aldente-app/compositions";
 import { definition, find } from "@maduser/aldente-app/graph";
 import { Controls } from "./Controls.js";
@@ -31,6 +31,23 @@ export function Inspector({
     <>
       <h3>{node.title ?? info.title}</h3>
       {node.title && <small>{info.title}</small>}
+      {s.missing.has(node.type) && (
+        <>
+          <p className="missing-type">Missing node implementation</p>
+          <p>
+            Install <code>{node.type}</code> in this project and reload Studio,
+            or replace the node.
+          </p>
+          {Object.keys(node.values).length > 0 && (
+            <>
+              <h4>Stored values</h4>
+              <pre className="stored-values">
+                {JSON.stringify(node.values, null, 2)}
+              </pre>
+            </>
+          )}
+        </>
+      )}
       <Controls
         spec={info}
         graph={s.graph}
@@ -39,7 +56,7 @@ export function Inspector({
         set={(key, value) => s.setValue(id, key, value)}
       />
       <RoutingControls s={s} node={node} spec={info} />
-      {!Object.hasOwn(catalog, node.type) && (
+      {s.doc.definitions.some((d) => d.id === node.type) && (
         <>
           {linked ? (
             <VersionInspector
@@ -75,7 +92,23 @@ export function Inspector({
           {(["inputs", "outputs", "parameters"] as const).map((side) => {
             const list =
               side === "parameters"
-                ? info.controls.map((c) => ({ id: c.key, label: c.label }))
+                ? [
+                    ...info.controls.map((c) => ({
+                      id: c.key,
+                      label: c.label,
+                    })),
+                    ...d.parameters
+                      .filter(
+                        (b) =>
+                          b.target.node === id &&
+                          (s.missing.has(node.type) ||
+                            info.unresolvedParameters?.includes(b.target.port)),
+                      )
+                      .map(({ target }) => ({
+                        id: target.port,
+                        label: target.port,
+                      })),
+                  ]
                 : info[side].filter((p) => p.signal !== "$R");
             return list.map((p) => {
               const e = { node: id, port: p.id };

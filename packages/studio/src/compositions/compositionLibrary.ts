@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { catalog, parse } from "../host/host.js";
+import { parse } from "../host/host.js";
 import {
   definition,
   type Project,
@@ -36,9 +36,10 @@ export type Publication = {
 function dependencies(doc: Project, types: string[]) {
   const result = new Set<string>();
   function walk(type: string) {
-    if (Object.hasOwn(catalog, type) || result.has(type)) return;
+    const def = doc.definitions.find((d) => d.id === type);
+    if (!def || result.has(type)) return;
     result.add(type);
-    for (const child of definition(doc, type).graph.nodes) walk(child.type);
+    for (const child of def.graph.nodes) walk(child.type);
   }
   types.forEach(walk);
   return result;

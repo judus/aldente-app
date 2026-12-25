@@ -65,11 +65,12 @@ export function Canvas({
   const local = useContext(LocalPreviews);
   const { values, instance, compatible, port: socket } = describe(doc);
   const body = useMemo(
-    () => demo?.cards({ ...doc, root: graph }),
-    [doc, graph],
+    () => (s.blocked ? undefined : demo?.cards({ ...doc, root: graph })),
+    [doc, graph, s.blocked],
   );
   function open(n: Block) {
-    if (Object.hasOwn(catalog, n.type) || s.locked.has(n.type)) inspect(n.id);
+    if (!doc.definitions.some((d) => d.id === n.type) || s.locked.has(n.type))
+      inspect(n.id);
     else s.open(n.type, n.id);
   }
   const loops = loopIds(graph);
@@ -78,6 +79,7 @@ export function Canvas({
     const value = local.get(s.address(n.id));
     const v = values(n);
     const set: SetField = (field, value) => s.setValue(n.id, field, value);
+    const missing = s.missing.has(n.type);
     const builtin = Object.hasOwn(catalog, n.type);
     const link = doc.definitions.find((d) => d.id === n.type)?.publication;
     const newer = availableUpdate(s.library, n.type, link);
@@ -91,8 +93,13 @@ export function Canvas({
       id: n.id,
       position: n.position,
       title: n.title ?? def.title,
+      warning: missing
+        ? "Missing node implementation"
+        : s.affected.has(n.type)
+          ? "Contains missing nodes"
+          : undefined,
       headerAction:
-        server && s.placed ? (
+        server && s.placed && !missing ? (
           <DebugButton
             q={queue}
             title={n.title ?? def.title}
@@ -119,76 +126,82 @@ export function Canvas({
         n.tint ??
         demo?.tints[n.type] ??
         (def.category === "Loops" ? "#255455" : "#34496a"),
-      body: body?.(n, def, v, set) ?? (
-        <>
-          {link ? (
-            <button className="inside linked nodrag" onClick={() => open(n)}>
-              <Link2 size={16} />
-              Linked · v{link.version}
-              {newer && <small>v{newer.version} available</small>}
-              <ChevronRight size={16} />
-            </button>
-          ) : (
-            !builtin && (
-              <button className="inside nodrag" onClick={() => open(n)}>
-                <Boxes size={16} />
-                Edit composition
+      body: missing ? (
+        n.title ? (
+          <code className="missing-type">{n.type}</code>
+        ) : null
+      ) : (
+        (body?.(n, def, v, set) ?? (
+          <>
+            {link ? (
+              <button className="inside linked nodrag" onClick={() => open(n)}>
+                <Link2 size={16} />
+                Linked · v{link.version}
+                {newer && <small>v{newer.version} available</small>}
                 <ChevronRight size={16} />
               </button>
-            )
-          )}
-          {n.type === "preview_pdf_v1" && !n.collapsed && (
-            <PdfPreview
-              key={preview?.id}
-              bytes={value instanceof Uint8Array ? value : undefined}
-              url={
-                server && queue.here && preview
-                  ? server.base +
-                    "/runs/" +
-                    queue.here.id +
-                    "/previews/" +
-                    preview.id
-                  : undefined
-              }
+            ) : (
+              !builtin && (
+                <button className="inside nodrag" onClick={() => open(n)}>
+                  <Boxes size={16} />
+                  Edit composition
+                  <ChevronRight size={16} />
+                </button>
+              )
+            )}
+            {n.type === "preview_pdf_v1" && !n.collapsed && (
+              <PdfPreview
+                key={preview?.id}
+                bytes={value instanceof Uint8Array ? value : undefined}
+                url={
+                  server && queue.here && preview
+                    ? server.base +
+                      "/runs/" +
+                      queue.here.id +
+                      "/previews/" +
+                      preview.id
+                    : undefined
+                }
+              />
+            )}
+            {n.type === "preview_text_v1" && (
+              <pre className="node-preview nodrag">
+                {String(
+                  typeof value === "string"
+                    ? value
+                    : queue.here?.capture
+                      ? (queue.observations.get(s.address(n.id))?.outputs
+                          .result ?? "Unavailable")
+                      : (queue.here?.outputs.findLast(
+                          (o) =>
+                            o.preview && o.id === s.address(n.id) + "/result",
+                        )?.value ?? "Run to preview"),
+                )}
+              </pre>
+            )}
+            {demo?.beforeControls(n, graph, v, set)}
+            <Controls
+              inlineInputs
+              spec={def}
+              graph={graph}
+              id={n.id}
+              v={v}
+              set={set}
             />
-          )}
-          {n.type === "preview_text_v1" && (
-            <pre className="node-preview nodrag">
-              {String(
-                typeof value === "string"
-                  ? value
-                  : queue.here?.capture
-                    ? (queue.observations.get(s.address(n.id))?.outputs
-                        .result ?? "Unavailable")
-                    : (queue.here?.outputs.findLast(
-                        (o) =>
-                          o.preview && o.id === s.address(n.id) + "/result",
-                      )?.value ?? "Run to preview"),
-              )}
-            </pre>
-          )}
-          {demo?.beforeControls(n, graph, v, set)}
-          <Controls
-            inlineInputs
-            spec={def}
-            graph={graph}
-            id={n.id}
-            v={v}
-            set={set}
-          />
-          <RoutingControls s={s} node={n} spec={def} />
-          {Object.hasOwn(saveExtensions, n.type) && (
-            <small className="save-hint">
-              {v.workflow !== "off"
-                ? "Recovery includes workflow controls and run inputs. "
-                : ""}
-              {"Use subfolders and tokens, e.g. myfolder/file-<DD-MM-YYYY>." +
-                saveExtensions[n.type]}
-            </small>
-          )}
-          {stored && <SavedFile file={stored} />}
-          {demo?.swatches(n.type, v)}
-        </>
+            <RoutingControls s={s} node={n} spec={def} />
+            {Object.hasOwn(saveExtensions, n.type) && (
+              <small className="save-hint">
+                {v.workflow !== "off"
+                  ? "Recovery includes workflow controls and run inputs. "
+                  : ""}
+                {"Use subfolders and tokens, e.g. myfolder/file-<DD-MM-YYYY>." +
+                  saveExtensions[n.type]}
+              </small>
+            )}
+            {stored && <SavedFile file={stored} />}
+            {demo?.swatches(n.type, v)}
+          </>
+        ))
       ),
     };
   });

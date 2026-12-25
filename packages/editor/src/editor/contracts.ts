@@ -22,6 +22,7 @@ export type Card = {
   fixedOpen?: boolean;
   members?: readonly string[];
   headerAction?: ReactNode;
+  warning?: string | undefined;
   inputs: Port[];
   outputs: Port[];
   bottomPorts?: readonly string[] | undefined;

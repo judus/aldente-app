@@ -64,6 +64,15 @@ export function Help({ shortcuts }: { shortcuts: Bindings }) {
         grid to search at that spot. Right-click a selection to compose it.
         Double-click a local composition header to edit its definition.
       </p>
+      <h3>Missing implementations</h3>
+      <p>
+        Workflow files include compositions and node settings. Install custom
+        nodes separately. A red outline marks a missing implementation or a
+        composition that uses one. You can edit, save and export the workflow.
+        Double-click a missing node to inspect its stored values. Install the
+        missing types and reload Studio or remove them from the workflow before
+        running it.
+      </p>
       {server && catalog.for_each_v1 && (
         <p>
           Feed For Each a collection or JSON array. Place the body below the

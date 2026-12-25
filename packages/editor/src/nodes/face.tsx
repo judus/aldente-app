@@ -247,6 +247,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
       className={
         "aldente-card" + (selected ? " chosen" : "") + (drag ? " custom" : "")
       }
+      data-warning={c.warning ? true : undefined}
       data-collapsed={!!c.collapsed}
       data-sized={!!c.size?.height && !c.collapsed}
       style={{
@@ -317,6 +318,7 @@ export function Face({ data, selected }: NodeProps<FlowNode>) {
           </span>
         )}
       </div>
+      {c.warning && <div className="aldente-card-warning">{c.warning}</div>}
       {!c.portsBelow && ports}
       <div
         className="aldente-body nopan nowheel"

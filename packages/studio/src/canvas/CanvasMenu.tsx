@@ -59,7 +59,9 @@ export function CanvasMenu({
     menu?.target && s.graph.nodes.find((n) => n.id === menu.target);
   const editable = single && sourceName(single.type);
   const instance =
-    single && !Object.hasOwn(catalog, single.type) ? single : undefined;
+    single && s.doc.definitions.some((d) => d.id === single.type)
+      ? single
+      : undefined;
   const link = instance
     ? definition(s.doc, instance.type).publication
     : undefined;

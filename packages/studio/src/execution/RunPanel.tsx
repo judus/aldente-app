@@ -14,7 +14,15 @@ import type { Session } from "../graph/useProject.js";
 import { describe } from "../host/host.js";
 import "./execution.css";
 
-export function RunBar({ q, w }: { q: Queue; w: Manager }) {
+export function RunBar({
+  q,
+  w,
+  blocked,
+}: {
+  q: Queue;
+  w: Manager;
+  blocked: string;
+}) {
   const api = w.active.doc.interface;
   const action =
     api?.inputs.length || api?.parameters.length
@@ -42,13 +50,19 @@ export function RunBar({ q, w }: { q: Queue; w: Manager }) {
         <option value="all">Break · All</option>
       </select>
       <div className="queue-buttons">
-        <button className="run" onClick={action}>
+        <button
+          className="run"
+          onClick={action}
+          disabled={!!blocked}
+          title={blocked}
+        >
           <Play fill="currentColor" />
           Queue
         </button>
         <button
           className="run"
-          title="Queue options"
+          title={blocked || "Queue options"}
+          disabled={!!blocked}
           aria-label="Queue options"
           onClick={() => q.options(true)}
         >

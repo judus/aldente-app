@@ -65,6 +65,20 @@
     0 6px 10px #0003;
   position: relative;
 }
+.aldente-card[data-warning] {
+  box-shadow:
+    0 0 0 2px #ff6b72,
+    0 6px 10px #0003;
+  outline-offset: 4px;
+}
+.aldente-card-warning {
+  color: #ffb2b6;
+  background: #48262f;
+  font-weight: 600;
+  padding: 5px 10px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .aldente-card.chosen,
 .aldente-editor .react-flow__node:focus-visible .aldente-card {
   outline: 2px solid var(--accent);

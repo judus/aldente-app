@@ -22,4 +22,7 @@ export function sourceName(type: string) {
 }
 const nodes = server?.catalog ?? demo?.catalog;
 if (!nodes) throw Error("Missing Studio host");
-export const { catalog, describe, parse, check } = graphEngine(nodes);
+export const { catalog, describe, parse, check } = graphEngine(
+  nodes,
+  "editing",
+);
